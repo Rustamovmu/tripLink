@@ -331,4 +331,23 @@ describe('Rotating refresh sessions (real HTTP and MongoDB)', () => {
 		await limiter.consume('fixture', key, 2);
 		await expect(limiter.consume('fixture', key, 2)).rejects.toMatchObject({ status: 429 });
 	});
+	it('does not reject simultaneous first requests below the limit and still enforces it under concurrency', async () => {
+		const limiter = app.get(AuthRateLimitService),
+			day = 86400000;
+		const attempt = (key: string, maximum: number) =>
+			limiter.consume('fixture-burst', key, maximum, day).then(
+				() => 'ok',
+				(error: { status?: number }) => (error.status === 429 ? '429' : 'error'),
+			);
+		const below: string[] = [];
+		for (let index = 0; index < 20; index++) {
+			const key = randomUUID();
+			below.push(...(await Promise.all(Array.from({ length: 10 }, () => attempt(key, 30)))));
+		}
+		expect(below.filter((result) => result !== 'ok')).toEqual([]);
+		const key = randomUUID();
+		const atLimit = await Promise.all(Array.from({ length: 6 }, () => attempt(key, 3)));
+		expect(atLimit.filter((result) => result === 'ok')).toHaveLength(3);
+		expect(atLimit.filter((result) => result === '429')).toHaveLength(3);
+	});
 });

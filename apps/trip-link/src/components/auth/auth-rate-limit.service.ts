@@ -10,21 +10,19 @@ export class AuthRateLimitService {
 	async consume(scope: string, identifier: string, maximum: number, windowMs = 60000) {
 		const bucket = Math.floor(Date.now() / windowMs);
 		const key = createHash('sha256').update(`${scope}:${identifier}:${bucket}`).digest('hex');
-		try {
-			await this.limits
-				.findOneAndUpdate(
-					{ _id: key, count: { $lt: maximum } },
-					{ $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((bucket + 1) * windowMs) } },
-					{ upsert: true },
-				)
-				.exec();
-		} catch (error: unknown) {
-			if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000)
-				throw new HttpException(
-					{ message: 'Too many authentication requests. Please try again later.', authCode: 'AUTH_RATE_LIMITED' },
-					429,
-				);
-			throw error;
-		}
+		// Matching on _id alone lets MongoDB retry a concurrent first upsert instead of failing it with a duplicate key.
+		const entry = await this.limits
+			.findOneAndUpdate(
+				{ _id: key },
+				{ $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((bucket + 1) * windowMs) } },
+				{ upsert: true, returnDocument: 'after' },
+			)
+			.lean()
+			.exec();
+		if (!entry || entry.count > maximum)
+			throw new HttpException(
+				{ message: 'Too many authentication requests. Please try again later.', authCode: 'AUTH_RATE_LIMITED' },
+				429,
+			);
 	}
 }
