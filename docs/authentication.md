@@ -79,7 +79,7 @@ Variables: `{}`. Success returns the current member. Revoked/expired sessions re
 | Request | Required state/headers | Expected result |
 | --- | --- | --- |
 | `POST /auth/refresh` | Cookie jar from login, Origin, X-TripLink-Auth, `X-Refresh-Request-Id: <fresh UUID>`; no bearer required | 201 with only accessToken; rotated cookie and sliding deadline |
-| `GET /auth/sessions` | Active USER/AGENT/ADMIN bearer | 200 owned active array: id/deviceName/userAgent/lastUsedAt/createdAt/isCurrentSession; no credential hashes/identifiers |
+| `GET /auth/sessions` | Active USER/AGENT/ADMIN bearer | 200 owned active array: id/deviceName/userAgent/lastUsedAt/createdAt/expiresAt/absoluteExpiresAt/isCurrentSession (`expiresAt` is the sliding refresh deadline, `absoluteExpiresAt` the fixed 30-day limit); no credential hashes/identifiers |
 | `DELETE /auth/sessions/<owned id>` | Active bearer, Origin and X-TripLink-Auth | 200 `{success:true}`; next use of target access token fails; current-target deletion clears cookie |
 | `DELETE /auth/sessions/<foreign valid id>` | Same headers, other account's disposable session ID | 200 `{success:false}` without changing foreign session |
 | `POST /auth/logout` | Cookie jar, Origin and X-TripLink-Auth; access may be expired | 201 `{success:true}`, current session revoked/cookie cleared; other devices stay active |

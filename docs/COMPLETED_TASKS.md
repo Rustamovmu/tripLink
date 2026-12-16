@@ -1341,3 +1341,15 @@ Backend test-only work, approved step by step. No API, schema, security, GraphQL
 - Validation: type check, non-fixing lint, diff check; each changed suite run 3 times with leftover checks; help-center 12/12 after the loopback fix (about 1 run in 4 failed before); full API 249/249 in 18 suites; full batch 17/17 in 3 suites; 0 leftover databases. Unit suites were not rerun (test-only change). Earlier full runs during the work failed, as recorded in backend acceptance; the MongoDB stalls of the first run and one socket authentication timeout remain unexplained and did not recur.
 
 Suggested backend commit for this documentation: `docs: record integration test reliability fixes and results`.
+
+## Postman recipes aligned and live verification — 2026-12-17
+
+Documentation and live checks only; no API, schema, security, GraphQL or frontend change. Each step was approved separately.
+
+- Recipes aligned with the source: `docs/backend-acceptance.md` signup/login recipe now uses the required `Origin`/`X-TripLink-Auth` headers, USER-only signup Variables, the 12–1024 password rule, rate limits, AGENT promotion through `UpdateMemberByAdmin`, `authCode` values and the 15-minute token lifetime. `docs/shared-chat.md` now documents `reauthenticate` and `ACCESS_TOKEN_EXPIRED`, with a Postman step. `docs/authentication.md` session table now lists `expiresAt` and `absoluteExpiresAt`.
+- `AGENTS.md` handoff updated for current auth, signup, chat, ranking, Help Center and AI assistant behaviour. It is git-ignored, so these edits are local only.
+- Live verification: a task-owned API ran from source on `127.0.0.1:3017` against the disposable database `tl_pmlive_6b22eae060b915565c23373a`, with throwaway JWT secrets. 26 HTTP checks and 7 WebSocket checks passed; the chat expiry/re-authentication step used a fault-injected 2-second token. The server was stopped and the database dropped after an exact-name check; 0 leftover test databases. No development records changed.
+- Files: `docs/postman/triplink-auth-sessions-live-2026-12-17.postman_collection.json` and `docs/postman/README.md` (new); `docs/backend-acceptance.md`, `docs/shared-chat.md`, `docs/authentication.md`; this log. Requests were sent by a Node script, not the Postman app; tokens and cookies are redacted in saved examples.
+- Validation: `git diff --check`; every JSON Variables block and chat frame parses; all links and anchors resolve; collection scanned for tokens, cookies and connection strings (none).
+
+Committed by the user as `fdd8894` (recipes, chat contract, live collection and README). The session-field fix in `docs/authentication.md`, the live-results pointer in `docs/backend-acceptance.md` and this entry followed; suggested commit: `docs: list session deadline fields and link live Postman results`.
