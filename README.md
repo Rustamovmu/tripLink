@@ -60,5 +60,5 @@ Integration suites need `MONGO_DEV` to reach a transaction-capable cluster. Each
 
 ## Known open items
 
-- `npm audit` reports 22 production advisories (11 high, 11 moderate, no critical) as of 2026-12-17. Most need major NestJS/Apollo GraphQL upgrades; see [account security](docs/account-security.md#i-executed-validation).
+- `npm audit` reports 19 production advisories (11 high, 8 moderate, no critical) as of 2026-12-17. They need major NestJS/Apollo GraphQL upgrades; see [account security](docs/account-security.md#i-executed-validation).
 - Production domain, HTTPS and proxy settings still need to be chosen and verified; see [deployment and auth](docs/deployment-auth.md).

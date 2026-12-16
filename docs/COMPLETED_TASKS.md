@@ -1379,3 +1379,15 @@ Documentation only; no code, API, schema or dependency change. All 15 Markdown f
 Validation: `git diff --check`; JSON blocks parse; links and anchors resolve; each new statement checked against the source and the `npm audit` output.
 
 Suggested backend commit: `docs: record dependency upgrades, advisory status and database warning; add project README`.
+
+## File-type override and semver update — 2026-12-17
+
+Dependency-only fix; no source code, API, schema or UI change. Corrects the earlier note that `@nestjs/common`, `file-type` and `semver` all had non-breaking fixes: only `semver` did.
+
+- `semver` 7.8.5 → 7.8.6 (ReDoS in range parsing, GHSA-rfgr-cjwv-66j6), through a plain `npm audit fix`; it reaches production via `@nestjs/jwt` → `jsonwebtoken`.
+- `file-type` 20.4.1 → 21.3.2 (ASF parser infinite loop, GHSA-5v7r-6r5c-r473; ZIP decompression bomb, GHSA-j47w-4g3g-c36v). `@nestjs/common` 10.4.22, the last 10.x release, pins 20.4.1 exactly and has no advisory of its own, so `package.json` `overrides` now sets `"@nestjs/common": { "file-type": "21.3.2" }`. `@nestjs/common` loads `file-type` only through `FileTypeValidator`, which TripLink does not use (uploads go through graphql-upload and TripLink's own signature checks). Version 21.3.2 needs Node 20 or newer; the deploy image is `node:22`.
+- Files: `package.json`, `package-lock.json`; advisory figures updated in `README.md`, `docs/account-security.md`, `docs/backend-acceptance.md`; this entry.
+- Validation: `npm ls` shows `file-type@21.3.2 overridden` and `semver@7.8.6`. A scratch check showed `FileTypeValidator` still loads `file-type` 21, accepting a PNG and rejecting text. argon2 still hashes (npm did not re-run install scripts). `./node_modules/.bin/tsc --noEmit --incremental false` passed. Full unit run 181 tests/19 suites, API integration 249/18 and batch integration 17/3 passed, on disposable databases with 0 leftover test databases before and after.
+- Advisory status (`npm audit`): production 22 → 19 (11 high, 8 moderate, 0 critical); including development tooling 54 → 51 (15 high, 33 moderate, 3 low). The remaining production advisories (Apollo Server, `@graphql-tools/*`, NestJS core/platform/GraphQL/config/schedule/websockets, multer, lodash, uuid, ws) need the major NestJS/Apollo GraphQL upgrade.
+
+Suggested backend commit: `fix(deps): override file-type to 21.3.2 and update semver to 7.8.6`.
