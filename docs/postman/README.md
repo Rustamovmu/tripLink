@@ -1,11 +1,18 @@
-# Live Postman verification — auth, signup, sessions and chat (2026-12-17)
+# Live Postman verification (2026-12-17)
+
+Two live runs, both on 2026-12-17:
+
+- Auth, signup, sessions and chat: this first section.
+- Marketplace areas (uploads, tours, favorites and follows, bookings and simulated payment, reviews, articles and comments, Help Center, AI assistant): [second section](#marketplace-areas--live-run-2026-12-17).
+
+## Auth, signup, sessions and chat
 
 These are **live** results: real requests to a running TripLink API, not mocks or automated-test responses. They were sent by a Node script over HTTP and WebSocket, not from the Postman app, because no Postman CLI or API access was available. The HTTP results are saved as Postman examples in an importable collection. Postman collection files cannot hold WebSocket requests, so the chat results are recorded below.
 
 - Collection: [triplink-auth-sessions-live-2026-12-17.postman_collection.json](triplink-auth-sessions-live-2026-12-17.postman_collection.json): 28 requests, 26 saved examples, each named `… (live)`.
 - Scope: the recipes in [backend acceptance](../backend-acceptance.md#signup-login-and-authentication), [authentication](../authentication.md#api-and-postman-recipes) and [shared chat](../shared-chat.md#postman-websocket-verification).
 
-## How the run was made
+### How the run was made
 
 - A task-owned API was started from source (`apps/trip-link/src/main.ts`, no build) on `127.0.0.1:3017`. It used `NODE_ENV=test` and the uniquely named database `tl_pmlive_6b22eae060b915565c23373a`, and the run confirmed the server connected to exactly that database. Throwaway JWT secrets were generated for the run, so its tokens are useless against any other server. `FRONTEND_ORIGINS` was `http://localhost:3000`. AI, SMTP and social providers were off.
 - Fixtures, all nicknames starting `pmlive-`:
@@ -15,7 +22,7 @@ These are **live** results: real requests to a running TripLink API, not mocks o
 - Afterwards the server was stopped and the database was dropped after an exact-name check; a cluster check found 0 leftover test databases. No development records, counters, uploads or existing servers were touched.
 - Access tokens, refresh cookies and connection strings were never printed or saved. In the examples they appear as `<redacted access token>` and `triplink_refresh=<redacted refresh token>`. IDs and nicknames in the examples belong to deleted fixtures; do not reuse them.
 
-## Results
+### Results
 
 All 26 HTTP checks and 7 chat checks behaved as documented.
 
@@ -31,7 +38,7 @@ All 26 HTTP checks and 7 chat checks behaved as documented.
 
 One documentation gap: `GET /auth/sessions` also returns `expiresAt` and `absoluteExpiresAt`, which the session table in [authentication](../authentication.md) does not list.
 
-## Chat (WebSocket) results
+### Chat (WebSocket) results
 
 Endpoint `ws://<test host>/chat`. Frames as sent and received; tokens redacted.
 
@@ -59,7 +66,7 @@ Endpoint `ws://<test host>/chat`. Frames as sent and received; tokens redacted.
    Sending `{"event":"reauthenticate","data":{"token":"<fresh access token, same member>"}}` returned `authenticated` for the same `_id`, then history.
 7. **Different member.** `reauthenticate` with another member's token returned `UNAUTHENTICATED`, and the socket closed with code 1008.
 
-## Re-running in Postman
+### Re-running in Postman
 
 1. Start your own TripLink API on a free port against a new, uniquely named disposable database. Use [the test suites](../../apps/trip-link/test/) as the reference for creating it and verifying its name. Do not use port 3007 or development records.
 2. Import the collection. Create a Postman environment, for example `TripLink disposable`, and select it. The login and signup scripts store `userToken`, `adminToken`, `agentToken`, `staleAgentToken`, `userMemberId` and `agentMemberId` there. Environment values stay on your machine; do not share or export them.
@@ -69,3 +76,78 @@ Endpoint `ws://<test host>/chat`. Frames as sent and received; tokens redacted.
 6. Clean up: close WebSocket clients, stop your server, verify the disposable database's exact name before dropping it, delete the task-owned environment values, and clear the host's cookies in Postman.
 
 Rate limits apply to signup and login: 30 per IP per minute, and 10 per nickname per 15 minutes.
+
+## Marketplace areas — live run (2026-12-17)
+
+Live results for the areas that had only automated coverage: uploads, tours, favorites/visits/follows, bookings and simulated payment, reviews, articles and comments, the Help Center and the AI assistant. As in the first run, a Node script sent real HTTP requests to a running TripLink API and saved each response as a Postman example. The Postman app was not used.
+
+- Collection: [triplink-marketplace-live-2026-12-17.postman_collection.json](triplink-marketplace-live-2026-12-17.postman_collection.json). It holds 153 requests in 9 folders: 10 setup requests without examples, then 143 saved examples. 141 are labelled `… (live)` and 2 are labelled `… (live, fault-injected)`.
+- Every GraphQL operation was validated against the running server's schema before sending: 60 operations, 0 invalid.
+
+### Marketplace run: setup
+
+- A task-owned API was started from source (`apps/trip-link/src/main.ts` through ts-node, no build) on `127.0.0.1:3017`. It used `NODE_ENV=test` and the database `tl_pmlive_8996e084ca3d529096c935b2`. All five fixture members were found in exactly that database before any other request was sent. JWT secrets were throwaway values generated for the run. `FRONTEND_ORIGINS` was `http://localhost:3000`. `GEMINI_API_KEY` was not set, and SMTP and social sign-in were off.
+- The server was started from an empty temporary folder, so `uploads/` resolved there and not in the repository. After the first upload the file was found in that folder, and the repository's `uploads/` had 168 files both before and after the run.
+- Fixtures, all nicknames starting `pmlive-`: USER and USER2 by signup, AGENT and AGENT2 by signup and then `updateMemberByAdmin`, and ADMIN by signup with `memberType` then set to ADMIN directly in the disposable database.
+- Upload fixtures were a 1×1 PNG, a JPEG converted from it, a text file named `.png` and a 15,000,001-byte file that starts with a PNG signature.
+
+### Fault-injected steps
+
+A booking can only be created for a future departure. Completion and admin expiry need a departure in the past. For those two steps, the booking's own date snapshot was moved into the past in the disposable database just before the request:
+
+```js
+db.bookings.updateOne(
+  { _id: ObjectId("<bookingId>") },
+  { $set: { selectedDate: ISODate("2026-12-01T00:00:00Z"), selectedEndDate: ISODate("2026-12-03T00:00:00Z") } }
+)
+```
+
+- `completeBooking — AGENT completes booking A after its end date` (live, fault-injected).
+- `expireBookingByAdmin — departed unpaid booking E` (live, fault-injected).
+
+Two later examples depend on booking A's completion. They are ordinary live responses but would not be reachable without it: `createReview — USER reviews completed booking A` and `refundBookingByAdmin — completed booking A on a cancelled tour`. The tour's own departure dates were not changed.
+
+### Marketplace run: results
+
+152 of 153 requests matched the expected result. The remaining one, the over-size upload, was rejected but not in the way the run expected; see the findings below.
+
+| Folder | Checked live |
+| --- | --- |
+| 1. Uploads | USER member image, AGENT tour PNG+JPEG pair and article image return `uploads/<target>/<uuid>.<ext>`. `GET /uploads/...` returns 200 `image/png` with `X-Content-Type-Options: nosniff`. USER uploading to `tour` → `FORBIDDEN`. A text file named `.png` → `BAD_REQUEST` "Please provide jpg, jpeg or png images!". Target `property` → `BAD_REQUEST`. No token → `UNAUTHENTICATED`. 11 files → HTTP 413. Missing `Apollo-Require-Preflight` → HTTP 400 CSRF error. Over 15,000,000 bytes: see findings. |
+| 2. Tours | AGENT creates a DRAFT, submits it (PENDING), and ADMIN publishes and features it (ACTIVE). The public `getTours` search with destination, category, effective-price, duration, date-range, seats, featured and text filters finds it. A 360–500 price filter excludes it because its effective price is the 350 discount. USER create → `FORBIDDEN`. Discount above price and a seat-total mismatch → `BAD_REQUEST`. DRAFT is not public (`NOT_FOUND`). Another AGENT's edit → `NOT_FOUND`. ADMIN PENDING → COMPLETED → `FORBIDDEN`. Sort `propertyRank` → `BAD_REQUEST` listing the allowed sorts. `page: "one"` → HTTP 400 `BAD_USER_INPUT` with no `data`. An anonymous read records no view; a USER read records one. |
+| 3. Favorites, visits, follows | Favorite toggles on, off, on, and `tourFavoriteCount` follows (1, 0, 1). `getFavoriteTours` and `getVisitedTours` each list the tour. USER follows AGENT and AGENT follows USER. The follower and following lists show the rows. The public AGENT profile shows `memberFollowers: 1`. Self-follow → `BAD_REQUEST` "Self subscription is denied!". Following an ADMIN → `NOT_FOUND`. ADMIN favorite or follow → `FORBIDDEN`. Public `getMember` on the ADMIN → `NOT_FOUND`. |
+| 4. Bookings and payment | Booking A (2 people): PENDING/UNPAID, total 700 (2 × 350) → confirmed (tour seats 16 → 14, departure 10 → 8) → paid (`PAY-…` reference) → completed (fault-injected). Booking B: confirmed, then cancelled by USER with seats restored. Booking C: rejected by AGENT. Booking D: paid, then refunded by ADMIN before departure (CANCELLED/REFUNDED, departure seats restored). Booking E: expired by ADMIN (fault-injected). Rejections: AGENT books → `FORBIDDEN`. 7 people with max group 6 → `BAD_REQUEST`. Another AGENT confirms, paying twice and USER cancelling a paid booking → `NOT_FOUND`. Reason "no" → `BAD_REQUEST`. Completing before the end date → `BAD_REQUEST`. Expiring before departure → `BAD_REQUEST` "Cannot expire a booking before its departure.". The USER, AGENT and ADMIN lists show the expected totals. Another AGENT sees none. USER on the admin list → `FORBIDDEN`. |
+| 5. Reviews | USER reviews completed booking A; the tour shows average 5 from 1 review. The owner edits it to 4. It appears in the public tour, public agent, my, agent and admin lists. ADMIN hides it (gone from the public list) and restores it. The owner removes it (DELETE), and the tour shows 0 reviews. Rejections: a cancelled booking → `NOT_FOUND`. Rating 6 → `BAD_REQUEST`. AGENT → `FORBIDDEN`. A second review → `CONFLICT`. Another USER's edit → `NOT_FOUND`. Refunding completed booking A on an ACTIVE tour → `CONFLICT`. After ADMIN cancels the tour (clearing featured), the refund succeeds: still COMPLETED, now REFUNDED. |
+| 6. Articles and comments | AGENT publishes an article with an uploaded image. A USER read counts one view. Like and unlike toggle `meLiked` and the count. The author edits the title. USER and AGENT comment and the owner edits. Owner and admin soft-deletes work, then hard removal of a deleted comment. ADMIN soft-deletes the article (no longer public), then hard-removes it. Rejections: USER publish → `FORBIDDEN`. 2-character title, a `uploads/member/…` image and a 101-character comment → `BAD_REQUEST`. Another AGENT's or member's edit → `NOT_FOUND`. ADMIN rewriting comment text → `BAD_REQUEST`. Hard-removing an ACTIVE article → `CONFLICT`. After removal, the disposable database had 0 likes, views and comments for the article. |
+| 7. Help Center | ADMIN creates a FAQ and a notice as HOLD drafts. Drafts are not public. Publishing both, the public topic list and `getHelpEntry` work, then the notice is removed (`true`, then `NOT_FOUND`). USER create and AGENT admin list → `FORBIDDEN`. A FAQ without a topic → "FAQ topic is required". A notice with a topic → "Notices cannot have an FAQ topic". |
+| 8. AI assistant (no key) | No token → `UNAUTHENTICATED`. A valid USER request → `AI_UNAVAILABLE` "AI assistance is temporarily unavailable.". 1001 characters → `BAD_REQUEST`. History role `system` → `BAD_REQUEST` "history.0.role must be one of the following values: user, assistant". USER2's first six requests in one minute → `AI_UNAVAILABLE`; the seventh → `AI_RATE_LIMITED`. No request reached Google. |
+
+### Findings
+
+None of these needed a code change for the run. Each is reported, not fixed.
+
+1. **Over-size upload error is generic.** A 15,000,001-byte file returns HTTP 200 with `INTERNAL_SERVER_ERROR` "Upload failed!", not a size-specific code. `graphql-upload` stops the stream at `maxFileSize`, and `UploadService` reports any stream failure as `UPLOAD_FAILED`. No file or temporary file was kept. `apps/trip-link/test/upload.e2e-spec.ts` asserts only that an error is returned, so this is existing behaviour. A client cannot tell "too large" from a server fault.
+2. **Too many files returns a non-GraphQL body.** 11 files return HTTP 413 `{"statusCode":413,"message":"10 max file uploads exceeded."}` from the multipart middleware. Apollo Client sees this as a network error without GraphQL `errors`.
+3. **Not-yours is usually `NOT_FOUND`, not `FORBIDDEN`.** Another agent editing a tour or confirming a booking, another member editing a review, article or comment, paying twice and cancelling a paid booking all return `NOT_FOUND` "No data found!". Role denials return `FORBIDDEN`. The frontend should treat both as "action not available".
+4. **Admin comment list for a removed article returns `NOT_FOUND`**, not an empty list. Cleanup was confirmed directly in the database.
+5. **An invalid admin tour transition** (PENDING → COMPLETED) returns `FORBIDDEN` "Not Allowed Request!". Invalid owner input returns `BAD_REQUEST`.
+
+### Not covered by this run
+
+- A real Gemini answer: the run had no API key, so no request reached Google.
+- The batch app's scheduled expiry and ranking jobs. Only the manual `expireBookingByAdmin` was run.
+- WebSocket chat (see the first section), password reset and social sign-in.
+- Booking races and transaction faults (covered by the integration suites, not by live requests).
+
+### Re-running the marketplace collection in Postman
+
+1. Start your own TripLink API with `NODE_ENV=test` on a free port, against a new uniquely named disposable database. Start it from a temporary folder, or check where `uploads/` resolves, so test uploads do not land in the repository's `uploads/`. Do not use port 3007 or development records.
+2. Import the collection, select a Postman environment such as `TripLink disposable`, and set `baseUrl` and fresh values for `userNick`, `user2Nick`, `agentNick`, `agent2Nick` and `adminNick`. `origin` must be in the server's `FRONTEND_ORIGINS`. The request scripts store tokens, member IDs, upload paths and record IDs (`tourId`, `tourDateId`, `bookingId`, `reviewId`, `articleId`, `helpEntryId`, …) in that environment.
+3. Run folder 0 in order. Before "Setup — Login ADMIN fixture", set the ADMIN candidate's `memberType` to `ADMIN` directly in the disposable database.
+4. In folder 1, choose a file for every form-data file row: a small real PNG or JPEG, a text file renamed to `.png`, or a PNG over 15,000,000 bytes, as each row's description says.
+5. Run folders 2–8 in order; later folders use IDs saved earlier. Before the two fault-injected requests in folder 4, run the `updateOne` shown above for that booking in the disposable database. Send the last AI request seven times within one UTC minute.
+6. Clean up: stop your server, verify the disposable database's exact name before dropping it, delete the temporary upload folder, and clear the environment values. IDs, nicknames and upload paths in the saved examples belong to deleted fixtures; do not reuse them.
+
+### Marketplace run: cleanup
+
+The server (pid 71379) was stopped. `tl_pmlive_8996e084ca3d529096c935b2` was dropped after an exact-name check, and a cluster listing found no `tl_pmlive_` database left. The temporary server folder and its 4 uploaded files were deleted. The repository's `uploads/` still has 168 files. No development records, counters, uploads or existing servers were touched. The four older `tl_*_e2e_*` test databases on the cluster were left as they were.
