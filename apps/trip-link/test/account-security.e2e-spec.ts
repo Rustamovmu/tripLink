@@ -6,6 +6,7 @@ import { getConnectionToken } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import request from 'supertest';
 import * as bcrypt from 'bcryptjs';
+import * as argon2 from 'argon2';
 import type { SecurityMember } from '../src/components/auth/account-security.service';
 const bcryptApi = bcrypt as unknown as { hash(value: string, rounds: number): Promise<string> };
 import { AppModule } from '../src/app.module';
@@ -221,8 +222,30 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 		expect(wire(result).errors).toBeUndefined();
 		expect(wire(result).data.login.member).toEqual({ _id: String(member._id), memberType: 'AGENT' });
 		const stored = await db.collection('members').findOne({ _id: member._id });
-		expect(stored?.memberPassword).toMatch(/^\$argon2id\$/);
+		expect(stored?.memberPassword).toMatch(/^\$argon2id\$v=19\$m=65536,t=3,p=1\$/);
 		expect(stored?.memberNick).toBe('Legacy Name');
+	});
+	it('rehashes an argon2 0.45.1 hash with m,p,t parameter order to the standard format at login', async () => {
+		// argon2 0.45.1 wrote "m=65536,p=1,t=3"; the hash bytes are identical, only the parameter order differs.
+		const options = { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 1 } as const;
+		const standard = await argon2.hash('Legacy12!', options);
+		const legacy = standard.replace('$m=65536,t=3,p=1$', '$m=65536,p=1,t=3$');
+		expect(legacy).not.toBe(standard);
+		const member = await db.model<SecurityMember>('Member').create({
+			memberNick: 'order_' + ++counter,
+			memberPassword: legacy,
+			memberType: MemberType.USER,
+		});
+		const query = 'mutation($input:LoginInput!){login(input:$input){member{_id}}}';
+		const input = { memberNick: member.memberNick, memberPassword: 'Legacy12!' };
+		const result = await gql(request.agent(app.getHttpServer()), query, input);
+		expect(wire(result).errors).toBeUndefined();
+		const stored = await db.collection('members').findOne({ _id: member._id });
+		expect(stored?.memberPassword).toMatch(/^\$argon2id\$v=19\$m=65536,t=3,p=1\$/);
+		expect(await argon2.verify(stored!.memberPassword as string, 'Legacy12!')).toBe(true);
+		const again = await gql(request.agent(app.getHttpServer()), query, input);
+		expect(wire(again).errors).toBeUndefined();
+		expect((await db.collection('members').findOne({ _id: member._id }))?.memberPassword).toBe(stored?.memberPassword);
 	});
 	it('returns generic errors for nonexistent users and incorrect passwords', async () => {
 		const a = await signup();

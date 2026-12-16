@@ -169,7 +169,7 @@ export class MemberService {
 		const passwordMatches = await this.authService.comparePasswords(input.memberPassword, member.memberPassword);
 		if (!passwordMatches) throw new UnauthorizedException(Message.INVALID_CREDENTIALS);
 		if (member.memberStatus !== MemberStatus.ACTIVE) throw new ForbiddenException(Message.ACCOUNT_UNAVAILABLE);
-		if (member.memberPassword.startsWith('$2')) {
+		if (this.authService.needsRehash(member.memberPassword)) {
 			const upgraded = await this.authService.hashPassword(input.memberPassword);
 			await this.memberModel
 				.updateOne({ _id: member._id, memberPassword: member.memberPassword }, { $set: { memberPassword: upgraded } })

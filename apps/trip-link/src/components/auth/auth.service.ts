@@ -28,6 +28,9 @@ interface BcryptApi {
 
 const bcryptApi = bcrypt as unknown as BcryptApi;
 
+/** Prefix of hashPassword() output: argon2id, version 19, m=65536, t=3, p=1 in standard PHC order. */
+const CURRENT_PASSWORD_HASH_PREFIX = '$argon2id$v=19$m=65536,t=3,p=1$';
+
 type TokenMember = Pick<Member, 'memberType' | 'memberNick'> & {
 	_id: string | { toHexString(): string };
 	authVersion?: number;
@@ -53,6 +56,14 @@ export class AuthService {
 
 	public async hashPassword(password: string): Promise<string> {
 		return argon2.hash(password, { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 1 });
+	}
+
+	/**
+	 * True for any stored hash not in the current format: bcrypt, other argon2 parameters, or argon2 0.45.1's
+	 * non-standard `m,p,t` parameter order. argon2.needsRehash() compares values only, so it misses the last case.
+	 */
+	public needsRehash(hashedPassword: string): boolean {
+		return !hashedPassword.startsWith(CURRENT_PASSWORD_HASH_PREFIX);
 	}
 
 	private static dummyHash: Promise<string> | undefined;
