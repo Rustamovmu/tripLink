@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -85,12 +86,9 @@ describe('Local Google/Kakao acceptance (real HTTP/MongoDB; mocked provider exch
 	afterAll(async () => {
 		try {
 			if (db) {
+				// Drop only this run's uniquely named disposable database, after the exact-name guard.
 				guard();
-				// Remove only disposable fixture records; never drop a database or collection.
-				for (const collection of Object.values(db.collections)) {
-					guard();
-					await collection.deleteMany({});
-				}
+				await dropTestDatabase(db);
 			}
 		} finally {
 			try {
