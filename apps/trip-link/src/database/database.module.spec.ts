@@ -3,22 +3,35 @@ import { DatabaseModule, getDatabaseOptions } from './database.module';
 
 describe('Database connection configuration', () => {
 	const productionUri = 'mongodb://example.invalid/TripLinkProd';
+	const developmentUri = 'mongodb://example.invalid/TripLink';
 	const disposableUri = 'mongodb://example.invalid/tl_app_e2e_0123456789abcdef01234567';
 
-	it.each(['development', 'production', undefined])('uses only MONGO_PROD with NODE_ENV=%s', (mode) => {
-		expect(getDatabaseOptions({ NODE_ENV: mode, MONGO_PROD: productionUri, MONGO_DEV: disposableUri })).toEqual({
-			uri: productionUri,
+	it.each(['development', undefined, ''])('uses MONGO_DEV, not MONGO_PROD, with NODE_ENV=%s', (mode) => {
+		expect(getDatabaseOptions({ NODE_ENV: mode, MONGO_PROD: productionUri, MONGO_DEV: developmentUri })).toEqual({
+			uri: developmentUri,
 		});
 	});
 
-	it.each([undefined, '', '   '])('rejects missing MONGO_PROD instead of falling back to MONGO_DEV (%s)', (uri) => {
-		expect(() => getDatabaseOptions({ NODE_ENV: 'development', MONGO_PROD: uri, MONGO_DEV: disposableUri })).toThrow(
+	it('uses MONGO_PROD only with NODE_ENV=production', () => {
+		expect(
+			getDatabaseOptions({ NODE_ENV: 'production', MONGO_PROD: productionUri, MONGO_DEV: developmentUri }),
+		).toEqual({ uri: productionUri });
+	});
+
+	it.each([undefined, '', '   '])('rejects missing MONGO_DEV without falling back to MONGO_PROD (%s)', (uri) => {
+		expect(() => getDatabaseOptions({ NODE_ENV: 'development', MONGO_DEV: uri, MONGO_PROD: productionUri })).toThrow(
+			'MONGO_DEV is required',
+		);
+	});
+
+	it.each([undefined, '', '   '])('rejects missing MONGO_PROD without falling back to MONGO_DEV (%s)', (uri) => {
+		expect(() => getDatabaseOptions({ NODE_ENV: 'production', MONGO_PROD: uri, MONGO_DEV: developmentUri })).toThrow(
 			'MONGO_PROD is required',
 		);
 	});
 
-	it('allows startup without MONGO_DEV', () => {
-		expect(getDatabaseOptions({ MONGO_PROD: productionUri })).toEqual({ uri: productionUri });
+	it('allows production startup without MONGO_DEV', () => {
+		expect(getDatabaseOptions({ NODE_ENV: 'production', MONGO_PROD: productionUri })).toEqual({ uri: productionUri });
 	});
 
 	it('keeps the integration-test connection isolated from MONGO_PROD', () => {

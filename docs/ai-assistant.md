@@ -11,7 +11,7 @@ GEMINI_API_KEY=<your Google AI Studio API key>
 GEMINI_MODEL=gemini-3.5-flash-lite
 ~~~
 
-Only GEMINI_API_KEY is required for AI generation; the model has the shown default. The usual MONGO_PROD (the API's database outside tests), JWT_ACCESS_SECRET, JWT_REFRESH_SECRET and PORT_API settings remain required. Never add this key to frontend environment variables, next.config.js, source control or saved Postman examples. The credential-free .env.example contains the AI settings.
+Only GEMINI_API_KEY is required for AI generation; the model has the shown default. The usual MONGO_PROD (the API's database when `NODE_ENV=production`; MONGO_DEV otherwise), JWT_ACCESS_SECRET, JWT_REFRESH_SECRET and PORT_API settings remain required. Never add this key to frontend environment variables, next.config.js, source control or saved Postman examples. The credential-free .env.example contains the AI settings.
 
 The official @google/genai SDK is pinned to 2.28.0 in backend package.json and package-lock.json. Its dependency tree was installed with Yarn in isolation and nested under the SDK to preserve every existing dependency version/lock entry. No frontend dependency was added.
 

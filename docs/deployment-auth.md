@@ -2,7 +2,7 @@
 
 ## Evidence and scope — 2026-10-18
 
-Source audit covered this repository (`main`), existing `../tripLInk-next` (`master`), and Nestar backend/frontend references. Working trees were clean before the task. Installed versions at the time: NestJS 10.4.22, Mongoose 8.24.4 (Mongoose 9 since 2026-12-16), backend TypeScript 5.9.3; Next.js 14.2.0 Pages Router, React 18.2.0, Apollo Client 3.8.3, frontend TypeScript 4.6.2. Nestar has no equivalent rotating database-backed refresh/OIDC/session implementation; TripLink's current implementation remains the authority.
+Source audit covered this repository (`main`), existing `../tripLInk-next` (`master`), and Nestar backend/frontend references. Working trees were clean before the task. Installed versions at the time: NestJS 10.4.22 (NestJS 12 since 2026-12-17), Mongoose 8.24.4 (Mongoose 9 since 2026-12-16), backend TypeScript 5.9.3; Next.js 14.2.0 Pages Router, React 18.2.0, Apollo Client 3.8.3, frontend TypeScript 4.6.2. Nestar has no equivalent rotating database-backed refresh/OIDC/session implementation; TripLink's current implementation remains the authority.
 
 The supplied screenshot shows frontend `http://127.0.0.1:4000` calling `http://localhost:4001/auth/refresh`, provisional request headers and no visible response status. The user confirmed VPS hosting and IP **72.60.192.189**. The local private backend configuration allowlists `http://localhost:4000`, which differs from the displayed browser origin. This demonstrates inconsistent hostnames, not a proven invalid refresh credential. Tunnel setup, private VPS configuration/logs and the exact failed-request status remain unverified.
 

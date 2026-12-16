@@ -45,18 +45,18 @@ node -r dotenv/config ./node_modules/jest/bin/jest.js --config apps/trip-link/te
 
 Run from the repository root with installed dependencies. Integration tests require `MONGO_DEV` pointing to a reachable MongoDB replica set that supports transactions. They substitute a uniquely named disposable database; they must not run with `NODE_ENV=production`. Never copy credentials into reports or Postman examples.
 
-**Database warning:** outside tests, the API and batch apps connect to `MONGO_PROD` (`apps/trip-link/src/database/database.module.ts` uses `MONGO_DEV` only when `NODE_ENV=test`). A local `npm run start:dev` therefore uses the production database. For manual or Postman testing, start a separate server with `NODE_ENV=test` and `MONGO_DEV` pointing to a uniquely named disposable database, as described in [live Postman verification](postman/README.md#how-the-run-was-made).
+**Databases:** since 2026-12-17 the API and batch apps connect to `MONGO_PROD` only when `NODE_ENV=production`; otherwise, including a local `npm run start:dev`, `apps/trip-link/src/database/database.module.ts` uses `MONGO_DEV`, the development database. (Before that change `start:dev` used the production database.) For manual or Postman write testing, do not use the development records: start a separate server with `NODE_ENV=test` and `MONGO_DEV` pointing to a uniquely named disposable database, as described in [live Postman verification](postman/README.md#how-the-run-was-made).
 
 ```sh
 ./node_modules/.bin/tsc --noEmit --incremental false
 ./node_modules/.bin/eslint "{src,apps,libs,test}/**/*.ts"
-./node_modules/.bin/jest --runInBand --no-cache --silent
-node -r dotenv/config ./node_modules/jest/bin/jest.js --config apps/trip-link/test/jest-e2e.json --runInBand --no-cache --silent
-node -r dotenv/config ./node_modules/jest/bin/jest.js --config apps/batch/test/jest-e2e.json --runInBand --no-cache --silent
+NODE_OPTIONS=--experimental-vm-modules ./node_modules/.bin/jest --runInBand --no-cache --silent
+NODE_OPTIONS=--experimental-vm-modules node -r dotenv/config ./node_modules/jest/bin/jest.js --config apps/trip-link/test/jest-e2e.json --runInBand --no-cache --silent
+NODE_OPTIONS=--experimental-vm-modules node -r dotenv/config ./node_modules/jest/bin/jest.js --config apps/batch/test/jest-e2e.json --runInBand --no-cache --silent
 git diff --check
 ```
 
-Do not use `npm run lint` for verification: it includes `--fix`. Type checking above does not emit build files or an incremental cache. Jest commands do not generate coverage artifacts.
+Do not use `npm run lint` for verification: it includes `--fix`. Since the NestJS 12 upgrade (2026-12-17) every Jest command needs `NODE_OPTIONS=--experimental-vm-modules` (Node 24.9 or later): the NestJS 12 packages are ESM-only, and Jest loads them through Node's `require(esm)` only with that flag. Without it each suite fails with "Must use import to load ES Module". The `npm test` scripts set it. Type checking above does not emit build files or an incremental cache. Jest commands do not generate coverage artifacts.
 
 Each integration suite closes its application and removes its disposable database after checking the exact name. Upload tests use a temporary storage root and delete it; chat tests use an ephemeral local port and terminate their clients. No existing development member, booking, counter, or upload is a fixture. Rejection tests intentionally log GraphQL errors; judge results by Jest's assertions and exit status.
 
@@ -449,3 +449,22 @@ Variables `{ "input": { "page": 1, "limit": 10, "search": {} } }` return HTTP 20
 | `npm audit --omit=dev` | 19 → 1 advisory (GHSA-c4qx-w738-7hr3, listed against 4 packages); including dev tooling 51 → 25 |
 
 The first API run stopped in its first suite: `@nestjs/platform-socket.io` had been removed as unused, but test apps that do not install `WsAdapter` fall back to Nest's default Socket.IO adapter for the chat gateway, and Nest exits when it is missing. The package was kept (upgraded to 11.2.14) and the full runs above were repeated. The aborted run left one empty disposable database (`tl_bk_e2e_6b22f64bcdc7812fd14bca17`), which was dropped after an exact-name check. Four older `tl_*_e2e_*` databases from before this task were left untouched. These are automated results, not saved Postman examples.
+
+## NestJS 12 and @nestjs/graphql 14 upgrade — 2026-12-17
+
+Stage 2 of the dependency upgrade; details and the changed-file list are in [completed tasks](COMPLETED_TASKS.md#nestjs-12-and-nestjsgraphql-14-upgrade--2026-12-17). No API, schema or behaviour change was intended or observed. Every Jest command now needs `NODE_OPTIONS=--experimental-vm-modules` (see [Reproduce the checks](#reproduce-the-checks)).
+
+| Check | Result |
+| --- | --- |
+| `./node_modules/.bin/tsc --noEmit --incremental false` | Passed (after the TypeScript 6 `tsconfig.json` changes) |
+| `./node_modules/.bin/eslint "{src,apps,libs,test}/**/*.ts"` | 0 errors, 0 warnings |
+| Full unit run | 181 tests / 19 suites passed |
+| Full API integration run | 250 tests / 18 suites passed (510 s) |
+| Full batch integration run | 17 tests / 3 suites passed |
+| `nest build trip-link`, `nest build batch` (webpack) | Both compiled; `dist/apps/<app>/main.js` written |
+| Printed code-first schema compared with the NestJS 11 install | Identical |
+| HTTP status and landing page, database-free app with TripLink's GraphQL options | Unchanged from NestJS 11: invalid Variables 400, resolver errors 200, GraphiQL outside production only |
+| `npm audit --omit=dev` | 1 advisory (GHSA-c4qx-w738-7hr3) listed against 1 package; including dev tooling 21 |
+| Leftover test databases created by these runs | 0 |
+
+Postman: no operation, Variables, role or response changed, so the existing recipes apply unchanged. No live Postman request was run or saved. These are automated results.
