@@ -93,6 +93,8 @@ describe('Public agent reviews (e2e)', () => {
 		try {
 			if (connection) {
 				assertDatabase();
+				// Wait for Mongoose's background collection/index builds; one still running after the drop recreates the database.
+				await Promise.allSettled(Object.values(connection.models).map((model) => model.init()));
 				await connection.dropDatabase();
 			}
 		} finally {

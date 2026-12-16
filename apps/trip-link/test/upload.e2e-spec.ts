@@ -91,8 +91,11 @@ describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
 	});
 	afterAll(async () => {
 		try {
-			if (connection && connection.name === database && /^tl_up_e2e_[a-f0-9]{24}$/.test(database))
+			if (connection && connection.name === database && /^tl_up_e2e_[a-f0-9]{24}$/.test(database)) {
+				// Wait for Mongoose's background collection/index builds; one still running after the drop recreates the database.
+				await Promise.allSettled(Object.values(connection.models).map((model) => model.init()));
 				await connection.dropDatabase();
+			}
 		} finally {
 			try {
 				if (app) await app.close();

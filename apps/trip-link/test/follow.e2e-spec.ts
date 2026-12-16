@@ -103,7 +103,11 @@ describe('Follow GraphQL API (e2e)', () => {
 
 	afterAll(async () => {
 		try {
-			if (connection && connection.name === testDatabase) await connection.dropDatabase();
+			if (connection && connection.name === testDatabase) {
+				// Wait for Mongoose's background collection/index builds; one still running after the drop recreates the database.
+				await Promise.allSettled(Object.values(connection.models).map((model) => model.init()));
+				await connection.dropDatabase();
+			}
 		} finally {
 			if (app) await app.close();
 			if (originalMongoDev) process.env.MONGO_DEV = originalMongoDev;
