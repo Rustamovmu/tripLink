@@ -4,6 +4,7 @@ import {
 	ForbiddenException,
 	InternalServerErrorException,
 	NotFoundException,
+	PayloadTooLargeException,
 	UnauthorizedException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ describe('GraphQL error formatting', () => {
 		['NOT_FOUND', new NotFoundException('Tour not found')],
 		['CONFLICT', new ConflictException('Booking is unsettled')],
 		['UNAUTHENTICATED', new UnauthorizedException('Sign in again')],
+		['PAYLOAD_TOO_LARGE', new PayloadTooLargeException('Image too large')],
 	])('maps wrapped HTTP exception to %s', (code, exception) => {
 		const original = new GraphQLError(exception.message, { originalError: exception, path: ['testResolver'] });
 		expect(

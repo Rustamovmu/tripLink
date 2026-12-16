@@ -1,4 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+	BadRequestException,
+	ForbiddenException,
+	Injectable,
+	InternalServerErrorException,
+	PayloadTooLargeException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
@@ -110,8 +116,14 @@ export class UploadService {
 			if (finalFileCreated && finalPath) await unlink(finalPath).catch(() => undefined);
 
 			if (error instanceof BadRequestException) throw error;
+			if (this.isSizeLimitError(error)) throw new PayloadTooLargeException(Message.UPLOAD_TOO_LARGE);
 			throw new InternalServerErrorException(Message.UPLOAD_FAILED);
 		}
+	}
+
+	// graphql-upload ends an over-size file stream with an http-errors 413 error; disk errors carry no status.
+	private isSizeLimitError(error: unknown): boolean {
+		return error instanceof Error && (error as Error & { status?: unknown }).status === 413;
 	}
 
 	private validateMetadata(filename: string, mimetype: string): ImageExtension {

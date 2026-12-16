@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, InternalServerErrorException } from '@nestjs/common';
+import {
+	BadRequestException,
+	ForbiddenException,
+	InternalServerErrorException,
+	PayloadTooLargeException,
+} from '@nestjs/common';
 import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
@@ -107,6 +112,39 @@ describe('UploadService real storage and cleanup', () => {
 		await expect(service.uploadImages([file(png), failing], 'tour', id)).rejects.toBeInstanceOf(
 			InternalServerErrorException,
 		);
+		expect(await readdir(path.join(uploadRoot, 'tour'))).toEqual([]);
+	});
+
+	it('reports the upload size limit as PayloadTooLarge and removes the batch', async () => {
+		const sizeLimit = Object.assign(new Error('File truncated as it exceeds the 15000001 byte size limit.'), {
+			status: 413,
+			expose: true,
+		});
+		const oversized = Promise.resolve({
+			filename: 'large.png',
+			mimetype: 'image/png',
+			createReadStream: () =>
+				Readable.from(
+					(function* () {
+						yield png;
+						throw sizeLimit;
+					})(),
+				),
+		});
+		await expect(service.uploadImage(oversized, 'tour', id)).rejects.toEqual(
+			new PayloadTooLargeException('Each image must be 15,000,000 bytes or smaller!'),
+		);
+		await expect(service.uploadImages([file(png), oversized], 'tour', id)).rejects.toBeInstanceOf(
+			PayloadTooLargeException,
+		);
+		const thrownAtOpen = Promise.resolve({
+			filename: 'large.png',
+			mimetype: 'image/png',
+			createReadStream: (): Readable => {
+				throw sizeLimit;
+			},
+		});
+		await expect(service.uploadImage(thrownAtOpen, 'tour', id)).rejects.toBeInstanceOf(PayloadTooLargeException);
 		expect(await readdir(path.join(uploadRoot, 'tour'))).toEqual([]);
 	});
 

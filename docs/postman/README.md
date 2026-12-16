@@ -124,10 +124,12 @@ Two later examples depend on booking A's completion. They are ordinary live resp
 
 ### Findings
 
-None of these needed a code change for the run. Each is reported, not fixed.
+None of these needed a code change for the run. Each was reported, not fixed, during the run. Findings 1 and 2 were fixed later the same day; the responses recorded above and in the collection are from before that fix.
 
 1. **Over-size upload error is generic.** A 15,000,001-byte file returns HTTP 200 with `INTERNAL_SERVER_ERROR` "Upload failed!", not a size-specific code. `graphql-upload` stops the stream at `maxFileSize`, and `UploadService` reports any stream failure as `UPLOAD_FAILED`. No file or temporary file was kept. `apps/trip-link/test/upload.e2e-spec.ts` asserts only that an error is returned, so this is existing behaviour. A client cannot tell "too large" from a server fault.
+   *Fixed after this run:* the same request now returns HTTP 200 with `PAYLOAD_TOO_LARGE` "Each image must be 15,000,000 bytes or smaller!". Other stream or disk failures still return `UPLOAD_FAILED`.
 2. **Too many files returns a non-GraphQL body.** 11 files return HTTP 413 `{"statusCode":413,"message":"10 max file uploads exceeded."}` from the multipart middleware. Apollo Client sees this as a network error without GraphQL `errors`.
+   *Fixed after this run:* the status stays 413, and the body is now `{"errors":[{"message":"10 max file uploads exceeded.","extensions":{"code":"PAYLOAD_TOO_LARGE"}}]}`. A malformed multipart request returns HTTP 400 with `BAD_REQUEST` in the same shape.
 3. **Not-yours is usually `NOT_FOUND`, not `FORBIDDEN`.** Another agent editing a tour or confirming a booking, another member editing a review, article or comment, paying twice and cancelling a paid booking all return `NOT_FOUND` "No data found!". Role denials return `FORBIDDEN`. The frontend should treat both as "action not available".
 4. **Admin comment list for a removed article returns `NOT_FOUND`**, not an empty list. Cleanup was confirmed directly in the database.
 5. **An invalid admin tour transition** (PENDING → COMPLETED) returns `FORBIDDEN` "Not Allowed Request!". Invalid owner input returns `BAD_REQUEST`.

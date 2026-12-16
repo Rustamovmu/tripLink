@@ -8,6 +8,7 @@ const HTTP_ERROR_CODES: Partial<Record<number, string>> = {
 	[HttpStatus.FORBIDDEN]: 'FORBIDDEN',
 	[HttpStatus.TOO_MANY_REQUESTS]: 'AUTH_RATE_LIMITED',
 	[HttpStatus.NOT_FOUND]: 'NOT_FOUND',
+	[HttpStatus.PAYLOAD_TOO_LARGE]: 'PAYLOAD_TOO_LARGE',
 	[HttpStatus.CONFLICT]: 'CONFLICT',
 };
 

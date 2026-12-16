@@ -5,8 +5,6 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import * as express from 'express';
-import type { RequestHandler } from 'express';
-import graphqlUploadExpressModule from 'graphql-upload/graphqlUploadExpress.js';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
@@ -16,6 +14,7 @@ import { AppModule } from '../src/app.module';
 import { AuthService } from '../src/components/auth/auth.service';
 import { uploadRoot } from '../src/libs/config';
 import { MemberType } from '../src/libs/enums/member.enum';
+import { graphqlUploadMiddleware } from '../src/libs/utils/graphql-upload';
 
 // All application modules see this isolated storage root; development uploads are never touched.
 jest.mock('../src/libs/config', () => {
@@ -32,17 +31,13 @@ type Actor = { id: Types.ObjectId; token: string };
 type Image = { bytes: Buffer; filename: string; mimetype: string };
 type Body = {
 	data?: { imageUploader?: string; imagesUploader?: string[] } | null;
-	errors?: Array<{ extensions?: { code?: string } }>;
+	errors?: Array<{ message?: string; extensions?: { code?: string } }>;
 };
 const png = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII=',
 	'base64',
 );
 const image: Image = { bytes: png, filename: 'fixture.png', mimetype: 'image/png' };
-const graphqlUploadExpress = graphqlUploadExpressModule as (options: {
-	maxFileSize: number;
-	maxFiles: number;
-}) => RequestHandler;
 jest.setTimeout(45000);
 
 describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
@@ -69,8 +64,8 @@ describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
 		connection = app.get<Connection>(getConnectionToken());
 		if (connection.name !== database) throw new Error('Unexpected upload database');
 		app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-		// Mirror main.ts middleware and limits; this suite does not execute bootstrap itself.
-		app.use('/graphql', graphqlUploadExpress({ maxFileSize: 15000001, maxFiles: 10 }));
+		// Same multipart middleware as main.ts; this suite does not execute bootstrap itself.
+		app.use('/graphql', graphqlUploadMiddleware());
 		app.use(
 			'/uploads',
 			express.static(uploadRoot, {
@@ -199,12 +194,28 @@ describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
 		expect(await readdir(path.join(uploadRoot, 'tour'))).toEqual(before);
 	});
 
-	it('enforces the 15,000,000-byte upload limit and cleans truncated temporary files', async () => {
+	it('enforces the 15,000,000-byte upload limit with PAYLOAD_TOO_LARGE and cleans truncated files', async () => {
+		const exact = Buffer.alloc(15000000);
+		png.copy(exact);
+		const accepted = await upload([{ ...image, bytes: exact }], 'tour', agent.token);
+		const acceptedUrl = (accepted.body as Body).data?.imageUploader;
+		expect((accepted.body as Body).errors).toBeUndefined();
+		await rm(storedPath(acceptedUrl!));
+
 		const bytes = Buffer.alloc(15000001);
 		png.copy(bytes);
 		const res = await upload([{ ...image, bytes }], 'tour', agent.token);
-		expect((res.body as Body).errors).toBeDefined();
+		expect(res.status).toBe(200);
+		expect((res.body as Body).errors?.[0]).toEqual({
+			message: 'Each image must be 15,000,000 bytes or smaller!',
+			extensions: { code: 'PAYLOAD_TOO_LARGE' },
+		});
 		expect((res.body as Body).data?.imageUploader).toBeFalsy();
+		expect(await readdir(path.join(uploadRoot, 'tour'))).toEqual([]);
+
+		const batch = await upload([image, { ...image, bytes }], 'tour', agent.token, true);
+		expect(batch.status).toBe(200);
+		expect((batch.body as Body).errors?.[0].extensions?.code).toBe('PAYLOAD_TOO_LARGE');
 		expect(await readdir(path.join(uploadRoot, 'tour'))).toEqual([]);
 	});
 
@@ -216,6 +227,9 @@ describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
 			true,
 		);
 		expect(res.status).toBe(413);
+		expect(res.body).toEqual({
+			errors: [{ message: '10 max file uploads exceeded.', extensions: { code: 'PAYLOAD_TOO_LARGE' } }],
+		});
 		expect(await readdir(uploadRoot)).toEqual([]);
 	});
 
@@ -243,6 +257,9 @@ describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
 			.field('map', 'not-json')
 			.attach('0', png, { filename: 'a.png', contentType: 'image/png' });
 		expect(res.status).toBe(400);
+		expect((res.body as Body).errors).toHaveLength(1);
+		expect((res.body as Body).errors?.[0].extensions?.code).toBe('BAD_REQUEST');
+		expect((res.body as Body).errors?.[0].message).toContain('‘map’ multipart field');
 		expect(await readdir(uploadRoot)).toEqual([]);
 	});
 

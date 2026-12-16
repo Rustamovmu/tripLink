@@ -7,6 +7,7 @@ export enum Message {
 	UPDATE_FAILED = 'Update failed!',
 	REMOVE_FAILED = 'Remove failed!',
 	UPLOAD_FAILED = 'Upload failed!',
+	UPLOAD_TOO_LARGE = 'Each image must be 15,000,000 bytes or smaller!',
 	BAD_REQUEST = 'Bad Request',
 
 	NO_MEMBER_NICK = 'No member with that member nick!',

@@ -2,18 +2,11 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { WsAdapter } from '@nestjs/platform-ws';
 import * as express from 'express';
-import type { RequestHandler } from 'express';
-import graphqlUploadExpressModule from 'graphql-upload/graphqlUploadExpress.js';
 import { AppModule } from './app.module';
 import { uploadRoot } from './libs/config';
 import { AuthConfig } from './components/auth/auth.config';
 import { LoggingInterceptor } from './libs/interceptors/Logging.interceptor';
-
-// graphql-upload ships JavaScript without TypeScript declarations.
-const graphqlUploadExpress = graphqlUploadExpressModule as (options: {
-	maxFileSize: number;
-	maxFiles: number;
-}) => RequestHandler;
+import { graphqlUploadMiddleware } from './libs/utils/graphql-upload';
 
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule);
@@ -42,8 +35,8 @@ async function bootstrap() {
 		}),
 	);
 	app.useGlobalInterceptors(new LoggingInterceptor());
-	// graphql-upload 15 (busboy 1) rejects files of maxFileSize bytes, so 15000001 keeps 15,000,000 bytes allowed.
-	app.use('/graphql', graphqlUploadExpress({ maxFileSize: 15000001, maxFiles: 10 }));
+	// 15,000,000 bytes per file and ten files per request; rejected multipart requests get a GraphQL-shaped body.
+	app.use('/graphql', graphqlUploadMiddleware());
 	app.use(
 		'/uploads',
 		express.static(uploadRoot, {
