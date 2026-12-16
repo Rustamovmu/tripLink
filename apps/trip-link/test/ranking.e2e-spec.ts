@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
@@ -82,9 +83,7 @@ describe('Ranking GraphQL contract (disposable MongoDB)', () => {
 		try {
 			if (connection) {
 				assertDatabase();
-				// Wait for Mongoose's background collection/index builds; one still running after the drop recreates the database.
-				await Promise.allSettled(Object.values(connection.models).map((model) => model.init()));
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			try {

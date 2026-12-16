@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -104,9 +105,7 @@ describe('Follow GraphQL API (e2e)', () => {
 	afterAll(async () => {
 		try {
 			if (connection && connection.name === testDatabase) {
-				// Wait for Mongoose's background collection/index builds; one still running after the drop recreates the database.
-				await Promise.allSettled(Object.values(connection.models).map((model) => model.init()));
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			if (app) await app.close();

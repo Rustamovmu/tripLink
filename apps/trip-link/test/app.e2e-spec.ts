@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -39,9 +40,7 @@ describe('AppController (isolated e2e)', () => {
 		try {
 			if (connection) {
 				assertDatabase();
-				// Wait for Mongoose's background collection/index builds; one still running after the drop recreates the database.
-				await Promise.allSettled(Object.values(connection.models).map((model) => model.init()));
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			try {

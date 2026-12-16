@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
@@ -67,7 +68,7 @@ describe('Help Center API (disposable MongoDB)', () => {
 		try {
 			if (connection) {
 				assertDatabase();
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			try {

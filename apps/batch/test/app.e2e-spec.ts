@@ -1,4 +1,5 @@
 import '../../trip-link/test/auth-test-support';
+import { dropTestDatabase } from '../../trip-link/test/test-database';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -35,9 +36,7 @@ describe('BatchController (e2e)', () => {
 			if (connection) {
 				if (connection.name !== database || !/^tl_bs_e2e_[a-f0-9]{24}$/.test(database))
 					throw new Error('Unsafe cleanup');
-				// Wait for Mongoose's background collection/index builds; one still running after the drop recreates the database.
-				await Promise.allSettled(Object.values(connection.models).map((model) => model.init()));
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			try {

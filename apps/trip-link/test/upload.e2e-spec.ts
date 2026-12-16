@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
@@ -92,9 +93,7 @@ describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
 	afterAll(async () => {
 		try {
 			if (connection && connection.name === database && /^tl_up_e2e_[a-f0-9]{24}$/.test(database)) {
-				// Wait for Mongoose's background collection/index builds; one still running after the drop recreates the database.
-				await Promise.allSettled(Object.values(connection.models).map((model) => model.init()));
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			try {
