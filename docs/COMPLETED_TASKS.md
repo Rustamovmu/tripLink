@@ -1353,3 +1353,29 @@ Documentation and live checks only; no API, schema, security, GraphQL or fronten
 - Validation: `git diff --check`; every JSON Variables block and chat frame parses; all links and anchors resolve; collection scanned for tokens, cookies and connection strings (none).
 
 Committed by the user as `fdd8894` (recipes, chat contract, live collection and README). The session-field fix in `docs/authentication.md`, the live-results pointer in `docs/backend-acceptance.md` and this entry followed; suggested commit: `docs: list session deadline fields and link live Postman results`.
+
+## Dependency and security upgrades — 2026-12-16 to 2026-12-17
+
+Recorded after the fact from the user's commits; those commits carry no validation notes of their own. The later full runs recorded under [integration test reliability](backend-acceptance.md#integration-test-reliability--2026-12-17) (API 249/249 in 18 suites, batch 17/17 in 3 suites) ran on top of all four, and the full unit suite (181 tests, 19 suites) passed on 2026-12-17 during the documentation sweep.
+
+- `4ba5da1` fix(deps): Mongoose `^8.0.0` → `^9.13.6`, `@nestjs/mongoose` `^10.0.2` → `^11.0.4`, nodemailer `10.1.0` → `10.6.7`, with the service and spec adjustments Mongoose 9 required (27 files).
+- `fb3b841` chore(lint): removed two redundant ObjectId casts left by the upgrade.
+- `ca8e017` fix(security): graphql-upload `^13.0.0` → `^15.0.2`, imported through its `GraphQLUpload.js` and `graphqlUploadExpress.js` entry points. Because version 15 rejects a file of exactly `maxFileSize` bytes, `main.ts` sets 15,000,001 so the documented 15,000,000-byte limit still holds. Added `overrides` pinning body-parser 1.20.9 (under `@nestjs/platform-express`), ws 8.23.3 (under `@nestjs/platform-ws`) and qs 6.16.3. Upload integration test updated.
+- `838bdbe` fix(auth): the shared rate limiter matched on bucket ID plus `count < maximum`, so two concurrent first requests could collide on the upsert and one received a false 429. It now increments by ID alone and rejects when the returned count exceeds the limit. Regression test added in `refresh-session.e2e-spec.ts`.
+- Advisory status after these commits (`npm audit`, 2026-12-17): 22 production advisories (11 high, 11 moderate, 0 critical); 54 including development tooling (15 high, 36 moderate, 3 low). Before them the record was 32 production advisories including one critical (proxy-addr). Most remaining fixes need major NestJS/Apollo GraphQL upgrades; see [account security](account-security.md#i-executed-validation).
+
+## Documentation sweep — 2026-12-17
+
+Documentation only; no code, API, schema or dependency change. All 15 Markdown files were checked against the source and git history; dated records (older log entries, demo-content records, dated test results) were left as history.
+
+- `docs/account-security.md`: Mongoose 9 noted; current advisory status added; release-blocker wording updated (no critical remains); database variables clarified.
+- `docs/backend-acceptance.md`: advisory status pointer; warning that the API and batch apps use `MONGO_PROD` unless `NODE_ENV=test`, so a local `npm run start:dev` uses the production database.
+- `docs/ai-assistant.md`: unused `SECRET_TOKEN` replaced by the JWT secrets; optional `locale` input (`en`/`kr`/`ru`/`uz`) documented.
+- `docs/deployment-auth.md`: its version line marked as of 2026-10-18.
+- `README.md`: NestJS starter template replaced with a TripLink README.
+- `AGENTS.md` (git-ignored, local only): database warning, pointer to the latest test results, and the remaining live Postman scope.
+- This log: the dependency/security entry above and this entry.
+
+Validation: `git diff --check`; JSON blocks parse; links and anchors resolve; each new statement checked against the source and the `npm audit` output.
+
+Suggested backend commit: `docs: record dependency upgrades, advisory status and database warning; add project README`.

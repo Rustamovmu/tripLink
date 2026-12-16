@@ -6,7 +6,7 @@ Implementation date: 2026-10-13. The requested full-stack code is integrated wit
 
 Frontend: Next.js 14 Pages Router, React 18, TypeScript, MUI 5, SCSS, next-i18next (English/Korean/Russian), Apollo 3. Existing GraphQL signup/login/profile mutations, memory-only access token runtime, HttpOnly refresh cookie, protected navigation, cross-tab coordination and session UI are retained.
 
-Backend: NestJS 10 monorepo, GraphQL/Apollo and REST, Mongoose 8/MongoDB transactions, bcrypt credentials, role guards and current-account checks. Existing Member ObjectId, memberNick, memberPassword and USER/AGENT/ADMIN remain authoritative. Provider identities reference the existing member ID; bookings, reviews, favorites, followers, tours and chat relationships are unchanged.
+Backend: NestJS 10 monorepo, GraphQL/Apollo and REST, Mongoose 8 at the time (Mongoose 9 since 2026-12-16)/MongoDB transactions, bcrypt credentials, role guards and current-account checks. Existing Member ObjectId, memberNick, memberPassword and USER/AGENT/ADMIN remain authoritative. Provider identities reference the existing member ID; bookings, reviews, favorites, followers, tours and chat relationships are unchanged.
 
 Read-only development audit found 15 members, all using bcrypt, no populated email addresses and no case-insensitive username conflicts. Member records were not rewritten. New public signup is USER-only; existing AGENT and ADMIN members retain their roles. A caller must not depend on public signup to create an agent; provisioning remains an authorized administration operation.
 
@@ -177,6 +177,7 @@ No SMS, phone OTP, mandatory phone/email, paid authentication platform, automati
 - Provider cryptographic tests use offline RSA-signed tokens/local JWKS; API provider exchange and SMTP are mocked. Tests cover all providers, no-email onboarding, uniqueness races, linkage ownership, intent/browser/state/replay rejection, role preservation, last-method concurrency, recent authentication, password migration, recovery-code concurrency, token expiry, session revocation and suspended members.
 - Disposable fixture databases were exact-name guarded. No development member records or counters were modified. Existing localhost servers were left running. The task-owned frontend/backend QA servers were stopped, their exact-name-guarded disposable database was dropped, and the original Chrome tab was restored.
 - Production npm audit: 32 inherited production advisories (1 critical, 15 high, 15 moderate, 1 low). Critical package: proxy-addr. High paths include Apollo/Nest GraphQL, upload/parser dependencies, multer, lodash, ws and glob tooling. New direct auth dependencies do not account for these paths. Package-version upgrades were not silently folded into this auth change. Remediation plus regression testing is required before a production release.
+- Current status, 2026-12-17: after the Mongoose 9 upgrade and the December security patches (see [completed tasks](COMPLETED_TASKS.md#dependency-and-security-upgrades--2026-12-16-to-2026-12-17)), `npm audit --omit=dev` reports 22 production advisories: 11 high, 11 moderate, 0 critical (proxy-addr is resolved). Including development tooling there are 54 (15 high, 36 moderate, 3 low). Only `@nestjs/common`, `file-type` and `semver` have non-breaking fixes; the rest need major upgrades of the NestJS/Apollo GraphQL packages, which remain a release blocker.
 - Browser evidence uses an isolated temporary frontend build cache and an exact-name-guarded disposable backend database on 127.0.0.1 ports 3012/3013. Synthetic sessions and the explicitly labeled Offline UI fixture were used; no real provider authentication was simulated in the deployed application. Desktop/mobile login, signup, recovery and onboarding captures are retained under frontend `.impeccable/review/auth/`. A full-page 393px mobile security capture and desktop security sessions-region capture are retained with the other eight route captures. The independent finish reviewer scored the session-list refresh fix resolved (disposition: ship); its verdict covers that single fix and the scoped UI evidence, not live provider or SMTP operation. The incumbent-system documenter recorded its final comparison in the same review directory. Automated component tests alone are not full visual/mobile acceptance. The Impeccable detector reported three unchanged pre-existing warnings in homepage/article SCSS, with no authentication-component findings; the incumbent styles were preserved.
 
 Repeatable commands (frontend uses Yarn):
@@ -201,7 +202,7 @@ Keep backend credentials in its ignored environment/deployment secret manager. F
 
 Backend `.env.example` documents:
 
-- Existing MONGO_DEV / MONGO_PROD and PORT_API (API normally 3007), transaction-capable MongoDB.
+- Existing MONGO_DEV / MONGO_PROD and PORT_API (API normally 3007), transaction-capable MongoDB. The API and batch apps connect to MONGO_PROD unless `NODE_ENV=test`; MONGO_DEV is used only by the integration tests, which replace its database name with a disposable one.
 - JWT_ACCESS_SECRET and JWT_REFRESH_SECRET: distinct random values at least 32 characters. JWT_ACCESS_EXPIRES_IN=15m, JWT_REFRESH_EXPIRES_IN=7d, JWT_SESSION_MAX_AGE=30d are enforced.
 - FRONTEND_ORIGINS: explicit comma-separated origins, HTTPS in production, no wildcard. AUTH_FRONTEND_URL: one exact allowlisted frontend origin used for redirects and email links.
 - AUTH_COOKIE_SECURE (production always Secure), AUTH_COOKIE_SAME_SITE=lax (or none with Secure for cross-site deployments). Strict cannot be used with enabled providers. AUTH_TRUST_PROXY_HOPS: 0–5, match the actual fixed proxy topology rather than blindly trusting headers.
@@ -240,7 +241,7 @@ Rollback: disable provider/SMTP flags and roll application code forward to a com
 
 ## O–P. Production checklist and remaining acceptance work
 
-- Resolve inherited dependency advisories, review compatible updates and rerun the whole application regression suite. No production security acceptance is claimed while the critical advisory remains.
+- Resolve inherited dependency advisories, review compatible updates and rerun the whole application regression suite. No production security acceptance is claimed while high advisories remain (the critical one was resolved by 2026-12-17).
 - Configure actual domain names, HTTPS certificates, secrets, CORS origins and fixed proxy trust. Same-site frontend/API subdomains generally use Lax; genuinely cross-site deployments need None+Secure and browser third-party-cookie validation. Verify the host-only `/auth` cookie and top-level callbacks in the actual hosting topology.
 - Verify MongoDB transactions, all additive indexes, TTL policies, backups and least-privilege application access.
 - Register each exact provider callback, complete provider consent requirements and test all three real flows. Provider credentials, console actions and final domain were unavailable in this task.

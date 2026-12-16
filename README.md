@@ -1,98 +1,64 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# TripLink backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+TripLink is a travel marketplace. Agents publish tour packages, travelers discover, book and review them, and admins run the platform. This repository is the backend: a NestJS TypeScript monorepo with a GraphQL API and a scheduled-jobs app. The frontend lives in the separate `tripLInk-next` repository.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## What it does
 
-## Description
+- **Accounts and auth:** USER, AGENT and ADMIN roles; 15-minute access tokens with rotating refresh cookies, per-device sessions, logout and logout-all; optional Google/Telegram/Kakao sign-in and account recovery. See [authentication](docs/authentication.md) and [account security](docs/account-security.md).
+- **Tours:** agent-owned drafts, admin publication, search and filters, favorites, visit history and popularity ranking ([ranking](docs/ranking.md)).
+- **Bookings:** request, confirm, simulated payment, cancellation, completion, refunds and scheduled expiry of unpaid bookings. Payments are simulated; no real payment provider is used.
+- **Community:** follows, booking-linked reviews, articles with likes and [comments](docs/article-comments.md), a [help center](docs/help-center.md), an authenticated shared [WebSocket chat room](docs/shared-chat.md) and a Gemini-backed [AI assistant](docs/ai-assistant.md).
+- **Uploads:** JPEG/PNG images for members, tours and articles, served from `/uploads`.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Layout
 
-## Project setup
+| Path | Contents |
+| --- | --- |
+| `apps/trip-link/` | The API: GraphQL at `/graphql`, REST under `/auth`, WebSocket chat at `/chat`. Entry point `src/main.ts`. |
+| `apps/batch/` | Scheduled jobs: unpaid-booking expiry and popularity ranking, both off unless enabled. |
+| `apps/trip-link/test/`, `apps/batch/test/` | Integration suites that run against disposable databases. |
+| `docs/` | Feature contracts, Postman recipes, acceptance records and the [completed-task log](docs/COMPLETED_TASKS.md). |
+| `deploy/`, `docker-compose.yml`, `deploy.sh` | Docker deployment; see [deployment and auth](docs/deployment-auth.md). |
 
-```bash
-$ npm install
+## Setup
+
+Requires Node.js and a MongoDB replica set that supports transactions (for example MongoDB Atlas).
+
+```sh
+npm install
+cp .env.example .env
 ```
 
-## Compile and run the project
+Fill in `.env`; never commit it. The main settings are:
 
-```bash
-# development
-$ npm run start
+- `MONGO_PROD`, `MONGO_DEV`: database connection strings (see the warning below).
+- `PORT_API` (usually 3007), `PORT_BATCH`.
+- `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`: two different random values of at least 32 characters.
+- `FRONTEND_ORIGINS`, `AUTH_FRONTEND_URL`: the exact frontend origin(s), for example `http://localhost:3000`.
+- Optional: `GEMINI_API_KEY` for the AI assistant; Google/Telegram/Kakao and SMTP settings (all off by default); `BATCH_BOOKING_EXPIRY_ENABLED=true` and `BATCH_RANKING_ENABLED=true` to turn on the batch jobs.
 
-# watch mode
-$ npm run start:dev
+> **Database warning:** outside tests, both apps connect to `MONGO_PROD`. `MONGO_DEV` is used only when `NODE_ENV=test`, which the integration tests set while swapping in a disposable database name. So `npm run start:dev` works against the production database. For manual or Postman testing, follow [live Postman verification](docs/postman/README.md#how-the-run-was-made) instead.
 
-# production mode
-$ npm run start:prod
+## Run
+
+```sh
+npm run start:dev         # API in watch mode
+npm run start:dev:batch   # batch app in watch mode
 ```
 
-## Run tests
+## Check and test
 
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```sh
+./node_modules/.bin/tsc --noEmit --incremental false   # type check without writing files
+./node_modules/.bin/eslint "{src,apps,libs,test}/**/*.ts"   # lint without fixing (npm run lint applies fixes)
+./node_modules/.bin/jest --runInBand --silent            # unit tests
+node -r dotenv/config ./node_modules/jest/bin/jest.js --config apps/trip-link/test/jest-e2e.json --runInBand --silent   # API integration
+node -r dotenv/config ./node_modules/jest/bin/jest.js --config apps/batch/test/jest-e2e.json --runInBand --silent      # batch integration
 ```
 
-## Deployment
+Integration suites need `MONGO_DEV` to reach a transaction-capable cluster. Each suite creates a uniquely named database, checks its exact name and drops it afterwards. Never run them with `NODE_ENV=production`. Latest results and the rules for new suites are in [backend acceptance](docs/backend-acceptance.md).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Known open items
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- `npm audit` reports 22 production advisories (11 high, 11 moderate, no critical) as of 2026-12-17. Most need major NestJS/Apollo GraphQL upgrades; see [account security](docs/account-security.md#i-executed-validation).
+- Production domain, HTTPS and proxy settings still need to be chosen and verified; see [deployment and auth](docs/deployment-auth.md).

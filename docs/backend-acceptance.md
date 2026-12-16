@@ -45,6 +45,8 @@ node -r dotenv/config ./node_modules/jest/bin/jest.js --config apps/trip-link/te
 
 Run from the repository root with installed dependencies. Integration tests require `MONGO_DEV` pointing to a reachable MongoDB replica set that supports transactions. They substitute a uniquely named disposable database; they must not run with `NODE_ENV=production`. Never copy credentials into reports or Postman examples.
 
+**Database warning:** outside tests, the API and batch apps connect to `MONGO_PROD` (`apps/trip-link/src/database/database.module.ts` uses `MONGO_DEV` only when `NODE_ENV=test`). A local `npm run start:dev` therefore uses the production database. For manual or Postman testing, start a separate server with `NODE_ENV=test` and `MONGO_DEV` pointing to a uniquely named disposable database, as described in [live Postman verification](postman/README.md#how-the-run-was-made).
+
 ```sh
 ./node_modules/.bin/tsc --noEmit --incremental false
 ./node_modules/.bin/eslint "{src,apps,libs,test}/**/*.ts"
@@ -379,7 +381,7 @@ Acceptance: 141 unit tests/16 suites; 203 API integration tests/16 suites; 17 ba
 
 ## Authentication extension acceptance — 2026-10-13
 
-The [account-security report](account-security.md) records the exact new/changed files, endpoint contracts, migration, configuration and release blockers. Complete API integration: 230 tests/17 suites passed. Complete unit run in the applied backend: 161 tests/18 suites passed. Complete batch integration: 17 tests/3 suites passed. Frontend: 103 tests passed; 63 GraphQL documents/15 fixtures validated without errors. Non-writing type checks, whole-backend non-fixing lint and focused frontend non-fixing lint passed. Provider cryptographic validation is offline; API exchange/SMTP are mocked. No real-provider/SMTP or live Postman acceptance is claimed. Development records were preserved. Production audit found 32 inherited advisories including one critical; remediation remains a release blocker.
+The [account-security report](account-security.md) records the exact new/changed files, endpoint contracts, migration, configuration and release blockers. Complete API integration: 230 tests/17 suites passed. Complete unit run in the applied backend: 161 tests/18 suites passed. Complete batch integration: 17 tests/3 suites passed. Frontend: 103 tests passed; 63 GraphQL documents/15 fixtures validated without errors. Non-writing type checks, whole-backend non-fixing lint and focused frontend non-fixing lint passed. Provider cryptographic validation is offline; API exchange/SMTP are mocked. No real-provider/SMTP or live Postman acceptance is claimed. Development records were preserved. Production audit found 32 inherited advisories including one critical; remediation remains a release blocker. As of 2026-12-17 there are 22 production advisories (11 high, 11 moderate, none critical); see [account security](account-security.md#i-executed-validation).
 
 
 ## Integration test reliability — 2026-12-17

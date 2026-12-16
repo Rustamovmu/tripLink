@@ -11,7 +11,7 @@ GEMINI_API_KEY=<your Google AI Studio API key>
 GEMINI_MODEL=gemini-3.5-flash-lite
 ~~~
 
-Only GEMINI_API_KEY is required for AI generation; the model has the shown default. Existing MONGO_DEV/MONGO_PROD, SECRET_TOKEN and PORT_API settings remain required. Never add this key to frontend environment variables, next.config.js, source control or saved Postman examples. The credential-free .env.example contains the AI settings.
+Only GEMINI_API_KEY is required for AI generation; the model has the shown default. The usual MONGO_PROD (the API's database outside tests), JWT_ACCESS_SECRET, JWT_REFRESH_SECRET and PORT_API settings remain required. Never add this key to frontend environment variables, next.config.js, source control or saved Postman examples. The credential-free .env.example contains the AI settings.
 
 The official @google/genai SDK is pinned to 2.28.0 in backend package.json and package-lock.json. Its dependency tree was installed with Yarn in isolation and nested under the SDK to preserve every existing dependency version/lock entry. No frontend dependency was added.
 
@@ -30,6 +30,7 @@ Input:
 - search: optional existing public TourSearch filters; no draft/status/admin fields.
 - intent: FIND_TOURS, BEST_RATED, POPULAR_DESTINATIONS or PLAN_TRIP.
 - detailed: optional explicit request for a longer answer.
+- locale: optional `en`, `kr`, `ru` or `uz` (Uzbek added 2026-10-14); tells the model which language to answer in. Uzbek answers use Latin script.
 
 Output: text and sources with tourId, title, destination, effective price, durationDays, rating, reviewCount and status. Source links and figures are built from current backend records, independently of generated prose. Prices use the frontend's existing USD display convention and preserve cents.
 
