@@ -411,3 +411,41 @@ Rules for new integration suites: call `listenOnLoopback(app)` after `init()` be
 | Leftover test databases after both runs | 0 |
 
 Unit suites were not rerun because only test files changed. Earlier full API runs during this work did fail. Run 1 had 13 failed tests: eight AI tests whose setup stalled on MongoDB index builds, and five board-article tests (two race-test timeouts and three unexpected responses). Four suites' cleanup hooks also timed out on the same stalls, before the wait was bounded. Run 3 had 4 failures: three help-center timeouts, matching three hung connections to an editor helper's port, and one socket authentication timeout. Run 4 had one help-center failure with the same symptom (an expected error missing); the other program's response body was captured in later repeat runs, not in run 4 itself. The MongoDB stalls in run 1 and the socket timeout remain unexplained; neither recurred after the fixes. These are automated results, not saved Postman examples.
+
+## NestJS 11 and Apollo Server 5 upgrade — 2026-12-17
+
+Dependency upgrade with one configuration change; details and the changed-file list are in [completed tasks](COMPLETED_TASKS.md#nestjs-11-and-apollo-server-5-upgrade--2026-12-17). The code-first GraphQL schema is unchanged.
+
+### Behaviour changes for clients and Postman
+
+- Variables that do not match the schema (wrong type, unknown or missing input field) now return **HTTP 400** with `errors[0].extensions.code: "BAD_USER_INPUT"`; before the upgrade the same body arrived with HTTP 200. Resolver errors (UNAUTHENTICATED, FORBIDDEN, BAD_REQUEST, NOT_FOUND, CONFLICT, AUTH_RATE_LIMITED) still return HTTP 200, and query validation failures (`GRAPHQL_VALIDATION_FAILED`) still return HTTP 400. Apollo Client 3 reports HTTP 400 responses as network errors with the GraphQL body attached.
+- GraphiQL replaces GraphQL Playground at `GET /graphql` outside production. With `NODE_ENV=production` no landing page is served (`GET /graphql` returns HTTP 400).
+
+Postman check, against a server started with `NODE_ENV=test` and a disposable `MONGO_DEV` database (never against `MONGO_PROD`): POST `/graphql`, no token, headers `Content-Type: application/json`. Query:
+
+```graphql
+query GetTours($input: ToursInquiry!) {
+	getTours(input: $input) {
+		metaCounter {
+			total
+		}
+	}
+}
+```
+
+Variables `{ "input": { "page": 1, "limit": 10, "search": {} } }` return HTTP 200 with data. Variables `{ "input": { "page": "one", "limit": 10, "search": {} } }` return HTTP 400 with `BAD_USER_INPUT` and `data` absent. This is a read-only query; it creates no fixtures.
+
+### Validation
+
+| Check | Result |
+| --- | --- |
+| `./node_modules/.bin/tsc --noEmit --incremental false` | Passed, no source changes needed |
+| `./node_modules/.bin/eslint "{src,apps,libs,test}/**/*.ts"` | 0 errors, 0 warnings |
+| Full unit run | 181 tests / 19 suites passed |
+| Full API integration run | 249 tests / 18 suites passed (526 s) |
+| Full batch integration run | 17 tests / 3 suites passed |
+| Printed code-first schema, before and after (database-free schema factory, sorted) | Identical, 960 lines |
+| HTTP status, database-free app with TripLink's GraphQL options and error formatter, old and new packages | Only invalid Variables changed (200 → 400) |
+| `npm audit --omit=dev` | 19 → 1 advisory (GHSA-c4qx-w738-7hr3, listed against 4 packages); including dev tooling 51 → 25 |
+
+The first API run stopped in its first suite: `@nestjs/platform-socket.io` had been removed as unused, but test apps that do not install `WsAdapter` fall back to Nest's default Socket.IO adapter for the chat gateway, and Nest exits when it is missing. The package was kept (upgraded to 11.2.14) and the full runs above were repeated. The aborted run left one empty disposable database (`tl_bk_e2e_6b22f64bcdc7812fd14bca17`), which was dropped after an exact-name check. Four older `tl_*_e2e_*` databases from before this task were left untouched. These are automated results, not saved Postman examples.

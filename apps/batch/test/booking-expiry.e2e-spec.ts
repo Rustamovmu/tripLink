@@ -59,7 +59,7 @@ describe('Scheduled unpaid expiry (real disposable MongoDB)', () => {
 		connection = app.get<Connection>(getConnectionToken());
 		assertDatabase(connection);
 		await app.init();
-		app.get(SchedulerRegistry).getCronJob(BOOKING_EXPIRY_JOB).stop();
+		await app.get(SchedulerRegistry).getCronJob(BOOKING_EXPIRY_JOB).stop();
 		model = app.get<Model<Candidate>>(getModelToken('Booking'));
 		expiry = app.get(BookingExpiryService);
 		await model.init();

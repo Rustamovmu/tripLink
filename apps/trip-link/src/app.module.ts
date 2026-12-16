@@ -17,7 +17,9 @@ const graphQLLogger = new Logger('GraphQL');
 		ConfigModule.forRoot(),
 		GraphQLModule.forRoot({
 			driver: ApolloDriver,
-			playground: true,
+			// GraphiQL outside production only; `playground: false` keeps the deprecated Apollo 4 plugin unused.
+			graphiql: process.env.NODE_ENV !== 'production',
+			playground: false,
 			uploads: false,
 			context: ({ req, res }: { req: unknown; res: unknown }) => ({ req, res }),
 			autoSchemaFile: true,

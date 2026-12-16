@@ -38,7 +38,7 @@ describe('Ranking recalculation (disposable MongoDB)', () => {
 		assertDatabase();
 		await app.init();
 		for (const name of [RANKING_JOB, BOOKING_EXPIRY_JOB])
-			app.get<SchedulerRegistry>(SchedulerRegistry).getCronJob(name).stop();
+			await app.get<SchedulerRegistry>(SchedulerRegistry).getCronJob(name).stop();
 		for (const name of ['Member', 'Tour']) await app.get<Model<object>>(getModelToken(name)).init();
 		worker = app.get(RankingService);
 	});
