@@ -1,0 +1,2312 @@
+{
+	"info": {
+		"_postman_id": "0fd0398c-bc5a-4169-8766-f2c7cd2d0e35",
+		"name": "TripLink — auth, signup and sessions (live 2026-12-17)",
+		"description": "Live responses recorded on 2026-12-17 from a task-owned TripLink API connected to a uniquely named disposable database, which was dropped afterwards. Every example is labelled (live). Access tokens and refresh cookies are redacted. IDs and nicknames in examples belong to deleted fixtures and must not be reused. Requests were sent by a Node script over HTTP, not by the Postman app. See docs/postman/README.md for setup, the chat (WebSocket) results and cleanup.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Signup and login",
+			"item": [
+				{
+					"name": "Signup — USER",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\",\n    \"memberEmail\": \"{{userNick}}@example.com\"\n  }\n}"
+							}
+						},
+						"description": "Public signup creates USER accounts only. Requires Origin (listed in FRONTEND_ORIGINS) and X-TripLink-Auth: 1. Sets the HTTP-only refresh cookie; no refresh token in JSON. Use a fresh {{userNick}} for each run."
+					},
+					"response": [
+						{
+							"name": "Signup — USER (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-user-23373a\",\n    \"memberPassword\": \"disposable test passphrase\",\n    \"memberEmail\": \"pmlive-user-23373a@example.com\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Set-Cookie",
+									"value": "triplink_refresh=<redacted refresh token>; Max-Age=604799; Path=/auth; Expires=Wed, 23 Dec 2026 19:47:48 GMT; HttpOnly; SameSite=Lax"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"signup\": {\n      \"accessToken\": \"<redacted access token>\",\n      \"member\": {\n        \"_id\": \"6b22eae4827d80d75a7dba52\",\n        \"memberNick\": \"pmlive-user-23373a\",\n        \"memberType\": \"USER\",\n        \"memberStatus\": \"ACTIVE\"\n      }\n    }\n  }\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.environment.set('userMemberId', pm.response.json().data.signup.member._id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Signup — missing Origin and X-TripLink-Auth",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-nohdr-23373a\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+							}
+						},
+						"description": "Rejection check: same operation without the two auth-entry headers."
+					},
+					"response": [
+						{
+							"name": "Signup — missing Origin and X-TripLink-Auth (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-nohdr-23373a\",\n    \"memberPassword\": \"disposable test passphrase\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"Authentication request origin is not allowed\",\n      \"extensions\": {\n        \"code\": \"FORBIDDEN\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "Signup — AGENT role rejected",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-role-23373a\",\n    \"memberPassword\": \"{{fixturePassword}}\",\n    \"memberType\": \"AGENT\"\n  }\n}"
+							}
+						},
+						"description": "Rejection check: public signup cannot create AGENT or ADMIN accounts."
+					},
+					"response": [
+						{
+							"name": "Signup — AGENT role rejected (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-role-23373a\",\n    \"memberPassword\": \"disposable test passphrase\",\n    \"memberType\": \"AGENT\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"memberType must be one of the following values: USER\",\n      \"extensions\": {\n        \"code\": \"BAD_REQUEST\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "Signup — password under 12 characters",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-short-23373a\",\n    \"memberPassword\": \"TooShort1!\"\n  }\n}"
+							}
+						},
+						"description": "Rejection check: new passwords are 12–1024 characters."
+					},
+					"response": [
+						{
+							"name": "Signup — password under 12 characters (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-short-23373a\",\n    \"memberPassword\": \"TooShort1!\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"memberPassword must be longer than or equal to 12 characters\",\n      \"extensions\": {\n        \"code\": \"BAD_REQUEST\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "Login — USER",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+							}
+						},
+						"description": "Stores the access token in the active environment as userToken."
+					},
+					"response": [
+						{
+							"name": "Login — USER (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-user-23373a\",\n    \"memberPassword\": \"disposable test passphrase\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Set-Cookie",
+									"value": "triplink_refresh=<redacted refresh token>; Max-Age=604798; Path=/auth; Expires=Wed, 23 Dec 2026 19:47:48 GMT; HttpOnly; SameSite=Lax"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"login\": {\n      \"accessToken\": \"<redacted access token>\",\n      \"member\": {\n        \"_id\": \"6b22eae4827d80d75a7dba52\",\n        \"memberNick\": \"pmlive-user-23373a\",\n        \"memberType\": \"USER\",\n        \"memberStatus\": \"ACTIVE\"\n      }\n    }\n  }\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.environment.set('userToken', pm.response.json().data.login.accessToken);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Login — wrong password",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"not the right passphrase\"\n  }\n}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Login — wrong password (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-user-23373a\",\n    \"memberPassword\": \"not the right passphrase\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"Invalid nickname or password!\",\n      \"extensions\": {\n        \"code\": \"UNAUTHENTICATED\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "Setup — Signup ADMIN candidate",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"{{adminNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+							}
+						},
+						"description": "Fixture setup; no saved example."
+					},
+					"response": []
+				},
+				{
+					"name": "Login — ADMIN fixture",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"{{adminNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+							}
+						},
+						"description": "Requires the ADMIN fixture: sign up {{adminNick}} with \"Setup — Signup ADMIN candidate\", then set its memberType to ADMIN directly in the disposable database (public signup and API calls cannot create the first ADMIN). Stores adminToken."
+					},
+					"response": [
+						{
+							"name": "Login — ADMIN fixture (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-admin-23373a\",\n    \"memberPassword\": \"disposable test passphrase\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Set-Cookie",
+									"value": "triplink_refresh=<redacted refresh token>; Max-Age=604799; Path=/auth; Expires=Wed, 23 Dec 2026 19:47:50 GMT; HttpOnly; SameSite=Lax"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"login\": {\n      \"accessToken\": \"<redacted access token>\",\n      \"member\": {\n        \"_id\": \"6b22eae5827d80d75a7dba59\",\n        \"memberNick\": \"pmlive-admin-23373a\",\n        \"memberType\": \"ADMIN\",\n        \"memberStatus\": \"ACTIVE\"\n      }\n    }\n  }\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.environment.set('adminToken', pm.response.json().data.login.accessToken);"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "2. Current account and roles",
+			"item": [
+				{
+					"name": "GetCurrentMember — USER",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+								"variables": "{}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "GetCurrentMember — USER (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{userToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+										"variables": "{}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"getCurrentMember\": {\n      \"_id\": \"6b22eae4827d80d75a7dba52\",\n      \"memberNick\": \"pmlive-user-23373a\",\n      \"memberType\": \"USER\",\n      \"memberStatus\": \"ACTIVE\"\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "GetCurrentMember — ADMIN",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+								"variables": "{}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "GetCurrentMember — ADMIN (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{adminToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+										"variables": "{}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"getCurrentMember\": {\n      \"_id\": \"6b22eae5827d80d75a7dba59\",\n      \"memberNick\": \"pmlive-admin-23373a\",\n      \"memberType\": \"ADMIN\",\n      \"memberStatus\": \"ACTIVE\"\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "GetCurrentMember — no token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+								"variables": "{}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "GetCurrentMember — no token (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+										"variables": "{}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"You are not authenticated, please login first!\",\n      \"extensions\": {\n        \"code\": \"UNAUTHENTICATED\",\n        \"authCode\": \"UNAUTHORIZED\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "Setup — Signup AGENT candidate",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agentNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+							}
+						},
+						"description": "Fixture setup; no saved example."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const s = pm.response.json().data.signup; pm.environment.set('agentMemberId', s.member._id); pm.environment.set('staleAgentToken', s.accessToken);"
+								]
+							}
+						}
+					],
+					"response": []
+				},
+				{
+					"name": "UpdateMemberByAdmin — promote USER to AGENT",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberId\": \"{{agentMemberId}}\",\n    \"memberType\": \"AGENT\"\n  }\n}"
+							}
+						},
+						"description": "Run \"Setup — Signup AGENT candidate\" first. Its earlier token stops working; log in again afterwards."
+					},
+					"response": [
+						{
+							"name": "UpdateMemberByAdmin — promote USER to AGENT (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{adminToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberId\": \"6b22eae7827d80d75a7dba60\",\n    \"memberType\": \"AGENT\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"updateMemberByAdmin\": {\n      \"_id\": \"6b22eae7827d80d75a7dba60\",\n      \"memberNick\": \"pmlive-agent-23373a\",\n      \"memberType\": \"AGENT\",\n      \"memberStatus\": \"ACTIVE\"\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "GetCurrentMember — token issued before role change",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{staleAgentToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+								"variables": "{}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "GetCurrentMember — token issued before role change (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{staleAgentToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+										"variables": "{}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"You are not authenticated, please login first!\",\n      \"extensions\": {\n        \"code\": \"UNAUTHENTICATED\",\n        \"authCode\": \"UNAUTHORIZED\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "Login — AGENT after promotion",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agentNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+							}
+						},
+						"description": "Stores agentToken."
+					},
+					"response": [
+						{
+							"name": "Login — AGENT after promotion (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    accessToken\n    member { _id memberNick memberType memberStatus }\n  }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberNick\": \"pmlive-agent-23373a\",\n    \"memberPassword\": \"disposable test passphrase\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Set-Cookie",
+									"value": "triplink_refresh=<redacted refresh token>; Max-Age=604799; Path=/auth; Expires=Wed, 23 Dec 2026 19:47:52 GMT; HttpOnly; SameSite=Lax"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"login\": {\n      \"accessToken\": \"<redacted access token>\",\n      \"member\": {\n        \"_id\": \"6b22eae7827d80d75a7dba60\",\n        \"memberNick\": \"pmlive-agent-23373a\",\n        \"memberType\": \"AGENT\",\n        \"memberStatus\": \"ACTIVE\"\n      }\n    }\n  }\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.environment.set('agentToken', pm.response.json().data.login.accessToken);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "CheckAuthRoles — AGENT",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{agentToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query CheckAuthRoles {\n  checkAuthRoles\n}",
+								"variables": "{}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "CheckAuthRoles — AGENT (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{agentToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "query CheckAuthRoles {\n  checkAuthRoles\n}",
+										"variables": "{}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"checkAuthRoles\": \"Hi pmlive-agent-23373a, you are AGENT (memberId: 6b22eae7827d80d75a7dba60)\"\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "CheckAuthRoles — ADMIN denied",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query CheckAuthRoles {\n  checkAuthRoles\n}",
+								"variables": "{}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "CheckAuthRoles — ADMIN denied (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{adminToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "query CheckAuthRoles {\n  checkAuthRoles\n}",
+										"variables": "{}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"Allowed only for members with specific roles!\",\n      \"extensions\": {\n        \"code\": \"FORBIDDEN\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "UpdateMemberByAdmin — BLOCK the USER fixture",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberId\": \"{{userMemberId}}\",\n    \"memberStatus\": \"BLOCK\"\n  }\n}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "UpdateMemberByAdmin — BLOCK the USER fixture (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{adminToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberId\": \"6b22eae4827d80d75a7dba52\",\n    \"memberStatus\": \"BLOCK\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"updateMemberByAdmin\": {\n      \"_id\": \"6b22eae4827d80d75a7dba52\",\n      \"memberNick\": \"pmlive-user-23373a\",\n      \"memberType\": \"USER\",\n      \"memberStatus\": \"BLOCK\"\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "GetCurrentMember — blocked account",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+								"variables": "{}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "GetCurrentMember — blocked account (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{userToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+										"variables": "{}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"This account is not available!\",\n      \"extensions\": {\n        \"code\": \"FORBIDDEN\",\n        \"authCode\": \"ACCOUNT_UNAVAILABLE\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "UpdateMemberByAdmin — restore the USER fixture to ACTIVE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+								"variables": "{\n  \"input\": {\n    \"memberId\": \"{{userMemberId}}\",\n    \"memberStatus\": \"ACTIVE\"\n  }\n}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "UpdateMemberByAdmin — restore the USER fixture to ACTIVE (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{adminToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+										"variables": "{\n  \"input\": {\n    \"memberId\": \"6b22eae4827d80d75a7dba52\",\n    \"memberStatus\": \"ACTIVE\"\n  }\n}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"updateMemberByAdmin\": {\n      \"_id\": \"6b22eae4827d80d75a7dba52\",\n      \"memberNick\": \"pmlive-user-23373a\",\n      \"memberType\": \"USER\",\n      \"memberStatus\": \"ACTIVE\"\n    }\n  }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "3. Sessions (REST /auth)",
+			"item": [
+				{
+					"name": "POST /auth/refresh — rotate the login session",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							},
+							{
+								"key": "X-Refresh-Request-Id",
+								"value": "{{$guid}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/refresh",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"description": "Postman sends the refresh cookie from its cookie jar automatically (set by the login response for this host). X-Refresh-Request-Id must be a fresh UUID per attempt. Returns 201 with a new access token and a rotated cookie."
+					},
+					"response": [
+						{
+							"name": "POST /auth/refresh — rotate the login session (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									},
+									{
+										"key": "X-Refresh-Request-Id",
+										"value": "{{$guid}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/refresh",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"refresh"
+									]
+								}
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Set-Cookie",
+									"value": "triplink_refresh=<redacted refresh token>; Max-Age=604799; Path=/auth; Expires=Wed, 23 Dec 2026 19:47:58 GMT; HttpOnly; SameSite=Lax"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"accessToken\": \"<redacted access token>\"\n}"
+						}
+					]
+				},
+				{
+					"name": "POST /auth/refresh — no refresh cookie",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							},
+							{
+								"key": "X-Refresh-Request-Id",
+								"value": "{{$guid}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/refresh",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"description": "Clear the cookie for this host in Postman's cookie manager first."
+					},
+					"response": [
+						{
+							"name": "POST /auth/refresh — no refresh cookie (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									},
+									{
+										"key": "X-Refresh-Request-Id",
+										"value": "{{$guid}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/refresh",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"refresh"
+									]
+								}
+							},
+							"status": "Unauthorized",
+							"code": 401,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Set-Cookie",
+									"value": "triplink_refresh=<redacted refresh token>; Path=/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"message\": \"You are not authenticated, please login first!\",\n  \"authCode\": \"UNAUTHORIZED\"\n}"
+						}
+					]
+				},
+				{
+					"name": "POST /auth/refresh — missing X-TripLink-Auth",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-Refresh-Request-Id",
+								"value": "{{$guid}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/refresh",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "POST /auth/refresh — missing X-TripLink-Auth (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-Refresh-Request-Id",
+										"value": "{{$guid}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/refresh",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"refresh"
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"message\": \"Authentication request origin is not allowed\",\n  \"error\": \"Forbidden\",\n  \"statusCode\": 403\n}"
+						}
+					]
+				},
+				{
+					"name": "GET /auth/sessions — USER",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/sessions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"sessions"
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "GET /auth/sessions — USER (live)",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{userToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/sessions",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"sessions"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "[\n  {\n    \"id\": \"6b22eae4827d80d75a7dba56\",\n    \"deviceName\": \"Browser\",\n    \"userAgent\": \"node\",\n    \"createdAt\": \"2026-12-16T19:47:48.901Z\",\n    \"lastUsedAt\": \"2026-12-16T19:47:58.290Z\",\n    \"expiresAt\": \"2026-12-23T19:47:58.000Z\",\n    \"absoluteExpiresAt\": \"2027-01-15T19:47:48.000Z\",\n    \"isCurrentSession\": true\n  },\n  {\n    \"id\": \"6b22eae4827d80d75a7dba53\",\n    \"deviceName\": \"Browser\",\n    \"userAgent\": \"node\",\n    \"createdAt\": \"2026-12-16T19:47:48.218Z\",\n    \"lastUsedAt\": \"2026-12-16T19:47:48.000Z\",\n    \"expiresAt\": \"2026-12-23T19:47:48.000Z\",\n    \"absoluteExpiresAt\": \"2027-01-15T19:47:48.000Z\",\n    \"isCurrentSession\": false\n  }\n]"
+						}
+					]
+				},
+				{
+					"name": "POST /auth/logout — current session",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/logout",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						},
+						"description": "Uses the cookie jar; revokes the current session and clears the cookie."
+					},
+					"response": [
+						{
+							"name": "POST /auth/logout — current session (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/logout",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"logout"
+									]
+								}
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Set-Cookie",
+									"value": "triplink_refresh=<redacted refresh token>; Path=/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"success\": true\n}"
+						}
+					]
+				},
+				{
+					"name": "GetCurrentMember — token from a logged-out session",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+								"variables": "{}"
+							}
+						},
+						"description": "Use the access token that belonged to the session you just logged out."
+					},
+					"response": [
+						{
+							"name": "GetCurrentMember — token from a logged-out session (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{userToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+										"variables": "{}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"You are not authenticated, please login first!\",\n      \"extensions\": {\n        \"code\": \"UNAUTHENTICATED\",\n        \"authCode\": \"SESSION_REVOKED\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "POST /auth/logout-all — AGENT",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "X-TripLink-Auth",
+								"value": "1"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{agentToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/logout-all",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"logout-all"
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "POST /auth/logout-all — AGENT (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Origin",
+										"value": "{{origin}}"
+									},
+									{
+										"key": "X-TripLink-Auth",
+										"value": "1"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{agentToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/logout-all",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"logout-all"
+									]
+								}
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Set-Cookie",
+									"value": "triplink_refresh=<redacted refresh token>; Path=/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"success\": true\n}"
+						}
+					]
+				},
+				{
+					"name": "GetCurrentMember — AGENT after logout-all",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{agentToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+								"variables": "{}"
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "GetCurrentMember — AGENT after logout-all (live)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{agentToken}}"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/graphql",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"graphql"
+									]
+								},
+								"body": {
+									"mode": "graphql",
+									"graphql": {
+										"query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberType memberStatus }\n}",
+										"variables": "{}"
+									}
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errors\": [\n    {\n      \"message\": \"You are not authenticated, please login first!\",\n      \"extensions\": {\n        \"code\": \"UNAUTHENTICATED\",\n        \"authCode\": \"SESSION_REVOKED\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+						}
+					]
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3008"
+		},
+		{
+			"key": "origin",
+			"value": "http://localhost:3000"
+		},
+		{
+			"key": "fixturePassword",
+			"value": "disposable test passphrase"
+		},
+		{
+			"key": "userNick",
+			"value": "tltest-user-001"
+		},
+		{
+			"key": "adminNick",
+			"value": "tltest-admin-001"
+		},
+		{
+			"key": "agentNick",
+			"value": "tltest-agent-001"
+		}
+	]
+}

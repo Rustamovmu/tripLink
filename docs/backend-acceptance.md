@@ -72,12 +72,12 @@ The API smoke test validates the current TripLink welcome response. The profile 
 | Favorites/visits | USER and AGENT access, unique visits, exact counters, concurrent toggles and cancellation races |
 | Articles | Immediate publication by AGENT/ADMIN, optional authentication, privacy, filtering, ownership, unique views, like toggles, deletion races and transactional hard-removal cleanup |
 | Uploads | Real multipart PNG requests and static bytes/headers; roles, file validation, traversal rejection and cleanup |
-| Chat | Real WebSocket clients, all three active roles, broadcast, last-five history, validation, account changes, expiry and cleanup |
+| Chat | Real WebSocket clients, all three active roles, broadcast, history retention (five messages in this pass; 50 since 2026-10-11), validation, account changes, expiry and cleanup |
 | Batch | Default-disabled scheduling, cutoff eligibility, bounded progress, transaction rollback, independent workers, admin/payment races and shutdown waiting |
 
 Unit tests use mocks where indicated. Integration tests use real MongoDB, HTTP and WebSocket clients; selected fault/race tests inject failures or pause a real transaction. These are automated integration results, **not saved Postman response examples**.
 
-Payment and refunds are simulated. The current chat (updated 2026-10-11) is one shared room with the latest 50 messages in process memory; history disappears on restart and is not shared across server instances. Private messaging is excluded from the product; its unused Conversation/Message schemas and enums have been removed. Existing database records are not deleted by this source cleanup. Article comments and notifications are not provided by this acceptance scope. JWT logout/password-change revocation and refresh tokens are not implemented; restoring status or reverting a role can re-enable an older unexpired matching-role token. Account validation does not revoke an already executing request.
+Payment and refunds are simulated. The current chat (updated 2026-10-11) is one shared room with the latest 50 messages in process memory; history disappears on restart and is not shared across server instances. Private messaging is excluded from the product; its unused Conversation/Message schemas and enums have been removed. Existing database records are not deleted by this source cleanup. Notifications are not implemented. This 2026-10-08 pass did not cover article comments or refresh sessions; both were added later. See [article comments](article-comments.md) and [authentication](authentication.md): rotating refresh sessions, logout, logout-all, per-session revocation, and revocation of other sessions on password change. Account validation does not revoke an already executing request.
 
 Scheduled expiry runs every minute in the batch app only when `BATCH_BOOKING_EXPIRY_ENABLED=true`. It handles departed UNPAID PENDING/CONFIRMED bookings, at most 1,000 scanned per pass in pages of 100. Progress is in memory, inconsistent records are skipped/logged, and PAID/REFUNDED bookings require their existing manual settlement operations. It uses transactions across workers but does not add a distributed scheduler lock. Do not enable it against a database whose eligible records you intend to preserve during testing.
 
@@ -85,23 +85,41 @@ Scheduled expiry runs every minute in the batch app only when `BATCH_BOOKING_EXP
 
 The usual endpoint is `http://localhost:3007/graphql`. These are Variables templates, not a collection export or complete GraphQL operations. Object-input examples assume the operation declares `$input`; scalar examples explicitly name the declared variable. If a saved operation declares a different variable, use that exact name. Resolver argument names alone do not determine Variables keys.
 
-All IDs below are placeholders: replace them with IDs returned by fresh disposable fixtures. Historical example IDs may have been deleted and cannot be reused. Use an access token belonging to a real ACTIVE member of the stated role; supplying an invalid or disabled-account token to an optional-auth query is rejected. Keep tokens in local Postman authorization/environment settings, never in checked-in guides or saved response bodies.
+All IDs below are placeholders: replace them with IDs returned by fresh disposable fixtures. Historical example IDs may have been deleted and cannot be reused. Use an access token belonging to a real ACTIVE member of the stated role; supplying an invalid or disabled-account token to an optional-auth query is rejected. Access tokens expire after 15 minutes; get a new one by logging in again or with `POST /auth/refresh` (see [authentication](authentication.md)). Keep tokens in local Postman authorization/environment settings, never in checked-in guides or saved response bodies.
 
-For manual writes, first use a dedicated test server connected to a uniquely named disposable database, with real USER, AGENT and ADMIN fixture records. Signup cannot create ADMIN accounts. Start only your own server on a free port; adjust the endpoint if 3007 belongs to an existing server. Provision the ADMIN fixture in that disposable database, not by promoting a development member. Close your own server afterward. Use the automated suites for past-departure and race fixtures; do not change development dates to simulate them.
+For manual writes, first use a dedicated test server connected to a uniquely named disposable database, with real USER, AGENT and ADMIN fixture records. Public signup creates USER accounts only. Start only your own server on a free port; adjust the endpoint if 3007 belongs to an existing server. Provision the ADMIN fixture in that disposable database, not by promoting a development member. Close your own server afterward. Use the automated suites for past-departure and race fixtures; do not change development dates to simulate them.
 
 ### Signup, login and authentication
 
-`Signup`: no token. Use a unique nickname/email for each disposable run; change `memberType` to `AGENT` for the agent fixture.
+`Signup` and `Login` need no token, but both require these headers. Without them the request returns a GraphQL `FORBIDDEN` error with the message `Authentication request origin is not allowed`.
+
+- `Content-Type: application/json`
+- `Origin: http://localhost:3000` (must be listed in the test server's `FRONTEND_ORIGINS`)
+- `X-TripLink-Auth: 1`
+
+Both return `accessToken` and `member` and set the HTTP-only refresh cookie; no refresh token appears in the JSON. Cookie, refresh, logout and session recipes are in [authentication](authentication.md).
+
+`Signup`: public signup creates USER accounts only. `memberType` may be omitted; `AGENT` or `ADMIN` is rejected. Use a unique nickname for each disposable run: 3–30 letters, digits, `_`, `.` or `-`, stored in lowercase; reserved names such as `admin` are rejected. Passwords are 12–1024 characters and may contain spaces. Email and phone are optional.
 
 ```json
-{"input":{"memberNick":"tltest-user-001","memberPassword":"TestPass123!","memberEmail":"tltest-user-001@example.com","memberAuthType":"EMAIL","memberType":"USER"}}
+{"input":{"memberNick":"tltest-user-001","memberPassword":"disposable test passphrase","memberEmail":"tltest-user-001@example.com"}}
 ```
 
-`Login`: no token; returns an access token for the current account.
+`Login`: same headers. `memberNick` also accepts the member's email. Returns an access token for the current account.
 
 ```json
-{"input":{"memberNick":"tltest-user-001","memberPassword":"TestPass123!"}}
+{"input":{"memberNick":"tltest-user-001","memberPassword":"disposable test passphrase"}}
 ```
+
+Signup and login share rate limits: 30 requests per IP per minute and 10 per nickname per 15 minutes. Past either limit they return `AUTH_RATE_LIMITED`, so space out repeated runs.
+
+AGENT fixture: sign up another USER, then the ADMIN fixture sends `UpdateMemberByAdmin` (ADMIN token; `$input`). Log that member in again afterwards: once the role changes, its earlier access token and session no longer work.
+
+```json
+{"input":{"memberId":"DISPOSABLE_MEMBER_ID","memberType":"AGENT"}}
+```
+
+The first ADMIN cannot come from signup; create it directly in the disposable database, as `apps/trip-link/test/auth.e2e-spec.ts` does.
 
 `CheckAuth`: any ACTIVE role/access token; `CheckAuthRoles`: USER/AGENT token.
 
@@ -154,8 +172,8 @@ query GetCurrentMember {
 
 1. Select GraphQL body mode, paste the operation and Variables, and set Authorization to Bearer Token using the USER fixture's login token. Send, then repeat with AGENT and ADMIN tokens. Expect HTTP 200, no `errors`, and `data.getCurrentMember` containing that token owner's `_id`, current role/status (`ACTIVE`), profile fields and counters. No password, email, phone, address or access token is returned.
 2. Update only a disposable fixture's profile using existing account/admin operations. Repeat with its original, still-valid token: expect the current database values, not stale profile values from JWT claims. Repeated reads must leave stored records/counters unchanged.
-3. Remove authorization, supply an invalid/expired token, or use a token whose fixture was deleted or whose role no longer matches. Expect HTTP 200 with `data: null`, `errors[0].extensions.code: "UNAUTHENTICATED"`, and message `You are not authenticated, please login first!`.
-4. Using the controller fixture, set only a disposable member to `PENDING`, `BLOCK` or `SUSPENDED`. Its current-account query must return HTTP 200 with `data: null`, code `FORBIDDEN`, and message `This account is not available!`. Restore that fixture to `ACTIVE`; its unchanged, unexpired matching-role token works again. Role changes require a fresh login while the token role differs from the database role.
+3. Remove authorization, supply an invalid/expired token, or use a token whose fixture was deleted or whose role no longer matches. Expect HTTP 200 with `data: null`, `errors[0].extensions.code: "UNAUTHENTICATED"`, and message `You are not authenticated, please login first!`. An expired token also carries `extensions.authCode: "ACCESS_TOKEN_EXPIRED"`; a token from a logged-out or revoked session carries `"SESSION_REVOKED"`.
+4. Using the controller fixture, set only a disposable member to `PENDING`, `BLOCK` or `SUSPENDED`. Its current-account query must return HTTP 200 with `data: null`, code `FORBIDDEN`, `authCode` `ACCOUNT_UNAVAILABLE`, and message `This account is not available!`. Restore that fixture to `ACTIVE`; its unchanged matching-role token works again until it expires (access tokens last 15 minutes). Role changes require a fresh login while the token role differs from the database role.
 5. Try selecting `memberPassword`, `memberEmail`, `memberPhone`, `memberAddress`, `memberAuthType` or `accessToken`, or supplying a `memberId` argument to `getCurrentMember`. Expect HTTP 400 and `GRAPHQL_VALIDATION_FAILED`, with no member data.
 6. Call the existing public `getMember` operation with the disposable ADMIN's ID, anonymously and with a valid token. Expect HTTP 200 with `data: null`, code `NOT_FOUND`, and message `No data found!`.
 
@@ -331,7 +349,7 @@ Successful requests populate their operation's `data` field without GraphQL erro
 
 Check that duplicate/denied mutations do not change records or counters. Repeated likes, favorites and follows are toggles, not duplicate-create rejection cases. Authenticated article detail views count once per member; anonymous reads do not increment views. Soft-deleted articles disappear from public lists; permanent article removal deletes only its ARTICLE relationships.
 
-This pass does not create or update a Postman collection and saves no Postman live examples. When actual Postman testing is requested, send real requests, save clearly named success/rejection examples labelled `(live)`, distinguish fault-injected results from ordinary live responses, and remove access tokens from saved data. WebSocket messages use the existing chat event contract, not GraphQL Variables; full connection/setup instructions are a separate request.
+This pass does not create or update a Postman collection and saves no Postman live examples. When actual Postman testing is requested, send real requests, save clearly named success/rejection examples labelled `(live)`, distinguish fault-injected results from ordinary live responses, and remove access tokens from saved data. WebSocket messages use the chat event contract, not GraphQL Variables; connection, authentication and re-authentication frames are in [shared chat](shared-chat.md#postman-websocket-verification).
 
 Remove fixtures only from the exact dedicated disposable database after recording results, then drop that database after verifying its full expected name. Remove only the test server's temporary upload directory, close chat clients, and stop the server you started. Do not change development records or counters. Since all fixtures and counters belong to the disposable database, dropping it removes their increments together. Clear fixture IDs from active Postman Variables; saved example IDs are historical afterward.
 
@@ -362,3 +380,32 @@ Acceptance: 141 unit tests/16 suites; 203 API integration tests/16 suites; 17 ba
 ## Authentication extension acceptance — 2026-10-13
 
 The [account-security report](account-security.md) records the exact new/changed files, endpoint contracts, migration, configuration and release blockers. Complete API integration: 230 tests/17 suites passed. Complete unit run in the applied backend: 161 tests/18 suites passed. Complete batch integration: 17 tests/3 suites passed. Frontend: 103 tests passed; 63 GraphQL documents/15 fixtures validated without errors. Non-writing type checks, whole-backend non-fixing lint and focused frontend non-fixing lint passed. Provider cryptographic validation is offline; API exchange/SMTP are mocked. No real-provider/SMTP or live Postman acceptance is claimed. Development records were preserved. Production audit found 32 inherited advisories including one critical; remediation remains a release blocker.
+
+
+## Integration test reliability — 2026-12-17
+
+Test-only changes; no API, schema, security or Postman change. Commits: `44caba2`, `24e19a3`, `89f0615`, `d0d053d`, `fb4d26b`.
+
+### Problems found and fixes
+
+- **Leftover fixture databases.** Mongoose builds collections and indexes in the background after the app starts. A build still running when `afterAll` drops the database recreates it. `dropTestDatabase(connection)` in `apps/trip-link/test/test-database.ts` waits for those builds (`model.init()`) for at most 10 s, then drops the database. The limit keeps a stalled cluster from failing the cleanup hook of a suite whose tests passed; the worst case is one leftover database. It is used by agent-profile, ranking, follow, upload, help-center, local-provider and both smoke tests. local-provider previously emptied its collections and kept its uniquely named database; it now drops it after its exact-name guard.
+- **Requests answered by another local program.** When the app is not already listening, supertest 6.3.4 starts it on a random port on all interfaces for each request, then sends the request to `127.0.0.1`. macOS allows that bind even when another program holds the same port on `127.0.0.1` (for example an editor or agent helper), and the more specific binding receives the request. Symptoms were intermittent: a response from the other program (a non-TripLink 401 body with no GraphQL `errors`), hung requests, and a jest process that did not exit. `listenOnLoopback(app)` in `apps/trip-link/test/test-server.ts` listens on a free `127.0.0.1` port once after `init()`, so supertest reuses it. It is called in 17 API suites and two batch suites (`app`, and the `api` app in `booking-expiry`); the socket suite already listened on `127.0.0.1`.
+
+Rules for new integration suites: call `listenOnLoopback(app)` after `init()` before using supertest, and call `dropTestDatabase(connection)` only after the suite's exact-name check.
+
+### One-time cleanup
+
+23 leftover test databases from earlier runs (18 local-provider, 3 ranking, 1 help-center, 1 deployment QA) were dropped. The exact names were recorded and dry-run first, and the databases configured in `MONGO_DEV`/`MONGO_PROD` were excluded. The cluster went from 33 databases and 372 collections to 14 and 78. No development records were changed.
+
+### Validation
+
+| Check | Result |
+| --- | --- |
+| Non-writing type check, non-fixing lint of changed files, `git diff --check` | Passed |
+| Each changed suite run 3 times, leftover check after each | Passed, no new databases |
+| help-center run 12 times after the loopback fix (failed about 1 run in 4 before) | 12/12 passed |
+| Full API integration run | 249 tests / 18 suites passed (463 s) |
+| Full batch integration run | 17 tests / 3 suites passed |
+| Leftover test databases after both runs | 0 |
+
+Unit suites were not rerun because only test files changed. Earlier full API runs during this work did fail. Run 1 had 13 failed tests: eight AI tests whose setup stalled on MongoDB index builds, and five board-article tests (two race-test timeouts and three unexpected responses). Four suites' cleanup hooks also timed out on the same stalls, before the wait was bounded. Run 3 had 4 failures: three help-center timeouts, matching three hung connections to an editor helper's port, and one socket authentication timeout. Run 4 had one help-center failure with the same symptom (an expected error missing); the other program's response body was captured in later repeat runs, not in run 4 itself. The MongoDB stalls in run 1 and the socket timeout remain unexplained; neither recurred after the fixes. These are automated results, not saved Postman examples.

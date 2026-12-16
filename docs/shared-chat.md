@@ -6,10 +6,13 @@ One native WebSocket room at `ws(s)://<API host>/chat` for ACTIVE USER, AGENT an
 
 Every frame is JSON `{ "event": "...", "data": ... }`. Authenticate with a raw access token within 10 seconds; wait for `authenticated` before any other command.
 
+Access tokens expire after 15 minutes (added with the 2026-10-13 authentication upgrade). While a connected client's token is expired, each of its commands, and each room broadcast meant for it, produces an `error` with code `ACCESS_TOKEN_EXPIRED` instead; the socket stays open. Send `reauthenticate` with a fresh access token for the same member: the server replies with `authenticated` and history and sends the room a new presence snapshot. A token for a different member closes the socket with UNAUTHENTICATED (1008). Sending `authenticate` again on an authenticated connection returns BAD_REQUEST.
+
 Client commands:
 
 ```json
 {"event":"authenticate","data":{"token":"<local disposable-fixture access token>"}}
+{"event":"reauthenticate","data":{"token":"<fresh access token for the same fixture>"}}
 {"event":"message","data":"Hello travel group!"}
 {"event":"getMessages","data":{}}
 {"event":"typing","data":{"isTyping":true}}
@@ -22,7 +25,7 @@ Client commands:
 - `presence`: `{ list: ChatMember[], totalMembers: number, totalClients: number }`. Complete snapshots after authentication/join, departure and revoked-client removal. Members deduplicate by ID; two tabs count as one person and two connections. Snapshots are scoped to this server process, sorted by nickname then ID.
 - `typing`: `{ memberData: ChatMember, isTyping: boolean }`. Refreshes throttled per connection to once every 2 seconds, with immediate stop allowed. Tabs aggregate by account: one tab stopping/closing cannot clear another tab's active typing. Refresh expires after 5 seconds; the frontend stops after 3 seconds idle and also clears remote indicators after 5 seconds.
 - `info`: existing `{ action: "joined" | "left", memberData, totalClients }`, preserved for compatibility. Counts describe connections, not distinct people.
-- `error`: `{ code, message }` with BAD_REQUEST, UNAUTHENTICATED, FORBIDDEN, INTERNAL_SERVER_ERROR or TOO_MANY_REQUESTS.
+- `error`: `{ code, message }` with ACCESS_TOKEN_EXPIRED, BAD_REQUEST, UNAUTHENTICATED, FORBIDDEN, INTERNAL_SERVER_ERROR or TOO_MANY_REQUESTS.
 
 Messages remain plain text, trimmed to 1–1000 JavaScript string characters (UTF-16 code units). Incoming frames remain limited to 8192 bytes with at most 20 queued commands per connection. Typing data accepts exactly one boolean `isTyping`; sender IDs/roles cannot be supplied. Current account role/status is revalidated on every command and before broadcasts. Credential failures close the socket; the frontend never automatically retries them. Timers, presence and socket references clear on disconnect/logout/account changes/shutdown.
 
@@ -38,7 +41,8 @@ These are manual recipes, not saved/live Postman examples. Prerequisite: a dedic
 4. Send the plain-text message command. All authenticated clients, including sender, receive the same stable ID/time/identity. Send 55 uniquely numbered messages sequentially, waiting for each echo to avoid the flood guard. Request history: expect exactly the last 50 in order. Disconnect/reconnect and authenticate again: expect the same retained history. Restart only the test server: expect empty history.
 5. Send `{"event":"typing","data":{"isTyping":true,"memberId":"spoof"}}`, a non-boolean typing value, whitespace-only text, or 1001-character text. Expect BAD_REQUEST with unchanged history. A forged sender object is also rejected.
 6. Connect without authentication and request history: expect UNAUTHENTICATED, close code 1008 and no room data. Repeat with an invalid/expired token. Disable or change a disposable fixture's role only in the disposable database: its next command or broadcast validation rejects it with FORBIDDEN/UNAUTHENTICATED and removes its presence.
-7. Close all fixture clients. Verify the exact disposable database name before dropping it; close the test app and restore test environment values. Leave existing development accounts, server, files and counters untouched.
+7. Keep one authenticated fixture connection open past its token's 15-minute lifetime, then send `getMessages`. Expect `error` with code `ACCESS_TOKEN_EXPIRED` and the socket still open. Get a fresh token for the same fixture (log in again, or `POST /auth/refresh` as described in [authentication](authentication.md)) and send the `reauthenticate` frame: expect `authenticated` with the same `_id`, then history. On another authenticated connection, send `reauthenticate` with a different fixture's token: expect UNAUTHENTICATED and close code 1008.
+8. Close all fixture clients. Verify the exact disposable database name before dropping it; close the test app and restore test environment values. Leave existing development accounts, server, files and counters untouched.
 
 ## Validation record
 
