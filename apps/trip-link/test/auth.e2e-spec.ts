@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -67,6 +68,7 @@ describe('Current-account authorization (e2e)', () => {
 		connection = app.get<Connection>(getConnectionToken());
 		assertDatabase();
 		await app.init();
+		await listenOnLoopback(app);
 		user = await signup(MemberType.USER);
 		agent = await signup(MemberType.AGENT);
 		admin = await signup(MemberType.ADMIN);

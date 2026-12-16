@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -75,6 +76,7 @@ describe('Local Google/Kakao acceptance (real HTTP/MongoDB; mocked provider exch
 			}),
 		);
 		await app.init();
+		await listenOnLoopback(app);
 		for (const name of ['Member', 'AuthIdentity', 'AuthTransaction', 'AuthSecurity', 'AuthRateLimit', 'RefreshSession'])
 			await db.model(name).init();
 	});

@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -63,6 +64,7 @@ describe('Rotating refresh sessions (real HTTP and MongoDB)', () => {
 		connection = app.get<Connection>(getConnectionToken());
 		assertDatabase();
 		await app.init();
+		await listenOnLoopback(app);
 		await connection.model('RefreshSession').init();
 		await connection.model('AuthRateLimit').init();
 	});

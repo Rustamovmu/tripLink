@@ -1,4 +1,5 @@
 import '../../trip-link/test/auth-test-support';
+import { listenOnLoopback } from '../../trip-link/test/test-server';
 import { INestApplication, InternalServerErrorException, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
@@ -69,6 +70,7 @@ describe('Scheduled unpaid expiry (real disposable MongoDB)', () => {
 		assertDatabase(apiConnection);
 		api.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 		await api.init();
+		await listenOnLoopback(api);
 		await connection.collection('members').insertMany([
 			{
 				_id: userId,

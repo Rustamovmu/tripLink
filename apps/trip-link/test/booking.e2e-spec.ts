@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
@@ -67,6 +68,7 @@ describe('Booking lifecycle and availability (e2e)', () => {
 		app = moduleFixture.createNestApplication();
 		app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 		await app.init();
+		await listenOnLoopback(app);
 		connection = app.get<Connection>(getConnectionToken());
 		if (connection.name !== testDatabase) throw new Error('Unexpected test database');
 		const suffix = new Types.ObjectId().toHexString().slice(-8);

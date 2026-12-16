@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
@@ -82,6 +83,7 @@ describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
 			}),
 		);
 		await app.init();
+		await listenOnLoopback(app);
 		user = await actor(MemberType.USER);
 		agent = await actor(MemberType.AGENT);
 		admin = await actor(MemberType.ADMIN);

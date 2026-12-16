@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -80,6 +81,7 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 		db = app.get(getConnectionToken());
 		assertDatabase();
 		await app.init();
+		await listenOnLoopback(app);
 		for (const name of ['Member', 'AuthIdentity', 'AuthTransaction', 'AuthSecurity', 'AuthRateLimit', 'RefreshSession'])
 			await db.model(name).init();
 	});

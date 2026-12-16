@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -51,6 +52,7 @@ describe('Help Center API (disposable MongoDB)', () => {
 		assertDatabase();
 		app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 		await app.init();
+		await listenOnLoopback(app);
 		for (const role of [MemberType.ADMIN, MemberType.USER, MemberType.AGENT]) {
 			const id = new Types.ObjectId();
 			const memberNick = 'disposable-help-' + role;

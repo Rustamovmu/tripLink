@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -75,6 +76,7 @@ describe('Follow GraphQL API (e2e)', () => {
 			}),
 		);
 		await app.init();
+		await listenOnLoopback(app);
 
 		connection = app.get<Connection>(getConnectionToken());
 		if (connection.name !== testDatabase) throw new Error('Unexpected test database');

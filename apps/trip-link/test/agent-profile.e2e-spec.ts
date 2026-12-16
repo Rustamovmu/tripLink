@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -62,6 +63,7 @@ describe('Public agent reviews (e2e)', () => {
 		connection = app.get<Connection>(getConnectionToken());
 		assertDatabase();
 		await app.init();
+		await listenOnLoopback(app);
 
 		const suffix = new Types.ObjectId().toHexString().slice(-8);
 		agentId = await signup(`agent-${suffix}`, `agent-${suffix}@example.com`, 'AGENT');

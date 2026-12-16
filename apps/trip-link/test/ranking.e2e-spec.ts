@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { dropTestDatabase } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -45,6 +46,7 @@ describe('Ranking GraphQL contract (disposable MongoDB)', () => {
 		connection = app.get<Connection>(getConnectionToken());
 		assertDatabase();
 		await app.init();
+		await listenOnLoopback(app);
 		await connection.collection('members').insertMany(
 			agentIds.map((_id, index) => ({
 				_id,

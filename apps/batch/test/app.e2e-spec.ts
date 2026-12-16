@@ -1,4 +1,5 @@
 import '../../trip-link/test/auth-test-support';
+import { listenOnLoopback } from '../../trip-link/test/test-server';
 import { dropTestDatabase } from '../../trip-link/test/test-database';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
@@ -29,6 +30,7 @@ describe('BatchController (e2e)', () => {
 		connection = app.get<Connection>(getConnectionToken());
 		if (connection.name !== database) throw new Error('Unexpected test database');
 		await app.init();
+		await listenOnLoopback(app);
 	});
 
 	afterAll(async () => {

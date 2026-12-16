@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
@@ -63,6 +64,7 @@ describe('Tour CRUD, search and publication (real GraphQL e2e)', () => {
 		if (connection.name !== database) throw new Error('Unexpected tour database');
 		app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 		await app.init();
+		await listenOnLoopback(app);
 		await app.get<Model<unknown>>(getModelToken('Tour')).init();
 		agent = await actor(MemberType.AGENT);
 		otherAgent = await actor(MemberType.AGENT);

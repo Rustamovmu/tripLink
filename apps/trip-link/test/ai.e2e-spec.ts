@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
@@ -49,6 +50,7 @@ describe('Authenticated AI HTTP and shared Mongo quotas (mocked Gemini)', () => 
 		connection = app.get<Connection>(getConnectionToken());
 		assertDatabase();
 		await app.init();
+		await listenOnLoopback(app);
 		usage = app.get<Model<AiUsage>>(getModelToken('AiUsage'));
 		await usage.init();
 		limits = app.get(AiRateLimitService);

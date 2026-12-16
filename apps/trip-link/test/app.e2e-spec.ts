@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { dropTestDatabase } from './test-database';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
@@ -30,6 +31,7 @@ describe('AppController (isolated e2e)', () => {
 		connection = app.get<Connection>(getConnectionToken());
 		assertDatabase();
 		await app.init();
+		await listenOnLoopback(app);
 	});
 
 	it('serves the TripLink welcome response', async () => {

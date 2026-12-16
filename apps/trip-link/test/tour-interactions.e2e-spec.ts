@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
@@ -51,6 +52,7 @@ describe('Tour favorites and visited history (e2e)', () => {
 		app = module.createNestApplication();
 		app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 		await app.init();
+		await listenOnLoopback(app);
 		connection = app.get<Connection>(getConnectionToken());
 		if (connection.name !== database) throw new Error('Unexpected interaction database');
 		for (const name of ['Tour', 'Favorite', 'View']) await app.get<Model<unknown>>(getModelToken(name)).init();
