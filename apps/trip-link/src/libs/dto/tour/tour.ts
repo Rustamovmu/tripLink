@@ -1,12 +1,12 @@
 import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
-import type { ObjectId } from 'mongoose';
+import type { Types } from 'mongoose';
 import { TourCategory, TourDifficulty, TourStatus } from '../../enums/tour.enum';
 import { Member, TotalCounter } from '../member/member';
 
 @ObjectType()
 export class TourDate {
 	@Field(() => String)
-	_id!: ObjectId;
+	_id!: Types.ObjectId;
 
 	@Field(() => Date)
 	startDate!: Date;
@@ -33,7 +33,7 @@ export class TourItineraryItem {
 @ObjectType()
 export class Tour {
 	@Field(() => String)
-	_id!: ObjectId;
+	_id!: Types.ObjectId;
 
 	@Field(() => String)
 	tourTitle!: string;
@@ -133,7 +133,7 @@ export class Tour {
 	tourFeatured!: boolean;
 
 	@Field(() => String)
-	agentId!: ObjectId;
+	agentId!: Types.ObjectId;
 
 	@Field(() => Date, { nullable: true })
 	deletedAt?: Date;

@@ -1,5 +1,5 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
-import type { ObjectId } from 'mongoose';
+import type { Types } from 'mongoose';
 import { ReviewStatus } from '../../enums/review.enum';
 import { Member, TotalCounter } from '../member/member';
 import { Tour } from '../tour/tour';
@@ -7,19 +7,19 @@ import { Tour } from '../tour/tour';
 @ObjectType()
 export class Review {
 	@Field(() => String)
-	_id!: ObjectId;
+	_id!: Types.ObjectId;
 
 	@Field(() => String)
-	bookingId!: ObjectId;
+	bookingId!: Types.ObjectId;
 
 	@Field(() => String)
-	userId!: ObjectId;
+	userId!: Types.ObjectId;
 
 	@Field(() => String)
-	tourId!: ObjectId;
+	tourId!: Types.ObjectId;
 
 	@Field(() => String)
-	agentId!: ObjectId;
+	agentId!: Types.ObjectId;
 
 	@Field(() => Int)
 	reviewRating!: number;

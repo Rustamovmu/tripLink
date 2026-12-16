@@ -83,7 +83,7 @@ describe('BoardArticleService query and access boundaries', () => {
 				articleStatus: BoardArticleStatus.ACTIVE,
 			},
 			{ $set: { articleStatus: BoardArticleStatus.DELETE } },
-			{ new: true, runValidators: true },
+			{ returnDocument: 'after', runValidators: true },
 		);
 	});
 

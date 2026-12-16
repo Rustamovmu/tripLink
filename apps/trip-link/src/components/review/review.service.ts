@@ -195,7 +195,7 @@ export class ReviewService {
 							reviewStatus: ReviewStatus.ACTIVE,
 						},
 						{ $set: update },
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Review>()
 					.exec();
@@ -253,7 +253,7 @@ export class ReviewService {
 								deletedAt: new Date(),
 							},
 						},
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<ReviewDocumentShape>()
 					.exec();
@@ -322,7 +322,7 @@ export class ReviewService {
 								moderatedAt: new Date(),
 							},
 						},
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<ReviewDocumentShape>()
 					.exec();

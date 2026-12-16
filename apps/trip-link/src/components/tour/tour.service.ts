@@ -104,7 +104,7 @@ export class TourService {
 				.findOneAndUpdate(
 					{ _id: tourId, tourStatus: { $in: PUBLIC_TOUR_STATUSES } },
 					{ $set: { tourViewCount }, $inc: { __v: 1 } },
-					{ new: true, session, timestamps: false },
+					{ returnDocument: 'after', session, timestamps: false },
 				)
 				.lean<Tour>()
 				.exec();
@@ -157,7 +157,7 @@ export class TourService {
 				.findOneAndUpdate(
 					{ _id: input.tourId, agentId, tourStatus: existingTour.tourStatus },
 					{ $set: update },
-					{ new: true, runValidators: true },
+					{ returnDocument: 'after', runValidators: true },
 				)
 				.lean<Tour>()
 				.exec();
@@ -190,7 +190,7 @@ export class TourService {
 					.findOneAndUpdate(
 						{ _id: tourId, agentId, tourStatus: TourStatus.ACTIVE },
 						{ $set: { ...update, tourStatus: TourStatus.PENDING, tourFeatured: false } },
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Tour>()
 					.exec();
@@ -291,7 +291,7 @@ export class TourService {
 					.findOneAndUpdate(
 						{ _id: input.tourId, tourStatus: existingTour.tourStatus },
 						{ $set: update },
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Tour>()
 					.exec();
@@ -323,7 +323,7 @@ export class TourService {
 				.findOneAndUpdate(
 					{ _id: tourId, tourStatus: { $in: PUBLIC_TOUR_STATUSES } },
 					{ $set: { tourFavoriteCount }, $inc: { __v: 1 } },
-					{ new: true, session, timestamps: false },
+					{ returnDocument: 'after', session, timestamps: false },
 				)
 				.lean<Tour>()
 				.exec();

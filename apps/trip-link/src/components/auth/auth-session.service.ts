@@ -203,7 +203,7 @@ export class AuthSessionService {
 						lastUsedAt: new Date(Date.now()),
 					},
 				},
-				{ new: true },
+				{ returnDocument: 'after' },
 			)
 			.select(secrets)
 			.lean<RefreshSession>()

@@ -70,7 +70,7 @@ describe('BookingExpiryService (mock transactions)', () => {
 		expect(bookingModel.findOneAndUpdate).toHaveBeenCalledWith(
 			{ _id: row._id, bookingStatus: 'PENDING', paymentStatus: 'UNPAID', selectedDate: { $lte: cutoff } },
 			expect.any(Object),
-			{ new: true, runValidators: true, session },
+			{ returnDocument: 'after', runValidators: true, session },
 		);
 		expect(session.endSession).toHaveBeenCalledTimes(1);
 	});
@@ -89,7 +89,7 @@ describe('BookingExpiryService (mock transactions)', () => {
 		expect(tourModel.findOneAndUpdate).toHaveBeenCalledWith(
 			expect.any(Object),
 			{ $inc: { tourAvailableSeats: 2, 'tourAvailableDates.$[selectedDate].availableSeats': 2, tourBookingCount: -1 } },
-			{ new: true, runValidators: true, session, arrayFilters: [{ 'selectedDate._id': row.tourDateId }] },
+			{ returnDocument: 'after', runValidators: true, session, arrayFilters: [{ 'selectedDate._id': row.tourDateId }] },
 		);
 		expect(reopen).toHaveBeenCalledTimes(1);
 		await service.expireBooking(row._id.toHexString(), cutoff);

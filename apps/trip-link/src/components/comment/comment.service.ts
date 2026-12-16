@@ -70,7 +70,7 @@ export class CommentService {
 			const activeOnly = fields.commentStatus !== CommentStatus.DELETE;
 			await this.requireArticle(comment.commentRefId, session, activeOnly);
 			const updated = await this.comments
-				.findOneAndUpdate(match, { $set: fields }, { new: true, runValidators: true, session })
+				.findOneAndUpdate(match, { $set: fields }, { returnDocument: 'after', runValidators: true, session })
 				.exec();
 			if (!updated) throw new ConflictException(Message.UPDATE_FAILED);
 			await this.syncCount(comment.commentRefId, session, activeOnly);
@@ -160,7 +160,7 @@ export class CommentService {
 			.findOneAndUpdate(
 				{ _id: id, ...(activeOnly ? { articleStatus: BoardArticleStatus.ACTIVE } : {}) },
 				{ $set: { articleComments: count } },
-				{ new: true, runValidators: true, session },
+				{ returnDocument: 'after', runValidators: true, session },
 			)
 			.exec();
 		if (!article) throw new ConflictException(Message.UPDATE_FAILED);

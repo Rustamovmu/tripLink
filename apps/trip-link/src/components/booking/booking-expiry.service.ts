@@ -79,7 +79,7 @@ export class BookingExpiryService {
 								},
 							},
 							{
-								new: true,
+								returnDocument: 'after',
 								runValidators: true,
 								session,
 								arrayFilters: [{ 'selectedDate._id': booking.tourDateId }],
@@ -115,7 +115,7 @@ export class BookingExpiryService {
 								cancelledAt: new Date(),
 							},
 						},
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Booking>()
 					.exec();

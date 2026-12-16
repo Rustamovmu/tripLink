@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import type { ObjectId } from 'mongoose';
+import type { Types } from 'mongoose';
 import { Member, TotalCounter } from '../member/member';
 
 @ObjectType()
@@ -14,13 +14,13 @@ export class FollowToggleResult {
 @ObjectType()
 export class FollowMember {
 	@Field(() => String)
-	_id!: ObjectId;
+	_id!: Types.ObjectId;
 
 	@Field(() => String)
-	followingId!: ObjectId;
+	followingId!: Types.ObjectId;
 
 	@Field(() => String)
-	followerId!: ObjectId;
+	followerId!: Types.ObjectId;
 
 	@Field(() => Date)
 	followedAt!: Date;

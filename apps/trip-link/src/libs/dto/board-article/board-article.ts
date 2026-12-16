@@ -1,12 +1,12 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
-import type { ObjectId } from 'mongoose';
+import type { Types } from 'mongoose';
 import { BoardArticleCategory, BoardArticleStatus } from '../../enums/board-article.enum';
 import { Member, TotalCounter } from '../member/member';
 
 @ObjectType()
 export class BoardArticle {
 	@Field(() => String)
-	_id!: ObjectId;
+	_id!: Types.ObjectId;
 	@Field(() => BoardArticleCategory)
 	articleCategory!: BoardArticleCategory;
 	@Field(() => BoardArticleStatus)
@@ -24,7 +24,7 @@ export class BoardArticle {
 	@Field(() => Int)
 	articleComments!: number;
 	@Field(() => String)
-	memberId!: ObjectId;
+	memberId!: Types.ObjectId;
 	@Field(() => Date)
 	createdAt!: Date;
 	@Field(() => Date)

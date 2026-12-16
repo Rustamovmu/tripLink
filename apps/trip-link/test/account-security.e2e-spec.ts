@@ -12,6 +12,7 @@ import { OidcProviderService } from '../src/components/auth/oidc-provider.servic
 import { AccountSecurityService } from '../src/components/auth/account-security.service';
 import { AuthRecordsService } from '../src/components/auth/auth-records.service';
 import { TokenService } from '../src/components/auth/token.service';
+import { MemberType } from '../src/libs/enums/member.enum';
 jest.setTimeout(60000);
 type Actor = { client: ReturnType<typeof request.agent>; token: string; id: string; sid: string; nick: string };
 
@@ -207,7 +208,7 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 		const member = await db.model<SecurityMember>('Member').create({
 			memberNick: 'Legacy Name',
 			memberPassword: await bcryptApi.hash('Legacy12!', 12),
-			memberType: 'AGENT',
+			memberType: MemberType.AGENT,
 		});
 		const client = request.agent(app.getHttpServer());
 		const result = await gql(

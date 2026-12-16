@@ -29,7 +29,7 @@ export class AiRateLimitService {
 				.findOneAndUpdate(
 					{ _id: key, expiresAt: { $lte: new Date(now) } },
 					{ $set: { owner, count: 0, expiresAt: new Date(now + AI_LEASE_MS) } },
-					{ upsert: true, new: true },
+					{ upsert: true, returnDocument: 'after' },
 				)
 				.exec();
 		} catch (error: unknown) {
@@ -52,7 +52,7 @@ export class AiRateLimitService {
 					.findOneAndUpdate(
 						{ _id: `quota:${scope}:${windowMs}:${bucket}`, count: { $lt: limit } },
 						{ $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((bucket + 1) * windowMs) } },
-						{ upsert: true, new: true },
+						{ upsert: true, returnDocument: 'after' },
 					)
 					.exec();
 			}

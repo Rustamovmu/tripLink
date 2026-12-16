@@ -246,7 +246,7 @@ export class MemberService {
 				.findOneAndUpdate(
 					search,
 					{ $set: update, ...(passwordChange ? { $inc: { authVersion: 1 } } : {}) },
-					{ new: true, runValidators: true },
+					{ returnDocument: 'after', runValidators: true },
 				)
 				.select('+authVersion')
 				.exec();
@@ -447,7 +447,7 @@ export class MemberService {
 			.findOneAndUpdate(
 				followerMatch,
 				{ $inc: { memberFollowings: modifier } },
-				{ new: true, session, timestamps: false },
+				{ returnDocument: 'after', session, timestamps: false },
 			)
 			.exec();
 		if (!follower) throw new ForbiddenException(Message.ACCOUNT_UNAVAILABLE);
@@ -456,7 +456,7 @@ export class MemberService {
 			.findOneAndUpdate(
 				followingMatch,
 				{ $inc: { memberFollowers: modifier } },
-				{ new: true, session, timestamps: false },
+				{ returnDocument: 'after', session, timestamps: false },
 			)
 			.exec();
 		if (!following) throw new NotFoundException(Message.NO_DATA_FOUND);
@@ -681,7 +681,7 @@ export class MemberService {
 
 		try {
 			const updatedMember = await this.memberModel
-				.findOneAndUpdate({ _id: input.memberId }, updateOperation, { new: true, runValidators: true })
+				.findOneAndUpdate({ _id: input.memberId }, updateOperation, { returnDocument: 'after', runValidators: true })
 				.exec();
 
 			if (!updatedMember) throw new NotFoundException(Message.NO_DATA_FOUND);
@@ -736,7 +736,7 @@ export class MemberService {
 					.findOneAndUpdate(
 						{ _id: likeRefId, memberStatus: MemberStatus.ACTIVE },
 						{ $set: { memberLikes } },
-						{ new: true, session, timestamps: false },
+						{ returnDocument: 'after', session, timestamps: false },
 					)
 					.exec();
 

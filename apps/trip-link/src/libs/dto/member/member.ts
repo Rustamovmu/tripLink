@@ -1,12 +1,12 @@
 import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
-import type { ObjectId } from 'mongoose';
+import type { Types } from 'mongoose';
 import { MemberStatus, MemberType } from '../../enums/member.enum';
 import { Tour } from '../tour/tour';
 
 @ObjectType()
 export class Member {
 	@Field(() => String)
-	_id!: ObjectId;
+	_id!: Types.ObjectId;
 
 	@Field(() => MemberType)
 	memberType!: MemberType;

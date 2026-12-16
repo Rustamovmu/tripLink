@@ -72,14 +72,14 @@ export class RankingService implements OnModuleDestroy {
 						},
 					},
 				],
-				{ timestamps: false },
+				{ timestamps: false, updatePipeline: true },
 			)
 			.exec();
 		await this.members
 			.updateMany(
 				{ $or: [{ memberType: { $ne: MemberType.AGENT } }, { memberStatus: { $ne: MemberStatus.ACTIVE } }] },
 				[{ $set: { agentRank: 0 } }],
-				{ timestamps: false },
+				{ timestamps: false, updatePipeline: true },
 			)
 			.exec();
 
@@ -132,7 +132,7 @@ export class RankingService implements OnModuleDestroy {
 								},
 							},
 						],
-						{ timestamps: false },
+						{ timestamps: false, updatePipeline: true },
 					)
 					.exec();
 			}

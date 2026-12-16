@@ -89,7 +89,7 @@ export class BoardArticleService {
 		if (!Object.keys(fields).length) throw new BadRequestException(Message.NO_UPDATE_FIELDS);
 		const match = { _id, articleStatus: BoardArticleStatus.ACTIVE, ...(!admin ? { memberId: author } : {}) };
 		const updated = await this.articles
-			.findOneAndUpdate(match, { $set: fields }, { new: true, runValidators: true })
+			.findOneAndUpdate(match, { $set: fields }, { returnDocument: 'after', runValidators: true })
 			.exec();
 		if (!updated) throw new NotFoundException(Message.NO_DATA_FOUND);
 		return this.load({ _id }, memberId);
@@ -136,7 +136,7 @@ export class BoardArticleService {
 			.findOneAndUpdate(
 				{ _id, articleStatus: BoardArticleStatus.ACTIVE },
 				{ $set: fields },
-				{ new: true, session, timestamps: false, runValidators: true },
+				{ returnDocument: 'after', session, timestamps: false, runValidators: true },
 			)
 			.exec();
 		if (!updated) throw new ConflictException(Message.UPDATE_FAILED);

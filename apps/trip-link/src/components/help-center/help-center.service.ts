@@ -106,7 +106,7 @@ export class HelpCenterService {
 			.findOneAndUpdate(
 				{ ...this.managedMatch(), _id: input.entryId, noticeCategory: entry.noticeCategory },
 				{ $set: updates },
-				{ new: true, runValidators: true },
+				{ returnDocument: 'after', runValidators: true },
 			)
 			.lean<HelpEntry>()
 			.exec();

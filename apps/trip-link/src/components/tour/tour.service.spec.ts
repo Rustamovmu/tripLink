@@ -271,7 +271,7 @@ describe('TourService admin partial update regressions', () => {
 		expect(findOneAndUpdate).toHaveBeenCalledWith(
 			{ _id: tourId, tourStatus: TourStatus.ACTIVE },
 			{ $set: { tourFeatured } },
-			{ new: true, runValidators: true, session },
+			{ returnDocument: 'after', runValidators: true, session },
 		);
 		expect(endSession).toHaveBeenCalledTimes(1);
 	});

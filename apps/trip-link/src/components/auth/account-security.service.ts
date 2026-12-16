@@ -150,7 +150,7 @@ export class AccountSecurityService {
 				.findOneAndUpdate(
 					{ _id: actor.sub, memberStatus: MemberStatus.ACTIVE, memberPassword: { $exists: false } },
 					{ $set: { memberPassword: hash }, $inc: { authVersion: 1 } },
-					{ session, new: true },
+					{ session, returnDocument: 'after' },
 				)
 				.select('+authVersion')
 				.lean()

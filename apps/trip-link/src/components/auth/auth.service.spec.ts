@@ -1,6 +1,6 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import { AuthService } from './auth.service';
 import { TokenService } from './token.service';
@@ -44,7 +44,7 @@ describe('Current-account authentication', () => {
 		};
 		service = new AuthService(
 			tokens,
-			{ findById } as unknown as Model<never>,
+			{ findById } as unknown as ConstructorParameters<typeof AuthService>[1],
 			sessions as unknown as AuthSessionService,
 		);
 	});

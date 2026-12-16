@@ -1318,3 +1318,14 @@ Exact changed files, commands, redacted VPS evidence, configuration placeholders
 
 Suggested commits: backend `fix(deploy): prepare secure TripLink API hosting and auth verification`; frontend `fix(auth): validate deployment endpoints and handle browser initialization failures`.
 Next proposed backend task: configure the selected trusted HTTPS origin/provider callbacks on the confirmed VPS and verify browser sessions through its actual proxy, under separate deployment authorization.
+
+## Frontend unused build-tooling dependency removal — 2026-12-16
+
+Approved in two steps after a read-only review of the `yarn install` peer-dependency warnings. Frontend only; no source, API, schema, GraphQL, configuration, Docker or backend change.
+
+- Step 1 removed from `tripLInk-next/package.json` and `yarn.lock`: `@babel/plugin-proposal-private-methods`, `sass-loader`, `styled-components` (dependencies); `@types/styled-components`, `babel-plugin-import`, `babel-plugin-styled-components` (devDependencies). Evidence: no `.babelrc`/Babel config (Next 14 compiles with SWC and bundles its own Sass loader), and no source, test or script imports `styled-components` or the Babel plugins. This resolves the earlier reason for keeping `styled-components`, because its plugin peer is removed too.
+- Step 2 declared the previously implicit test dependency `jsdom` as an exact devDependency at the already-installed `16.7.0`, so no version changed. It then removed `react-scripts@4.0.3`, the unused Create React App toolchain that had been the only provider of `jsdom` for 23 tests. All other test/script imports are declared directly or come through retained packages.
+- Original `package.json` key order preserved (Yarn's alphabetical re-sort reverted); the diff is 7 removed lines and 1 added. `yarn.lock` lost about 9,500 net lines. Local `node_modules` went from 1.1 GB to 737 MB. Install warnings went from 11 to 5. The remaining ones are the `@mui/system` and `@floating-ui/dom` peers, which are already installed transitively, plus the real `next-i18next@14` mismatch with `i18next@21`/`react-i18next@11`. That upgrade needs its own proposal.
+- Validation after both steps: `yarn install --frozen-lockfile` up to date; `yarn typecheck` passed; `yarn test` 156/156 passed (same as the pre-change baseline); `yarn lint` no warnings/errors; `yarn audit:i18n` no errors; `yarn validate:contracts` 63 documents/22 fixtures, 0 errors; `NEXT_TELEMETRY_DISABLED=1 TRIPLINK_LOCAL_PREVIEW=true REACT_APP_API_URL=http://localhost:3007 yarn build` passed in a deleted scratch copy (74/74 static pages, shared First Load JS 258 kB). No dev server was running; no commit, deployment or container rebuild occurred. The compose frontend's `yarn install --frozen-lockfile --production=false` will pick up the pruned lockfile on its next rebuild.
+
+Suggested frontend commit: `chore: remove unused build tooling and declare jsdom for tests`.

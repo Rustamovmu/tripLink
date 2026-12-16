@@ -79,7 +79,7 @@ export class AuthRecordsService {
 					...(binding ? { bindingHash: digest(binding) } : {}),
 				},
 				{ $set: { consumedAt: new Date() } },
-				{ session, new: true },
+				{ session, returnDocument: 'after' },
 			)
 			.select('+sealed')
 			.lean()

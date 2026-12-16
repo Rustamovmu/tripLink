@@ -182,7 +182,7 @@ export class BookingService {
 							},
 						},
 						{
-							new: true,
+							returnDocument: 'after',
 							runValidators: true,
 							session,
 							arrayFilters: [
@@ -216,7 +216,7 @@ export class BookingService {
 							bookingStatus: BookingStatus.PENDING,
 						},
 						{ $set: { bookingStatus: BookingStatus.CONFIRMED } },
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Booking>()
 					.exec();
@@ -291,7 +291,7 @@ export class BookingService {
 								},
 							},
 							{
-								new: true,
+								returnDocument: 'after',
 								runValidators: true,
 								session,
 								arrayFilters: [{ 'selectedDate._id': booking.tourDateId }],
@@ -327,7 +327,7 @@ export class BookingService {
 								cancelledAt: new Date(),
 							},
 						},
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Booking>()
 					.exec();
@@ -414,7 +414,7 @@ export class BookingService {
 							rejectedAt: new Date(),
 						},
 					},
-					{ new: true, runValidators: true },
+					{ returnDocument: 'after', runValidators: true },
 				)
 				.lean<Booking>()
 				.exec();
@@ -502,7 +502,7 @@ export class BookingService {
 								paidAt: new Date(),
 							},
 						},
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Booking>()
 					.exec();
@@ -570,7 +570,7 @@ export class BookingService {
 									refundedAt: new Date(),
 								},
 							},
-							{ new: true, runValidators: true, session },
+							{ returnDocument: 'after', runValidators: true, session },
 						)
 						.lean<Booking>()
 						.exec();
@@ -600,7 +600,7 @@ export class BookingService {
 							},
 						},
 						{
-							new: true,
+							returnDocument: 'after',
 							runValidators: true,
 							session,
 							arrayFilters: [{ 'selectedDate._id': booking.tourDateId }],
@@ -638,7 +638,7 @@ export class BookingService {
 								cancelledAt: refundedAt,
 							},
 						},
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Booking>()
 					.exec();
@@ -727,7 +727,7 @@ export class BookingService {
 								completedAt: new Date(),
 							},
 						},
-						{ new: true, runValidators: true, session },
+						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Booking>()
 					.exec();
