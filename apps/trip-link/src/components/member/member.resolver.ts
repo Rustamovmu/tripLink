@@ -4,7 +4,7 @@ import { AuthCookieService } from '../auth/auth-cookie.service';
 import { UseGuards } from '@nestjs/common';
 import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { GraphQLScalarType } from 'graphql';
-import * as graphqlUploadPackage from 'graphql-upload';
+import GraphQLUploadModule from 'graphql-upload/GraphQLUpload.js';
 import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
 import { AuthPayload, Member, Members } from '../../libs/dto/member/member';
 import { MemberAdminUpdate, MemberUpdate } from '../../libs/dto/member/member.update';
@@ -18,11 +18,8 @@ import { WithoutGuard } from '../auth/guards/without.guard';
 import { FileUpload, UploadService } from '../upload/upload.service';
 import { MemberService } from './member.service';
 
-const GraphQLUpload = (
-	graphqlUploadPackage as unknown as {
-		GraphQLUpload: GraphQLScalarType;
-	}
-).GraphQLUpload;
+// graphql-upload ships JavaScript without TypeScript declarations.
+const GraphQLUpload = GraphQLUploadModule as GraphQLScalarType;
 
 @Resolver()
 export class MemberResolver {

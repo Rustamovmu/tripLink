@@ -4,7 +4,7 @@ import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import * as express from 'express';
 import type { RequestHandler } from 'express';
-import * as graphqlUploadPackage from 'graphql-upload';
+import graphqlUploadExpressModule from 'graphql-upload/graphqlUploadExpress.js';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
@@ -37,11 +37,10 @@ const png = Buffer.from(
 	'base64',
 );
 const image: Image = { bytes: png, filename: 'fixture.png', mimetype: 'image/png' };
-const graphqlUploadExpress = (
-	graphqlUploadPackage as unknown as {
-		graphqlUploadExpress: (options: { maxFileSize: number; maxFiles: number }) => RequestHandler;
-	}
-).graphqlUploadExpress;
+const graphqlUploadExpress = graphqlUploadExpressModule as (options: {
+	maxFileSize: number;
+	maxFiles: number;
+}) => RequestHandler;
 jest.setTimeout(45000);
 
 describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
@@ -69,7 +68,7 @@ describe('Image uploads (real multipart GraphQL and static HTTP e2e)', () => {
 		if (connection.name !== database) throw new Error('Unexpected upload database');
 		app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 		// Mirror main.ts middleware and limits; this suite does not execute bootstrap itself.
-		app.use('/graphql', graphqlUploadExpress({ maxFileSize: 15000000, maxFiles: 10 }));
+		app.use('/graphql', graphqlUploadExpress({ maxFileSize: 15000001, maxFiles: 10 }));
 		app.use(
 			'/uploads',
 			express.static(uploadRoot, {
