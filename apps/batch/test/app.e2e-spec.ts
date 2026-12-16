@@ -35,6 +35,8 @@ describe('BatchController (e2e)', () => {
 			if (connection) {
 				if (connection.name !== database || !/^tl_bs_e2e_[a-f0-9]{24}$/.test(database))
 					throw new Error('Unsafe cleanup');
+				// Wait for Mongoose's background collection/index builds; one still running after the drop recreates the database.
+				await Promise.allSettled(Object.values(connection.models).map((model) => model.init()));
 				await connection.dropDatabase();
 			}
 		} finally {
