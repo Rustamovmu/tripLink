@@ -261,7 +261,7 @@ export class ReviewService {
 
 				await this.syncTourReviewStats(removedReview.tourId, session);
 				await this.memberService.decreaseMemberReviewCount(userId, session);
-				return removedReview as unknown as Review;
+				return removedReview;
 			});
 
 			if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
@@ -335,7 +335,7 @@ export class ReviewService {
 					counterModifier,
 					session,
 				);
-				return moderatedReview as unknown as Review;
+				return moderatedReview;
 			});
 
 			if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);

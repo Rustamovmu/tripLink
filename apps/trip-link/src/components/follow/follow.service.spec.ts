@@ -9,7 +9,7 @@ describe('FollowService', () => {
 	const followerId = new Types.ObjectId().toHexString();
 	const followingId = new Types.ObjectId().toHexString();
 	const targetMember: Member = {
-		_id: new Types.ObjectId(followingId) as unknown as Member['_id'],
+		_id: new Types.ObjectId(followingId),
 		memberType: MemberType.AGENT,
 		memberStatus: MemberStatus.ACTIVE,
 		memberNick: 'target-agent',
