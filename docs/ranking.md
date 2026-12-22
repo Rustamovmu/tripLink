@@ -206,3 +206,7 @@ Each example retains its actual operation, Variables and response. The parent re
 Cleanup compared all member/tour fields excluding the two ranking fields against the original fixture snapshot and confirmed they were unchanged, including counters and timestamps. It then verified the exact disposable database name, dropped it, and closed both temporary Nest applications. An earlier short-lived startup database `tl_rpm_6ac956d25adc41e14bbcb337` was also dropped with the same safety check when its input stream closed. Atlas rejected the original longer proposed prefix before fixtures could be inserted; use the shortened `tl_rpm_` prefix for future runs.
 
 Task files: `docs/ranking.md` updated with this live record and corrected disposable-name prefix; `/private/tmp/triplink-ranking-live.ts` created for fixture setup, manual recalculation and guarded cleanup, then removed. No application code, environment files, existing Postman collections or development records/counters were changed by this live-testing task. No uploads were created. The pre-existing `docs/COMPLETED_TASKS.md` change was left untouched.
+
+## Scheduled run — live check 2026-12-22
+
+The daily 01:00 schedule was run live in the real batch process, with that process's clock moved to shortly before 01:00. All scores matched the formula. See the [results](postman/README.md#scheduled-batch-jobs--live-run-2026-12-22). The run also found that nothing increases `memberViews`, so that part of `agentRank` is always 0 for current data, and that a successful run writes no log line.

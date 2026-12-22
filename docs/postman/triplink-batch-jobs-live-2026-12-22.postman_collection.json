@@ -1,0 +1,3469 @@
+{
+  "info": {
+    "name": "TripLink — batch jobs (live 2026-12-22)",
+    "description": "Live API responses recorded on 2026-12-22 before and after the two scheduled batch jobs ran in a separate, task-owned batch process. API and batch app shared one uniquely named disposable database, which was dropped afterwards. The jobs have no endpoint, so Postman cannot trigger them: these requests only show their effect. Examples labelled (live) ran on the real clock. Examples labelled (live, clock-shifted) were read after a batch process whose own clock was moved to shortly before 01:00 Seoul time, so its real daily schedule fired. Setup requests have no saved examples. IDs belong to deleted fixtures and must not be reused. Requests were sent by a Node script over HTTP, not by the Postman app. See docs/postman/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Setup — fixtures",
+      "item": [
+        {
+          "name": "Setup — Signup USER",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('userToken', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('userMemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Signup USER2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{user2Nick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('user2Token', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('user2MemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Signup AGENT candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agentNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('agentToken', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('agentMemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Signup AGENT2 candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agent2Nick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('agent2Token', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('agent2MemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Signup ADMIN candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{adminNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('adminToken', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('adminMemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Login ADMIN fixture",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{adminNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            },
+            "description": "Before this, set the ADMIN candidate's memberType to ADMIN directly in the disposable database (public signup cannot create ADMIN)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('adminToken', json.data.login.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Promote AGENT candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberId\": \"{{agentMemberId}}\",\n    \"memberType\": \"AGENT\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Login AGENT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agentNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('agentToken', json.data.login.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Promote AGENT2 candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberId\": \"{{agent2MemberId}}\",\n    \"memberType\": \"AGENT\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Login AGENT2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agent2Nick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('agent2Token', json.data.login.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Upload two tour images",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "operations",
+                  "value": "{\"query\":\"mutation ImagesUploader($files: [Upload!]!, $target: String!) {\\n  imagesUploader(files: $files, target: $target)\\n}\",\"variables\":{\"files\":[null,null],\"target\":\"tour\"}}",
+                  "type": "text"
+                },
+                {
+                  "key": "map",
+                  "value": "{\"0\":[\"variables.files.0\"],\"1\":[\"variables.files.1\"]}",
+                  "type": "text"
+                },
+                {
+                  "key": "0",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "1",
+                  "type": "file",
+                  "src": "triplink-fixture.jpg",
+                  "description": "Choose triplink-fixture.jpg (image/jpeg)"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('tourImage1', json.data.imagesUploader[0]);",
+                  "if (json.data) pm.environment.set('tourImage2', json.data.imagesUploader[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Create tour2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateTour($input: TourInput!) {\n  createTour(input: $input) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourTitle\": \"Disposable batch-check later departure\",\n    \"tourDescription\": \"Disposable tour created only for the live Postman verification run.\",\n    \"tourDestination\": \"Jeju\",\n    \"tourCountry\": \"Korea\",\n    \"tourCity\": \"Jeju City\",\n    \"tourImages\": [\n      \"{{tourImage1}}\",\n      \"{{tourImage2}}\"\n    ],\n    \"tourPrice\": 400,\n    \"tourDiscountPrice\": 350,\n    \"tourDurationDays\": 3,\n    \"tourAvailableDates\": [\n      {\n        \"startDate\": \"2035-03-10T00:00:00.000Z\",\n        \"endDate\": \"2035-03-12T00:00:00.000Z\",\n        \"availableSeats\": 10\n      }\n    ],\n    \"tourAvailableSeats\": 10,\n    \"tourMaxGroupSize\": 2,\n    \"tourCategory\": \"NATURE\",\n    \"tourDifficulty\": \"MODERATE\",\n    \"tourLanguages\": [\n      \"English\",\n      \"Korean\"\n    ],\n    \"tourTransportation\": [\n      \"Minibus\"\n    ],\n    \"tourAccommodation\": \"Seaside guesthouse\",\n    \"tourMeals\": [\n      \"Breakfast\"\n    ],\n    \"tourItinerary\": [\n      {\n        \"day\": 1,\n        \"title\": \"Arrival and coast walk\",\n        \"description\": \"Meet the group and walk the Olle trail section.\"\n      },\n      {\n        \"day\": 2,\n        \"title\": \"Hallasan foothills\",\n        \"description\": \"Guided hike in the foothills.\"\n      },\n      {\n        \"day\": 3,\n        \"title\": \"Market and departure\",\n        \"description\": \"Dongmun market visit, then transfer.\"\n      }\n    ],\n    \"tourIncludedServices\": [\n      \"Guide\",\n      \"Guesthouse\"\n    ],\n    \"tourExcludedServices\": [\n      \"Flights\"\n    ]\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('tour2Id', json.data.createTour._id);",
+                  "if (json.data) pm.environment.set('tour2DateId', json.data.createTour.tourAvailableDates[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Submit tour2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTour($input: TourUpdate!) {\n  updateTour(input: $input) { _id tourStatus updatedAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour2Id}}\",\n    \"tourStatus\": \"PENDING\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Publish tour2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTourByAdmin($input: TourAdminUpdate!) {\n  updateTourByAdmin(input: $input) { _id tourStatus tourFeatured }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour2Id}}\",\n    \"tourStatus\": \"ACTIVE\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Create tour3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateTour($input: TourInput!) {\n  createTour(input: $input) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourTitle\": \"Disposable batch-check tour to hide\",\n    \"tourDescription\": \"Disposable tour created only for the live Postman verification run.\",\n    \"tourDestination\": \"Jeju\",\n    \"tourCountry\": \"Korea\",\n    \"tourCity\": \"Jeju City\",\n    \"tourImages\": [\n      \"{{tourImage1}}\",\n      \"{{tourImage2}}\"\n    ],\n    \"tourPrice\": 400,\n    \"tourDiscountPrice\": 350,\n    \"tourDurationDays\": 3,\n    \"tourAvailableDates\": [\n      {\n        \"startDate\": \"2035-03-10T00:00:00.000Z\",\n        \"endDate\": \"2035-03-12T00:00:00.000Z\",\n        \"availableSeats\": 10\n      }\n    ],\n    \"tourAvailableSeats\": 10,\n    \"tourMaxGroupSize\": 2,\n    \"tourCategory\": \"NATURE\",\n    \"tourDifficulty\": \"MODERATE\",\n    \"tourLanguages\": [\n      \"English\",\n      \"Korean\"\n    ],\n    \"tourTransportation\": [\n      \"Minibus\"\n    ],\n    \"tourAccommodation\": \"Seaside guesthouse\",\n    \"tourMeals\": [\n      \"Breakfast\"\n    ],\n    \"tourItinerary\": [\n      {\n        \"day\": 1,\n        \"title\": \"Arrival and coast walk\",\n        \"description\": \"Meet the group and walk the Olle trail section.\"\n      },\n      {\n        \"day\": 2,\n        \"title\": \"Hallasan foothills\",\n        \"description\": \"Guided hike in the foothills.\"\n      },\n      {\n        \"day\": 3,\n        \"title\": \"Market and departure\",\n        \"description\": \"Dongmun market visit, then transfer.\"\n      }\n    ],\n    \"tourIncludedServices\": [\n      \"Guide\",\n      \"Guesthouse\"\n    ],\n    \"tourExcludedServices\": [\n      \"Flights\"\n    ]\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('tour3Id', json.data.createTour._id);",
+                  "if (json.data) pm.environment.set('tour3DateId', json.data.createTour.tourAvailableDates[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Submit tour3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTour($input: TourUpdate!) {\n  updateTour(input: $input) { _id tourStatus updatedAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour3Id}}\",\n    \"tourStatus\": \"PENDING\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Publish tour3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTourByAdmin($input: TourAdminUpdate!) {\n  updateTourByAdmin(input: $input) { _id tourStatus tourFeatured }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour3Id}}\",\n    \"tourStatus\": \"ACTIVE\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Create tour4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agent2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateTour($input: TourInput!) {\n  createTour(input: $input) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourTitle\": \"Disposable batch-check second agent tour\",\n    \"tourDescription\": \"Disposable tour created only for the live Postman verification run.\",\n    \"tourDestination\": \"Jeju\",\n    \"tourCountry\": \"Korea\",\n    \"tourCity\": \"Jeju City\",\n    \"tourImages\": [\n      \"{{tourImage1}}\",\n      \"{{tourImage2}}\"\n    ],\n    \"tourPrice\": 400,\n    \"tourDiscountPrice\": 350,\n    \"tourDurationDays\": 3,\n    \"tourAvailableDates\": [\n      {\n        \"startDate\": \"2035-03-10T00:00:00.000Z\",\n        \"endDate\": \"2035-03-12T00:00:00.000Z\",\n        \"availableSeats\": 10\n      }\n    ],\n    \"tourAvailableSeats\": 10,\n    \"tourMaxGroupSize\": 2,\n    \"tourCategory\": \"NATURE\",\n    \"tourDifficulty\": \"MODERATE\",\n    \"tourLanguages\": [\n      \"English\",\n      \"Korean\"\n    ],\n    \"tourTransportation\": [\n      \"Minibus\"\n    ],\n    \"tourAccommodation\": \"Seaside guesthouse\",\n    \"tourMeals\": [\n      \"Breakfast\"\n    ],\n    \"tourItinerary\": [\n      {\n        \"day\": 1,\n        \"title\": \"Arrival and coast walk\",\n        \"description\": \"Meet the group and walk the Olle trail section.\"\n      },\n      {\n        \"day\": 2,\n        \"title\": \"Hallasan foothills\",\n        \"description\": \"Guided hike in the foothills.\"\n      },\n      {\n        \"day\": 3,\n        \"title\": \"Market and departure\",\n        \"description\": \"Dongmun market visit, then transfer.\"\n      }\n    ],\n    \"tourIncludedServices\": [\n      \"Guide\",\n      \"Guesthouse\"\n    ],\n    \"tourExcludedServices\": [\n      \"Flights\"\n    ]\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('tour4Id', json.data.createTour._id);",
+                  "if (json.data) pm.environment.set('tour4DateId', json.data.createTour.tourAvailableDates[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Submit tour4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agent2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTour($input: TourUpdate!) {\n  updateTour(input: $input) { _id tourStatus updatedAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour4Id}}\",\n    \"tourStatus\": \"PENDING\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Publish tour4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTourByAdmin($input: TourAdminUpdate!) {\n  updateTourByAdmin(input: $input) { _id tourStatus tourFeatured }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour4Id}}\",\n    \"tourStatus\": \"ACTIVE\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user saves tour2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ToggleFavoriteTour($tourId: String!) {\n  toggleFavoriteTour(tourId: $tourId) { favorited tour { _id tourFavoriteCount } }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour2Id}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user2 saves tour2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ToggleFavoriteTour($tourId: String!) {\n  toggleFavoriteTour(tourId: $tourId) { favorited tour { _id tourFavoriteCount } }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour2Id}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user saves tour3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ToggleFavoriteTour($tourId: String!) {\n  toggleFavoriteTour(tourId: $tourId) { favorited tour { _id tourFavoriteCount } }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour3Id}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user visits tour2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n    agentData { _id memberNick memberType }\n  }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour2Id}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user2 visits tour2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n    agentData { _id memberNick memberType }\n  }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour2Id}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — agent2 visits tour2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agent2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n    agentData { _id memberNick memberType }\n  }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour2Id}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user2 visits tour3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n    agentData { _id memberNick memberType }\n  }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour3Id}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user visits tour4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n    agentData { _id memberNick memberType }\n  }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour4Id}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user follows agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ToggleFollowMember($memberId: String!) {\n  toggleFollowMember(memberId: $memberId) { followed member { _id memberNick memberFollowers memberFollowings } }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user2 follows agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ToggleFollowMember($memberId: String!) {\n  toggleFollowMember(memberId: $memberId) { followed member { _id memberNick memberFollowers memberFollowings } }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user follows agent2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ToggleFollowMember($memberId: String!) {\n  toggleFollowMember(memberId: $memberId) { followed member { _id memberNick memberFollowers memberFollowings } }\n}",
+                "variables": "{\n  \"memberId\": \"{{agent2MemberId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user likes agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation LikeTargetMember($memberId: String!) {\n  likeTargetMember(memberId: $memberId) { _id memberLikes }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user views agent's profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user2 likes agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation LikeTargetMember($memberId: String!) {\n  likeTargetMember(memberId: $memberId) { _id memberLikes }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — user2 views agent's profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — agent likes agent2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation LikeTargetMember($memberId: String!) {\n  likeTargetMember(memberId: $memberId) { _id memberLikes }\n}",
+                "variables": "{\n  \"memberId\": \"{{agent2MemberId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — agent views agent2's profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agent2MemberId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — USER creates laterPending",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateBooking($input: BookingInput!) {\n  createBooking(input: $input) {\n    _id bookingCode userId tourId agentId tourDateId selectedDate selectedEndDate numberOfPeople unitPrice totalPrice\n    bookingStatus paymentStatus paymentReference paidAt refundReference refundReason refundedAt cancellationReason cancelledAt rejectionReason rejectedAt completedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour2Id}}\",\n    \"tourDateId\": \"{{tour2DateId}}\",\n    \"numberOfPeople\": 1\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('laterPendingId', json.data.createBooking._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — USER creates laterConfirmed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateBooking($input: BookingInput!) {\n  createBooking(input: $input) {\n    _id bookingCode userId tourId agentId tourDateId selectedDate selectedEndDate numberOfPeople unitPrice totalPrice\n    bookingStatus paymentStatus paymentReference paidAt refundReference refundReason refundedAt cancellationReason cancelledAt rejectionReason rejectedAt completedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour2Id}}\",\n    \"tourDateId\": \"{{tour2DateId}}\",\n    \"numberOfPeople\": 1\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('laterConfirmedId', json.data.createBooking._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — AGENT confirms laterConfirmed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                "variables": "{\n  \"bookingId\": \"{{laterConfirmedId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Create tour1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateTour($input: TourInput!) {\n  createTour(input: $input) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourTitle\": \"Disposable batch-check sold-out tour\",\n    \"tourDescription\": \"Disposable tour created only for the live Postman verification run.\",\n    \"tourDestination\": \"Jeju\",\n    \"tourCountry\": \"Korea\",\n    \"tourCity\": \"Jeju City\",\n    \"tourImages\": [\n      \"{{tourImage1}}\",\n      \"{{tourImage2}}\"\n    ],\n    \"tourPrice\": 400,\n    \"tourDiscountPrice\": 350,\n    \"tourDurationDays\": 3,\n    \"tourAvailableDates\": [\n      {\n        \"startDate\": \"2026-12-22T13:56:27.671Z\",\n        \"endDate\": \"2026-12-22T14:56:27.671Z\",\n        \"availableSeats\": 2\n      }\n    ],\n    \"tourAvailableSeats\": 2,\n    \"tourMaxGroupSize\": 2,\n    \"tourCategory\": \"NATURE\",\n    \"tourDifficulty\": \"MODERATE\",\n    \"tourLanguages\": [\n      \"English\",\n      \"Korean\"\n    ],\n    \"tourTransportation\": [\n      \"Minibus\"\n    ],\n    \"tourAccommodation\": \"Seaside guesthouse\",\n    \"tourMeals\": [\n      \"Breakfast\"\n    ],\n    \"tourItinerary\": [\n      {\n        \"day\": 1,\n        \"title\": \"Arrival and coast walk\",\n        \"description\": \"Meet the group and walk the Olle trail section.\"\n      },\n      {\n        \"day\": 2,\n        \"title\": \"Hallasan foothills\",\n        \"description\": \"Guided hike in the foothills.\"\n      },\n      {\n        \"day\": 3,\n        \"title\": \"Market and departure\",\n        \"description\": \"Dongmun market visit, then transfer.\"\n      }\n    ],\n    \"tourIncludedServices\": [\n      \"Guide\",\n      \"Guesthouse\"\n    ],\n    \"tourExcludedServices\": [\n      \"Flights\"\n    ]\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('tour1Id', json.data.createTour._id);",
+                  "if (json.data) pm.environment.set('tour1DateId', json.data.createTour.tourAvailableDates[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Submit tour1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTour($input: TourUpdate!) {\n  updateTour(input: $input) { _id tourStatus updatedAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour1Id}}\",\n    \"tourStatus\": \"PENDING\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Publish tour1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTourByAdmin($input: TourAdminUpdate!) {\n  updateTourByAdmin(input: $input) { _id tourStatus tourFeatured }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour1Id}}\",\n    \"tourStatus\": \"ACTIVE\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — USER creates pending",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateBooking($input: BookingInput!) {\n  createBooking(input: $input) {\n    _id bookingCode userId tourId agentId tourDateId selectedDate selectedEndDate numberOfPeople unitPrice totalPrice\n    bookingStatus paymentStatus paymentReference paidAt refundReference refundReason refundedAt cancellationReason cancelledAt rejectionReason rejectedAt completedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour1Id}}\",\n    \"tourDateId\": \"{{tour1DateId}}\",\n    \"numberOfPeople\": 1\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('pendingId', json.data.createBooking._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — USER creates unpaid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateBooking($input: BookingInput!) {\n  createBooking(input: $input) {\n    _id bookingCode userId tourId agentId tourDateId selectedDate selectedEndDate numberOfPeople unitPrice totalPrice\n    bookingStatus paymentStatus paymentReference paidAt refundReference refundReason refundedAt cancellationReason cancelledAt rejectionReason rejectedAt completedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour1Id}}\",\n    \"tourDateId\": \"{{tour1DateId}}\",\n    \"numberOfPeople\": 1\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('unpaidId', json.data.createBooking._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — USER creates paid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateBooking($input: BookingInput!) {\n  createBooking(input: $input) {\n    _id bookingCode userId tourId agentId tourDateId selectedDate selectedEndDate numberOfPeople unitPrice totalPrice\n    bookingStatus paymentStatus paymentReference paidAt refundReference refundReason refundedAt cancellationReason cancelledAt rejectionReason rejectedAt completedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour1Id}}\",\n    \"tourDateId\": \"{{tour1DateId}}\",\n    \"numberOfPeople\": 1\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('paidId', json.data.createBooking._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — AGENT confirms paid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                "variables": "{\n  \"bookingId\": \"{{paidId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — USER pays paid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{paidId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — AGENT confirms unpaid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                "variables": "{\n  \"bookingId\": \"{{unpaidId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Unpaid booking expiry (every minute)",
+      "item": [
+        {
+          "name": "getTour — sold-out tour before its departure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourAvailableSeats tourBookingCount\n    tourAvailableDates { _id startDate endDate availableSeats }\n  }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour1Id}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getTour — sold-out tour before its departure (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourAvailableSeats tourBookingCount\n    tourAvailableDates { _id startDate endDate availableSeats }\n  }\n}",
+                    "variables": "{\n  \"tourId\": \"{{tour1Id}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "328"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getTour\": {\n      \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n      \"tourTitle\": \"Disposable batch-check sold-out tour\",\n      \"tourStatus\": \"SOLD_OUT\",\n      \"tourAvailableSeats\": 0,\n      \"tourBookingCount\": 2,\n      \"tourAvailableDates\": [\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc6\",\n          \"startDate\": \"2026-12-22T13:56:27.671Z\",\n          \"endDate\": \"2026-12-22T14:56:27.671Z\",\n          \"availableSeats\": 0\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMyBookings — before departure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMyBookings($input: MyBookingsInquiry!) {\n  getMyBookings(input: $input) {\n    list { _id bookingStatus paymentStatus numberOfPeople selectedDate cancellationReason cancelledAt tourData { _id tourTitle tourStatus } }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMyBookings — before departure (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMyBookings($input: MyBookingsInquiry!) {\n  getMyBookings(input: $input) {\n    list { _id bookingStatus paymentStatus numberOfPeople selectedDate cancellationReason cancelledAt tourData { _id tourTitle tourStatus } }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "1635"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMyBookings\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8151798cbee8ab2eddc9\",\n          \"bookingStatus\": \"CONFIRMED\",\n          \"paymentStatus\": \"PAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2026-12-22T13:56:27.671Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n            \"tourTitle\": \"Disposable batch-check sold-out tour\",\n            \"tourStatus\": \"SOLD_OUT\"\n          }\n        },\n        {\n          \"_id\": \"6b2a8151798cbee8ab2eddc8\",\n          \"bookingStatus\": \"CONFIRMED\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2026-12-22T13:56:27.671Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n            \"tourTitle\": \"Disposable batch-check sold-out tour\",\n            \"tourStatus\": \"SOLD_OUT\"\n          }\n        },\n        {\n          \"_id\": \"6b2a8150798cbee8ab2eddc7\",\n          \"bookingStatus\": \"PENDING\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2026-12-22T13:56:27.671Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n            \"tourTitle\": \"Disposable batch-check sold-out tour\",\n            \"tourStatus\": \"SOLD_OUT\"\n          }\n        },\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc3\",\n          \"bookingStatus\": \"CONFIRMED\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2035-03-10T00:00:00.000Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a8145798cbee8ab2eddab\",\n            \"tourTitle\": \"Disposable batch-check later departure\",\n            \"tourStatus\": \"ACTIVE\"\n          }\n        },\n        {\n          \"_id\": \"6b2a814e798cbee8ab2eddc2\",\n          \"bookingStatus\": \"PENDING\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2035-03-10T00:00:00.000Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a8145798cbee8ab2eddab\",\n            \"tourTitle\": \"Disposable batch-check later departure\",\n            \"tourStatus\": \"ACTIVE\"\n          }\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 5\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMyBookings — departed, job switched off",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMyBookings($input: MyBookingsInquiry!) {\n  getMyBookings(input: $input) {\n    list { _id bookingStatus paymentStatus numberOfPeople selectedDate cancellationReason cancelledAt tourData { _id tourTitle tourStatus } }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMyBookings — departed, job switched off (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMyBookings($input: MyBookingsInquiry!) {\n  getMyBookings(input: $input) {\n    list { _id bookingStatus paymentStatus numberOfPeople selectedDate cancellationReason cancelledAt tourData { _id tourTitle tourStatus } }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "1635"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMyBookings\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8151798cbee8ab2eddc9\",\n          \"bookingStatus\": \"CONFIRMED\",\n          \"paymentStatus\": \"PAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2026-12-22T13:56:27.671Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n            \"tourTitle\": \"Disposable batch-check sold-out tour\",\n            \"tourStatus\": \"SOLD_OUT\"\n          }\n        },\n        {\n          \"_id\": \"6b2a8151798cbee8ab2eddc8\",\n          \"bookingStatus\": \"CONFIRMED\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2026-12-22T13:56:27.671Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n            \"tourTitle\": \"Disposable batch-check sold-out tour\",\n            \"tourStatus\": \"SOLD_OUT\"\n          }\n        },\n        {\n          \"_id\": \"6b2a8150798cbee8ab2eddc7\",\n          \"bookingStatus\": \"PENDING\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2026-12-22T13:56:27.671Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n            \"tourTitle\": \"Disposable batch-check sold-out tour\",\n            \"tourStatus\": \"SOLD_OUT\"\n          }\n        },\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc3\",\n          \"bookingStatus\": \"CONFIRMED\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2035-03-10T00:00:00.000Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a8145798cbee8ab2eddab\",\n            \"tourTitle\": \"Disposable batch-check later departure\",\n            \"tourStatus\": \"ACTIVE\"\n          }\n        },\n        {\n          \"_id\": \"6b2a814e798cbee8ab2eddc2\",\n          \"bookingStatus\": \"PENDING\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2035-03-10T00:00:00.000Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a8145798cbee8ab2eddab\",\n            \"tourTitle\": \"Disposable batch-check later departure\",\n            \"tourStatus\": \"ACTIVE\"\n          }\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 5\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getTour — one seat returned, tour active again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourAvailableSeats tourBookingCount\n    tourAvailableDates { _id startDate endDate availableSeats }\n  }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour1Id}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getTour — one seat returned, tour active again (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourAvailableSeats tourBookingCount\n    tourAvailableDates { _id startDate endDate availableSeats }\n  }\n}",
+                    "variables": "{\n  \"tourId\": \"{{tour1Id}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "326"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getTour\": {\n      \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n      \"tourTitle\": \"Disposable batch-check sold-out tour\",\n      \"tourStatus\": \"ACTIVE\",\n      \"tourAvailableSeats\": 1,\n      \"tourBookingCount\": 1,\n      \"tourAvailableDates\": [\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc6\",\n          \"startDate\": \"2026-12-22T13:56:27.671Z\",\n          \"endDate\": \"2026-12-22T14:56:27.671Z\",\n          \"availableSeats\": 1\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMyBookings — unpaid departed bookings cancelled with a reason",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMyBookings($input: MyBookingsInquiry!) {\n  getMyBookings(input: $input) {\n    list { _id bookingStatus paymentStatus numberOfPeople selectedDate cancellationReason cancelledAt tourData { _id tourTitle tourStatus } }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMyBookings — unpaid departed bookings cancelled with a reason (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMyBookings($input: MyBookingsInquiry!) {\n  getMyBookings(input: $input) {\n    list { _id bookingStatus paymentStatus numberOfPeople selectedDate cancellationReason cancelledAt tourData { _id tourTitle tourStatus } }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "1749"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMyBookings\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8151798cbee8ab2eddc9\",\n          \"bookingStatus\": \"CONFIRMED\",\n          \"paymentStatus\": \"PAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2026-12-22T13:56:27.671Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n            \"tourTitle\": \"Disposable batch-check sold-out tour\",\n            \"tourStatus\": \"ACTIVE\"\n          }\n        },\n        {\n          \"_id\": \"6b2a8151798cbee8ab2eddc8\",\n          \"bookingStatus\": \"CANCELLED\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2026-12-22T13:56:27.671Z\",\n          \"cancellationReason\": \"Expired unpaid booking after departure.\",\n          \"cancelledAt\": \"2026-12-22T13:58:00.467Z\",\n          \"tourData\": {\n            \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n            \"tourTitle\": \"Disposable batch-check sold-out tour\",\n            \"tourStatus\": \"ACTIVE\"\n          }\n        },\n        {\n          \"_id\": \"6b2a8150798cbee8ab2eddc7\",\n          \"bookingStatus\": \"CANCELLED\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2026-12-22T13:56:27.671Z\",\n          \"cancellationReason\": \"Expired unpaid booking after departure.\",\n          \"cancelledAt\": \"2026-12-22T13:58:00.142Z\",\n          \"tourData\": {\n            \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n            \"tourTitle\": \"Disposable batch-check sold-out tour\",\n            \"tourStatus\": \"ACTIVE\"\n          }\n        },\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc3\",\n          \"bookingStatus\": \"CONFIRMED\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2035-03-10T00:00:00.000Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a8145798cbee8ab2eddab\",\n            \"tourTitle\": \"Disposable batch-check later departure\",\n            \"tourStatus\": \"ACTIVE\"\n          }\n        },\n        {\n          \"_id\": \"6b2a814e798cbee8ab2eddc2\",\n          \"bookingStatus\": \"PENDING\",\n          \"paymentStatus\": \"UNPAID\",\n          \"numberOfPeople\": 1,\n          \"selectedDate\": \"2035-03-10T00:00:00.000Z\",\n          \"cancellationReason\": null,\n          \"cancelledAt\": null,\n          \"tourData\": {\n            \"_id\": \"6b2a8145798cbee8ab2eddab\",\n            \"tourTitle\": \"Disposable batch-check later departure\",\n            \"tourStatus\": \"ACTIVE\"\n          }\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 5\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getTour — seats unchanged after the next run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourAvailableSeats tourBookingCount\n    tourAvailableDates { _id startDate endDate availableSeats }\n  }\n}",
+                "variables": "{\n  \"tourId\": \"{{tour1Id}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getTour — seats unchanged after the next run (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetTour($tourId: String!) {\n  getTour(tourId: $tourId) {\n    _id tourTitle tourStatus tourAvailableSeats tourBookingCount\n    tourAvailableDates { _id startDate endDate availableSeats }\n  }\n}",
+                    "variables": "{\n  \"tourId\": \"{{tour1Id}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "326"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getTour\": {\n      \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n      \"tourTitle\": \"Disposable batch-check sold-out tour\",\n      \"tourStatus\": \"ACTIVE\",\n      \"tourAvailableSeats\": 1,\n      \"tourBookingCount\": 1,\n      \"tourAvailableDates\": [\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc6\",\n          \"startDate\": \"2026-12-22T13:56:27.671Z\",\n          \"endDate\": \"2026-12-22T14:56:27.671Z\",\n          \"availableSeats\": 1\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Popularity ranking (daily, 01:00 Seoul)",
+      "item": [
+        {
+          "name": "getTours by tourRank — before any ranking run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query RankedTours($input: ToursInquiry!) {\n  getTours(input: $input) {\n    list { _id tourTitle tourStatus tourRank tourFavoriteCount tourViewCount }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"tourRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getTours by tourRank — before any ranking run (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query RankedTours($input: ToursInquiry!) {\n  getTours(input: $input) {\n    list { _id tourTitle tourStatus tourRank tourFavoriteCount tourViewCount }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"tourRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "710"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddb1\",\n          \"tourTitle\": \"Disposable batch-check second agent tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddae\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8145798cbee8ab2eddab\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 4\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getAgents by agentRank — before any ranking run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query RankedAgents($input: AgentsInquiry!) {\n  getAgents(input: $input) {\n    list { _id agentRank memberFollowers memberLikes memberViews }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"agentRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getAgents by agentRank — before any ranking run (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query RankedAgents($input: AgentsInquiry!) {\n  getAgents(input: $input) {\n    list { _id agentRank memberFollowers memberLikes memberViews }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"agentRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "264"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getAgents\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd9a\",\n          \"agentRank\": 0,\n          \"memberFollowers\": 1,\n          \"memberLikes\": 1,\n          \"memberViews\": 0\n        },\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd96\",\n          \"agentRank\": 0,\n          \"memberFollowers\": 2,\n          \"memberLikes\": 2,\n          \"memberViews\": 0\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 2\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getTours by tourRank — 01:00 passed, job switched off",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query RankedTours($input: ToursInquiry!) {\n  getTours(input: $input) {\n    list { _id tourTitle tourStatus tourRank tourFavoriteCount tourViewCount }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"tourRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getTours by tourRank — 01:00 passed, job switched off (live, clock-shifted)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query RankedTours($input: ToursInquiry!) {\n  getTours(input: $input) {\n    list { _id tourTitle tourStatus tourRank tourFavoriteCount tourViewCount }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"tourRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "710"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddb1\",\n          \"tourTitle\": \"Disposable batch-check second agent tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddae\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8145798cbee8ab2eddab\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 4\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getTours by tourRank — after ranking run 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query RankedTours($input: ToursInquiry!) {\n  getTours(input: $input) {\n    list { _id tourTitle tourStatus tourRank tourFavoriteCount tourViewCount }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"tourRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getTours by tourRank — after ranking run 1 (live, clock-shifted)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query RankedTours($input: ToursInquiry!) {\n  getTours(input: $input) {\n    list { _id tourTitle tourStatus tourRank tourFavoriteCount tourViewCount }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"tourRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "710"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8145798cbee8ab2eddab\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 7,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddae\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 3,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddb1\",\n          \"tourTitle\": \"Disposable batch-check second agent tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 1,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 4\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getAgents by agentRank — after ranking run 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query RankedAgents($input: AgentsInquiry!) {\n  getAgents(input: $input) {\n    list { _id agentRank memberFollowers memberLikes memberViews }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"agentRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getAgents by agentRank — after ranking run 1 (live, clock-shifted)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query RankedAgents($input: AgentsInquiry!) {\n  getAgents(input: $input) {\n    list { _id agentRank memberFollowers memberLikes memberViews }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"agentRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "266"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getAgents\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd96\",\n          \"agentRank\": 25,\n          \"memberFollowers\": 2,\n          \"memberLikes\": 2,\n          \"memberViews\": 0\n        },\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd9a\",\n          \"agentRank\": 10,\n          \"memberFollowers\": 1,\n          \"memberLikes\": 1,\n          \"memberViews\": 0\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 2\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "updateTour — AGENT returns a public tour to PENDING",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTour($input: TourUpdate!) {\n  updateTour(input: $input) { _id tourStatus updatedAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour3Id}}\",\n    \"tourStatus\": \"PENDING\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "updateTour — AGENT returns a public tour to PENDING (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation UpdateTour($input: TourUpdate!) {\n  updateTour(input: $input) { _id tourStatus updatedAt }\n}",
+                    "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tour3Id}}\",\n    \"tourStatus\": \"PENDING\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "121"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"updateTour\": {\n      \"_id\": \"6b2a8146798cbee8ab2eddae\",\n      \"tourStatus\": \"PENDING\",\n      \"updatedAt\": \"2026-12-22T14:00:50.479Z\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "updateMemberByAdmin — ADMIN suspends AGENT2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberType memberStatus }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberId\": \"{{agent2MemberId}}\",\n    \"memberStatus\": \"SUSPENDED\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "updateMemberByAdmin — ADMIN suspends AGENT2 (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberType memberStatus }\n}",
+                    "variables": "{\n  \"input\": {\n    \"memberId\": \"{{agent2MemberId}}\",\n    \"memberStatus\": \"SUSPENDED\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "116"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"updateMemberByAdmin\": {\n      \"_id\": \"6b2a8142798cbee8ab2edd9a\",\n      \"memberType\": \"AGENT\",\n      \"memberStatus\": \"SUSPENDED\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getAgentTours by tourRank — hidden tour scores 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetAgentTours($input: AgentToursInquiry!) {\n  getAgentTours(input: $input) {\n    list { _id tourTitle tourStatus tourRank tourFavoriteCount tourViewCount }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"tourRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getAgentTours by tourRank — hidden tour scores 0 (live, clock-shifted)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetAgentTours($input: AgentToursInquiry!) {\n  getAgentTours(input: $input) {\n    list { _id tourTitle tourStatus tourRank tourFavoriteCount tourViewCount }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"tourRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "551"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getAgentTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8145798cbee8ab2eddab\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 7,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        },\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddae\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"PENDING\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 3\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getAgents by agentRank — after ranking run 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query RankedAgents($input: AgentsInquiry!) {\n  getAgents(input: $input) {\n    list { _id agentRank memberFollowers memberLikes memberViews }\n    metaCounter { total }\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"agentRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getAgents by agentRank — after ranking run 2 (live, clock-shifted)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query RankedAgents($input: AgentsInquiry!) {\n  getAgents(input: $input) {\n    list { _id agentRank memberFollowers memberLikes memberViews }\n    metaCounter { total }\n  }\n}",
+                    "variables": "{\n  \"input\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"sort\": \"agentRank\",\n    \"direction\": \"DESC\",\n    \"search\": {}\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "164"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getAgents\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd96\",\n          \"agentRank\": 20,\n          \"memberFollowers\": 2,\n          \"memberLikes\": 2,\n          \"memberViews\": 0\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 1\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3008"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "fixturePassword",
+      "value": "disposable test passphrase"
+    },
+    {
+      "key": "userNick",
+      "value": "tltest-user-001"
+    },
+    {
+      "key": "user2Nick",
+      "value": "tltest-user2-001"
+    },
+    {
+      "key": "agentNick",
+      "value": "tltest-agent-001"
+    },
+    {
+      "key": "agent2Nick",
+      "value": "tltest-agent2-001"
+    },
+    {
+      "key": "adminNick",
+      "value": "tltest-admin-001"
+    }
+  ]
+}

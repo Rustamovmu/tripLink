@@ -1,11 +1,12 @@
 # Live Postman verification (2026-12-17 and 2026-12-22)
 
-Four live runs, two on 2026-12-17 and two on 2026-12-22:
+Five live runs, two on 2026-12-17 and three on 2026-12-22:
 
 - Auth, signup, sessions and chat: this first section.
 - Marketplace areas (uploads, tours, favorites and follows, bookings and simulated payment, reviews, articles and comments, Help Center, AI assistant): [second section](#marketplace-areas--live-run-2026-12-17).
 - Changed upload and booking error responses: [third section](#upload-and-booking-error-responses--live-run-2026-12-22).
 - Password reset by recovery code: [fourth section](#password-reset-by-recovery-code--live-run-2026-12-22).
+- Scheduled batch jobs (unpaid booking expiry and popularity ranking): [fifth section](#scheduled-batch-jobs--live-run-2026-12-22).
 
 ## Auth, signup, sessions and chat
 
@@ -140,7 +141,7 @@ None of these needed a code change for the run. Each was reported, not fixed, du
 ### Not covered by this run
 
 - A real Gemini answer: the run had no API key, so no request reached Google.
-- The batch app's scheduled expiry and ranking jobs. Only the manual `expireBookingByAdmin` was run.
+- The batch app's scheduled expiry and ranking jobs. Only the manual `expireBookingByAdmin` was run. The scheduled jobs were run live later, on [2026-12-22](#scheduled-batch-jobs--live-run-2026-12-22).
 - WebSocket chat (see the first section), password reset and social sign-in.
 - Booking races and transaction faults (covered by the integration suites, not by live requests).
 
@@ -226,3 +227,59 @@ Reset links sent by email, because they need a real mail server. The integration
 ### Password reset run: cleanup
 
 The server was stopped, the database was dropped after an exact-name check, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.
+
+## Scheduled batch jobs — live run (2026-12-22)
+
+- Collection: [triplink-batch-jobs-live-2026-12-22.postman_collection.json](triplink-batch-jobs-live-2026-12-22.postman_collection.json). It holds 64 requests in 3 folders: 49 setup requests without examples, then 15 saved examples. 10 are labelled `… (live)` and 5 are labelled `… (live, clock-shifted)`.
+- The jobs have no endpoint, so Postman cannot trigger them. The examples show API responses before and after the jobs ran. Database comparisons and log checks were made by the script and are recorded only here.
+- Requests were sent by a Node script over HTTP, not by the Postman app. The API (port 3017) and the batch app (port 3018) were started from source as separate processes with `NODE_ENV=test` and the disposable database `tl_batch_1d2fb9423d10d0ca09fa772e`. The five fixture members were found in exactly that database before the only direct database write, which gave the ADMIN fixture its role.
+
+### Batch jobs run: results
+
+All 64 requests and every check matched the expected result.
+
+**Unpaid booking expiry, on the real clock.** The sold-out tour's departure was set one minute ahead through the API and then allowed to pass. No booking date was edited.
+
+| Case | Live result |
+| --- | --- |
+| Job switched off | A scheduled minute passed after the departure; no booking or tour changed |
+| Pending, unpaid, departed | Cancelled with the reason "Expired unpaid booking after departure."; no seat change |
+| Confirmed, unpaid, departed | Cancelled with the same reason; its one seat was returned, the booking count went from 2 to 1 and the tour from SOLD_OUT to ACTIVE |
+| Confirmed, paid, departed | Unchanged |
+| Pending and confirmed, unpaid, later departure | Unchanged |
+| Next scheduled minute | 0 bookings scanned; no seat returned twice |
+
+**Popularity ranking, clock-shifted.** Each worker's own clock was moved to 45 seconds before 01:00 in Seoul, and its real daily schedule then started the job. The API, the database and the computer kept the real time.
+
+| Case | Live result |
+| --- | --- |
+| Job switched off | 01:00 passed; all scores stayed 0 |
+| Run 1 | Tours 7, 3, 1 and 0; agents 25 and 10. Every score equals the [formula](../ranking.md) |
+| Run 2, after one tour went back to PENDING and AGENT2 was suspended | That tour went from 3 to 0, AGENT2 from 10 to 0, and AGENT from 25 to 20 |
+| Other fields | All other tour and member fields were identical after each run, including `updatedAt` |
+
+All five batch processes stopped within 0.1 seconds of SIGTERM while idle. Their logs held no token, password, connection detail, member name or member ID.
+
+### Batch jobs run: findings
+
+Reported, not changed.
+
+1. **Profile views never count towards the agent score.** The formula adds `memberViews`, but no TripLink code increases that counter. Three signed-in profile reads left it at 0. Nestar increases it when a signed-in member opens a profile.
+2. **A successful ranking run writes no log line.** Only a failure is logged, so the log cannot show that the daily job ran. The expiry job logs a summary of each run.
+
+### Batch jobs run: not covered
+
+Large volumes, several batch copies at once, stopping in the middle of a run, and the Docker or production setup. Integration tests cover paging beyond 100 bookings and several workers.
+
+### Re-running the batch jobs collection
+
+1. Start your own API as in step 1 of [the marketplace instructions](#re-running-the-marketplace-collection-in-postman), on a new disposable database. Follow the same instructions for the environment, the image files and the ADMIN fixture.
+2. In "Setup — Create tour1", replace the saved past departure with a `startDate` a few minutes ahead and a later `endDate`. Finish the setup folder before that departure.
+3. Start the batch app with the same `MONGO_DEV` disposable database and its own `PORT_BATCH`. Never enable the jobs against a database whose bookings you want to keep.
+4. After the departure, send the "job switched off" request. Restart the batch app with `BATCH_BOOKING_EXPIRY_ENABLED=true`, wait for the next full minute and send the rest of folder 1.
+5. For folder 2, use `BATCH_RANKING_ENABLED=true` and wait for 01:00 Seoul time. The run used a small preload script to shift the batch process's clock instead.
+6. Stop both servers, verify the exact database name before dropping it, and clear the environment values.
+
+### Batch jobs run: cleanup
+
+All started processes were stopped, the database was dropped after an exact-name check, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.
