@@ -189,38 +189,30 @@ The server was stopped, the database was dropped after an exact-name check, and 
 
 ## Password reset by recovery code — live run (2026-12-22)
 
-- Collection: [triplink-password-reset-live-2026-12-22.postman_collection.json](triplink-password-reset-live-2026-12-22.postman_collection.json). It holds 39 requests in 5 folders: 3 setup requests without examples, then 36 saved examples. 35 are labelled `… (live)` and 1 is labelled `… (live, fault-injected)`. Access tokens and recovery codes are redacted, and cookies are omitted.
-- Requests were sent by a Node script over HTTP, not by the Postman app. A task-owned API was started from source on port 3017 with `NODE_ENV=test`, throwaway JWT secrets, email and social sign-in off, and the disposable database `tl_pmpwd_cc9775b832de9c7d907b84d3`. Both fixture members were found in exactly that database before any direct database write.
+- Collection: [triplink-password-reset-live-2026-12-22.postman_collection.json](triplink-password-reset-live-2026-12-22.postman_collection.json). It holds 40 requests in 5 folders: 3 setup requests without examples, then 37 saved examples. 36 are labelled `… (live)` and 1 is labelled `… (live, fault-injected)`. Access tokens and recovery codes are redacted, and cookies are omitted.
+- Requests were sent by a Node script over HTTP, not by the Postman app. A task-owned API was started from source on port 3017 with `NODE_ENV=test`, throwaway JWT secrets, email and social sign-in off, and the disposable database `tl_pmpwd_b5e173f0722c79da1b80c45e`. Both fixture members were found in exactly that database before any direct database write.
 - Fixtures: USER signed in on two devices, and USER2.
 
 ### Password reset run: results
 
-All 39 requests matched the expected result.
+All 40 requests matched the expected result.
 
 | Folder | Live result |
 | --- | --- |
 | 1. Recovery codes | Ten codes are returned once; the account's security record holds ten hashes and no plain code. No token → 401. Missing `X-TripLink-Auth` → 403. A sign-in older than 5 minutes → 403 `REAUTHENTICATION_REQUIRED` (fault-injected). Reauthentication: wrong password → 400, correct password → 201. |
 | 2. Forgot password (email off) | HTTP 201 with the same message for an existing username, an unknown username and an email address. Sixth request in 15 minutes → 429 `AUTH_RATE_LIMITED`. |
 | 3. Rejected resets | Missing `X-TripLink-Auth` → 403. Both a link token and a code, or a weak password → 400. A wrong code, an unknown username and another user's code → 400 with the same message. A fake link token → 401. The password, codes and sessions did not change. |
-| 4. Successful reset and one-time codes | HTTP 201. Both devices' access tokens and refresh cookies fail with `SESSION_REVOKED`, and USER2 stays signed in. The old password fails and the new one works. A used code → 400. Another code from the same list → 201. A code from a replaced list → 400. Eleventh request in 15 minutes → 429. |
+| 4. Successful reset and one-time codes | HTTP 201. No recovery codes remain, and USER2 keeps all ten. Both devices' access tokens and refresh cookies fail with `SESSION_REVOKED`, and USER2 stays signed in. The old password fails and the new one works. A used code and an unused code from the same list → 400 with the same message, and the password from the refused reset does not work. After signing in, a new list can be created and one of its codes → 201. Eleventh request in 15 minutes → 429. |
 
 No token, cookie, recovery code or password was found in the server log.
 
-### Password reset run: finding
+### Password reset run: finding, fixed
 
-**The other recovery codes keep working after a reset.** A reset uses one code and leaves the other nine valid. Someone who copied the whole list could therefore reset the password again after the owner has recovered the account. Creating new codes invalidates the old list.
-
-**Fixed later on 2026-12-22, after this run.** A successful reset, by recovery code or emailed link, now cancels every remaining recovery code. The fix is covered by integration tests and has not been run live. The saved collection still records the earlier behaviour, so three examples in folder 4 are outdated:
-
-| Saved example | Saved result | Result now |
-| --- | --- | --- |
-| GET security — nine codes remaining and PASSWORD_RECOVERED event | `recoveryCodesRemaining: 9` | `recoveryCodesRemaining: 0` |
-| password/reset — another unused code from the same list | 201 | 400 "Unable to recover this account. Check your recovery details." |
-| login — password from the second reset works | Signed in | `UNAUTHENTICATED`, because the second reset is refused; `newPassword` stays valid |
+The first run on 2026-12-22 (39 requests) found that the other nine recovery codes kept working after a reset, so someone with a copied list could reset the password again. A successful reset, by recovery code or emailed link, now cancels every remaining code. This second run confirms it live for recovery codes, and its results replaced the first run's collection.
 
 ### Password reset run: not covered
 
-Reset links sent by email, because they need a real mail server. The integration tests cover them with a mock one.
+Reset links sent by email, because they need a real mail server. The integration tests cover them with a mock one, including that they cancel the recovery codes. A code from a list replaced by generating a new one was refused with 400 in the first run; this run did not repeat it, because resets are limited to 10 per window.
 
 ### Re-running the password reset collection in Postman
 
@@ -228,7 +220,7 @@ Reset links sent by email, because they need a real mail server. The integration
 2. Import the collection, select a disposable environment, and set `baseUrl` and fresh `userNick` and `user2Nick` values. Scripts store tokens, cookies and codes in that environment. Each request turns the cookie jar off, because two devices are simulated.
 3. Run the folders in order, once, inside one 15-minute clock window (starting at :00, :15, :30 or :45). Resets are limited to 10 and forgot-password requests to 5 per window. Send the first forgot-password request twice more before the sixth-request example.
 4. Before "recovery-codes/generate — sign-in older than 5 minutes", set `lastAuthenticatedAt` of the device 1 session in `refreshSessions` to 6 minutes ago in the disposable database. Its `_id` is the `sid` claim of `device1Token`.
-5. In folder 4, expect the [current results](#password-reset-run-finding) for the three outdated examples. The collection's scripts only store values and do not check results, so compare the responses yourself.
+5. The collection's scripts only store values and do not check results, so compare each response with its saved example.
 6. Clean up: stop your server, verify the exact database name before dropping it, and clear the environment values.
 
 ### Password reset run: cleanup
