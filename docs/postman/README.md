@@ -352,7 +352,7 @@ Fixed on 2026-12-23 in this repository:
 
 Still open (backend):
 
-6. **Forgot-password timing (backend, needs a proper measurement).** The two requests that sent an email took 243 and 252 ms; the three that did not took 158–167 ms. The code does extra database work for eligible accounts, so response time might reveal which accounts have a verified address. Five requests are too few to conclude this.
+6. **Forgot-password response time reveals accounts with a verified email.** The reply is the same for everyone, but it takes about 105 ms longer for these accounts. One request is enough to guess right 93–97% of the time. See [the measurement](#email-links-run-forgot-password-timing).
 
 ### Email links run: mail server failure after the fix
 
@@ -375,6 +375,37 @@ To test it in Postman:
 3. Stop the mail server and send `POST {{baseUrl}}/auth/email/verification/request` with `Origin: {{origin}}`, `X-TripLink-Auth: 1`, `Authorization: Bearer {{user3Token}}` and body `{"email": "{{user3Email}}"}`. This is a REST request, so there are no GraphQL Variables. Expect the 503 above.
 4. Start the mail server and send it again. Expect 201 `{"success": true}` and one email.
 5. Failed sends count towards the limit of five requests per 15 minutes. Clean up as in the re-running steps.
+
+### Email links run: forgot-password timing
+
+Measured on 2026-12-23 with the real API, the temporary mail server and database `tl_pmtime_fadc5e3c237ce47bfcbbf23b`. There were two runs with 60 requests of each kind, sent one at a time in random order, each after the previous email had arrived. All 720 replies were the same 201 message, and an email arrived only for the two kinds that should get one. The step counts include the request-limit check.
+
+| Identifier in the request | Email sent | Database steps | Median, run 1 | Median, run 2 |
+| --- | --- | --- | --- | --- |
+| Username with a verified email | Yes | 5 | 268 ms | 263 ms |
+| Verified email address | Yes | 5 | 266 ms | 267 ms |
+| Verified email of a blocked account | No | 4 | 215 ms | 210 ms |
+| Username without a verified email | No | 3 | 160 ms | 163 ms |
+| Unknown username | No | 3 | 157 ms | 160 ms |
+| Unknown email address | No | 3 | 163 ms | 158 ms |
+
+How often a guess from the response time alone was right, in run 1 and run 2 (50% is pure luck). The cut-off time was chosen on half of the requests and tested on the other half.
+
+| Guess | One request | Median of five requests |
+| --- | --- | --- |
+| Is this email address verified or unknown? | 93%, 96% | 99%, 100% |
+| Does this username have a verified email? | 94%, 97% | 99%, 100% |
+| Is this the email of a blocked account or unknown? | 86%, 96% | 95%, 100% |
+| Control: unknown username or unknown email? | 56%, 47% | 57%, 58% |
+| Control: username without a verified email or unknown username? | 52%, 57% | 52%, 59% |
+
+Above 60% in both runs was set in advance as the sign of a real leak. The control pairs should look the same, and they stayed within what chance gives here (41–59% for one request, 33–67% for five).
+
+- **Cause:** for an eligible account, `forgot()` in `account-security.service.ts` looks the account up again and saves the reset link before it replies. Those two steps took 51 and 53 ms here, which explains the whole gap. The email itself is sent in the background.
+- **Effect:** no sign-in is needed. Usernames are public, so the main risk is email addresses: an outsider can find out whether an address is a verified recovery email. The limit of five requests per 15 minutes per IP address slows this down but does not stop it. With email sending turned off, the code skips both steps (read in the code, not measured).
+- **Database distance:** the test database is about 50 ms away from this computer. With a database next to the API (1 ms per step), the gap would be about 6 ms, and guesses would be right about 56–63% of the time with one request and 60–73% with five. These are estimates, not measurements.
+- **Limits:** the requests came from the same computer as the API; delays on the internet make a single guess less certain. The five-request numbers were worked out from the single requests. The request limit ran normally, but its stored counters were lowered in the disposable database so that all requests fit.
+- **Not fixed yet.** A likely fix is to reply right after the limit check and do the lookup, the link and the email in the background, so every request takes the same time.
 
 ### Email links run: not covered
 

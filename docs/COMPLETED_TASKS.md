@@ -1528,3 +1528,14 @@ Integration test cleanup and documentation only. No application code, API, schem
 - Files: `apps/trip-link/test/` `account-security`, `ai`, `auth`, `board-article`, `booking`, `comment`, `refresh-session`, `review`, `tour-interactions` and `tour` (`.e2e-spec.ts`); `apps/batch/test/` `booking-expiry` and `ranking` (`.e2e-spec.ts`); `docs/backend-acceptance.md`; this log.
 - Validation: one quick test per suite left 3 or 4 databases per round before the change and none in three rounds after it. Full runs passed: API 260 of 260 and batch 17 of 17, with no database left behind. The type check and non-fixing lint passed. Details: [backend acceptance](backend-acceptance.md#test-database-cleanup-in-every-suite--2026-12-23).
 - Limit: if the cluster stalls for more than 10 seconds during cleanup, one empty database can still be left.
+
+## Forgot-password timing measurement — 2026-12-23
+
+Measurement and documentation only. No application code, API, schema, permission, test or frontend change. Nestar has no password reset.
+
+- **Result: the leak is real and not fixed yet.** `POST /auth/password/forgot` gives everyone the same reply, but it takes about 105 ms longer for accounts with a verified email. One request is enough to guess right 93–97% of the time; the limit set before measuring was 60%.
+- **Cause:** for these accounts the API does two more database steps before it replies: a second account lookup and saving the reset link. They took 51 and 53 ms, which explains the whole gap.
+- **Method:** two runs of 60 requests for each of six kinds, one at a time in random order. All 720 replies were identical. Control pairs that should look the same were guessed right 47–59% of the time, within what chance gives. Tables, limits and an estimate for a nearby database: [live results](postman/README.md#email-links-run-forgot-password-timing).
+- Files: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Test suites were not run, because no code changed.
+- Cleanup: the temporary API and mail server stopped, both disposable databases dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
