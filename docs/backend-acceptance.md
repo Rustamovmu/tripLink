@@ -468,3 +468,18 @@ Stage 2 of the dependency upgrade; details and the changed-file list are in [com
 | Leftover test databases created by these runs | 0 |
 
 Postman: no operation, Variables, role or response changed, so the existing recipes apply unchanged. No live Postman request was run or saved. These are automated results.
+
+## Upload and booking error changes — 2026-12-22
+
+Full integration run after the [upload error](COMPLETED_TASKS.md#clear-upload-size-and-multipart-errors--2026-12-17) and [booking state error](COMPLETED_TASKS.md#clear-booking-state-errors--2026-12-22) changes.
+
+| Check | Result |
+| --- | --- |
+| `./node_modules/.bin/tsc --noEmit --incremental false` | Passed |
+| Whole-repository non-fixing ESLint | 0 errors, 0 warnings |
+| Full unit run | 187 tests / 19 suites passed |
+| Full API integration run | 251 tests / 18 suites passed (259 s, `--maxWorkers=4`) |
+| Full batch integration run | 17 tests / 3 suites passed (70 s, alongside the API run) |
+| Leftover test databases created by these runs | 0 |
+
+Each suite uses its own disposable database, so this run used `--maxWorkers=4` for the API suites instead of `--runInBand`. These are automated results; no live Postman request was run or saved.
