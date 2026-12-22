@@ -1,9 +1,10 @@
-# Live Postman verification (2026-12-17)
+# Live Postman verification (2026-12-17 and 2026-12-22)
 
-Two live runs, both on 2026-12-17:
+Three live runs, two on 2026-12-17 and one on 2026-12-22:
 
 - Auth, signup, sessions and chat: this first section.
 - Marketplace areas (uploads, tours, favorites and follows, bookings and simulated payment, reviews, articles and comments, Help Center, AI assistant): [second section](#marketplace-areas--live-run-2026-12-17).
+- Changed upload and booking error responses: [third section](#upload-and-booking-error-responses--live-run-2026-12-22).
 
 ## Auth, signup, sessions and chat
 
@@ -154,3 +155,33 @@ None of these needed a code change for the run. Each was reported, not fixed, du
 ### Marketplace run: cleanup
 
 The server (pid 71379) was stopped. `tl_pmlive_8996e084ca3d529096c935b2` was dropped after an exact-name check, and a cluster listing found no `tl_pmlive_` database left. The temporary server folder and its 4 uploaded files were deleted. The repository's `uploads/` still has 168 files. No development records, counters, uploads or existing servers were touched. The four older `tl_*_e2e_*` test databases on the cluster were left as they were.
+
+## Upload and booking error responses — live run (2026-12-22)
+
+Checks the responses changed after the marketplace run: the upload errors (findings 1 and 2) and the booking state errors (part of finding 3). For these requests, use this collection instead of the older examples, which are kept as a historical record.
+
+- Collection: [triplink-error-responses-live-2026-12-22.postman_collection.json](triplink-error-responses-live-2026-12-22.postman_collection.json). It holds 42 requests in 4 folders: 20 setup requests without examples, then 22 saved examples. 21 are labelled `… (live)` and 1 is labelled `… (live, fault-injected)`.
+- Requests were sent by a Node script over HTTP, not by the Postman app. The setup matches the marketplace run: a task-owned API started from source on port 3017 with `NODE_ENV=test`, throwaway JWT secrets, no Gemini key, a temporary upload folder and the disposable database `tl_pmerr_fe4d2873cd7645a0077b4774`. All five fixture members were found in exactly that database before any direct database write.
+
+### Error run: results
+
+All 42 requests matched the expected result.
+
+| Folder | Live result |
+| --- | --- |
+| 1. Upload errors | A normal PNG is accepted. A 15,000,001-byte file → HTTP 200 `PAYLOAD_TOO_LARGE` "Each image must be 15,000,000 bytes or smaller!", alone or in a batch with a valid image. 11 files → HTTP 413 `PAYLOAD_TOO_LARGE` "10 max file uploads exceeded.". `map` = `not-json` → HTTP 400 `BAD_REQUEST`. The last two have a GraphQL `errors` body. No rejected upload left a file. |
+| 2. Own booking in the wrong state | `CONFLICT` "This action is not available for the booking in its current state!" for paying or completing a pending booking, paying twice, cancelling, confirming or rejecting a paid booking, and paying after departure (fault-injected). |
+| 3. Someone else's or missing booking | The same `NOT_FOUND` "No data found!" for both, on pay, cancel, confirm, reject and complete. |
+
+The rejected actions changed no booking or tour record in the database.
+
+### Re-running the error collection in Postman
+
+1. Follow steps 1–2 of [the marketplace instructions](#re-running-the-marketplace-collection-in-postman) with this collection. In every form-data row, choose a file as its description says.
+2. Run folder 0 in order. Before "Setup — Login ADMIN fixture", set the ADMIN candidate's `memberType` to `ADMIN` directly in the disposable database. The setup creates booking A (pending), B (confirmed and paid) and C (confirmed, unpaid).
+3. Run folders 1–3 in order. Before "payBooking — USER pays own booking C after departure", set booking C's `selectedDate` to a past date in the disposable database, as shown in [Fault-injected steps](#fault-injected-steps). `missingBookingId` is a valid ID that matches no booking.
+4. Clean up as in the marketplace instructions.
+
+### Error run: cleanup
+
+The server was stopped, the database was dropped after an exact-name check, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.

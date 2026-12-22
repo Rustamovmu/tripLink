@@ -1,0 +1,3314 @@
+{
+  "info": {
+    "name": "TripLink — upload and booking error checks (live 2026-12-22)",
+    "description": "Live responses recorded on 2026-12-22 from a task-owned TripLink API (NODE_ENV=test) connected to a uniquely named disposable database, which was dropped afterwards. Covers the upload errors changed on 2026-12-17 and the booking state errors changed on 2026-12-22; for these requests it replaces the older examples in the 2026-12-17 marketplace collection. Every example is labelled (live); one is labelled (live, fault-injected). Setup requests have no saved examples. IDs and upload paths in examples belong to deleted fixtures and must not be reused. Requests were sent by a Node script over HTTP, not by the Postman app. See docs/postman/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Setup — fixtures",
+      "item": [
+        {
+          "name": "Setup — Signup USER",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('userToken', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('userMemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Signup USER2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{user2Nick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('user2Token', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('user2MemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Signup AGENT candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agentNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('agentToken', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('agentMemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Signup AGENT2 candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agent2Nick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('agent2Token', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('agent2MemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Signup ADMIN candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{adminNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('adminToken', json.data.signup.accessToken);",
+                  "if (json.data) pm.environment.set('adminMemberId', json.data.signup.member._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Login ADMIN fixture",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{adminNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            },
+            "description": "Before this, set the ADMIN candidate's memberType to ADMIN directly in the disposable database (public signup cannot create ADMIN)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('adminToken', json.data.login.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Promote AGENT candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberId\": \"{{agentMemberId}}\",\n    \"memberType\": \"AGENT\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Login AGENT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agentNick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('agentToken', json.data.login.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Promote AGENT2 candidate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateMemberByAdmin($input: MemberAdminUpdate!) {\n  updateMemberByAdmin(input: $input) { _id memberNick memberType memberStatus }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberId\": \"{{agent2MemberId}}\",\n    \"memberType\": \"AGENT\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Login AGENT2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{agent2Nick}}\",\n    \"memberPassword\": \"{{fixturePassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('agent2Token', json.data.login.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Upload two tour images",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "operations",
+                  "value": "{\"query\":\"mutation ImagesUploader($files: [Upload!]!, $target: String!) {\\n  imagesUploader(files: $files, target: $target)\\n}\",\"variables\":{\"files\":[null,null],\"target\":\"tour\"}}",
+                  "type": "text"
+                },
+                {
+                  "key": "map",
+                  "value": "{\"0\":[\"variables.files.0\"],\"1\":[\"variables.files.1\"]}",
+                  "type": "text"
+                },
+                {
+                  "key": "0",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "1",
+                  "type": "file",
+                  "src": "triplink-fixture.jpg",
+                  "description": "Choose triplink-fixture.jpg (image/jpeg)"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('tourImage1', json.data.imagesUploader[0]);",
+                  "if (json.data) pm.environment.set('tourImage2', json.data.imagesUploader[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Create tour",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateTour($input: TourInput!) {\n  createTour(input: $input) {\n    _id tourTitle tourStatus tourFeatured tourPrice tourDiscountPrice tourAvailableSeats tourMaxGroupSize\n    tourAvailableDates { _id startDate endDate availableSeats }\n    tourImages tourAverageRating tourReviewCount tourBookingCount tourViewCount tourFavoriteCount agentId\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourTitle\": \"Disposable live-check Jeju coastal tour\",\n    \"tourDescription\": \"Disposable tour created only for the live Postman verification run.\",\n    \"tourDestination\": \"Jeju\",\n    \"tourCountry\": \"Korea\",\n    \"tourCity\": \"Jeju City\",\n    \"tourImages\": [\n      \"{{tourImage1}}\",\n      \"{{tourImage2}}\"\n    ],\n    \"tourPrice\": 400,\n    \"tourDiscountPrice\": 350,\n    \"tourDurationDays\": 3,\n    \"tourAvailableDates\": [\n      {\n        \"startDate\": \"2035-03-10T00:00:00.000Z\",\n        \"endDate\": \"2035-03-12T00:00:00.000Z\",\n        \"availableSeats\": 10\n      },\n      {\n        \"startDate\": \"2035-05-10T00:00:00.000Z\",\n        \"endDate\": \"2035-05-12T00:00:00.000Z\",\n        \"availableSeats\": 6\n      }\n    ],\n    \"tourAvailableSeats\": 16,\n    \"tourMaxGroupSize\": 6,\n    \"tourCategory\": \"NATURE\",\n    \"tourDifficulty\": \"MODERATE\",\n    \"tourLanguages\": [\n      \"English\",\n      \"Korean\"\n    ],\n    \"tourTransportation\": [\n      \"Minibus\"\n    ],\n    \"tourAccommodation\": \"Seaside guesthouse\",\n    \"tourMeals\": [\n      \"Breakfast\"\n    ],\n    \"tourItinerary\": [\n      {\n        \"day\": 1,\n        \"title\": \"Arrival and coast walk\",\n        \"description\": \"Meet the group and walk the Olle trail section.\"\n      },\n      {\n        \"day\": 2,\n        \"title\": \"Hallasan foothills\",\n        \"description\": \"Guided hike in the foothills.\"\n      },\n      {\n        \"day\": 3,\n        \"title\": \"Market and departure\",\n        \"description\": \"Dongmun market visit, then transfer.\"\n      }\n    ],\n    \"tourIncludedServices\": [\n      \"Guide\",\n      \"Guesthouse\"\n    ],\n    \"tourExcludedServices\": [\n      \"Flights\"\n    ]\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('tourId', json.data.createTour._id);",
+                  "if (json.data) pm.environment.set('tourDateId', json.data.createTour.tourAvailableDates[0]._id);",
+                  "if (json.data) pm.environment.set('tourDate2Id', json.data.createTour.tourAvailableDates[1]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Submit tour",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTour($input: TourUpdate!) {\n  updateTour(input: $input) { _id tourStatus updatedAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tourId}}\",\n    \"tourStatus\": \"PENDING\"\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — Publish tour",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTourByAdmin($input: TourAdminUpdate!) {\n  updateTourByAdmin(input: $input) { _id tourStatus tourFeatured }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tourId}}\",\n    \"tourStatus\": \"ACTIVE\",\n    \"tourFeatured\": true\n  }\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — USER creates booking A (stays pending)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateBooking($input: BookingInput!) {\n  createBooking(input: $input) {\n    _id bookingCode userId tourId agentId tourDateId selectedDate selectedEndDate numberOfPeople unitPrice totalPrice\n    bookingStatus paymentStatus paymentReference paidAt refundReference refundReason refundedAt cancellationReason cancelledAt rejectionReason rejectedAt completedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tourId}}\",\n    \"tourDateId\": \"{{tourDateId}}\",\n    \"numberOfPeople\": 1\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('bookingAId', json.data.createBooking._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — USER creates booking B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateBooking($input: BookingInput!) {\n  createBooking(input: $input) {\n    _id bookingCode userId tourId agentId tourDateId selectedDate selectedEndDate numberOfPeople unitPrice totalPrice\n    bookingStatus paymentStatus paymentReference paidAt refundReference refundReason refundedAt cancellationReason cancelledAt rejectionReason rejectedAt completedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tourId}}\",\n    \"tourDateId\": \"{{tourDateId}}\",\n    \"numberOfPeople\": 1\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('bookingBId', json.data.createBooking._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — AGENT confirms booking B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingBId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — USER pays booking B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingBId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setup — USER creates booking C",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateBooking($input: BookingInput!) {\n  createBooking(input: $input) {\n    _id bookingCode userId tourId agentId tourDateId selectedDate selectedEndDate numberOfPeople unitPrice totalPrice\n    bookingStatus paymentStatus paymentReference paidAt refundReference refundReason refundedAt cancellationReason cancelledAt rejectionReason rejectedAt completedAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"tourId\": \"{{tourId}}\",\n    \"tourDateId\": \"{{tourDateId}}\",\n    \"numberOfPeople\": 1\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('bookingCId', json.data.createBooking._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — AGENT confirms booking C (stays unpaid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingCId}}\"\n}"
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Upload errors",
+      "item": [
+        {
+          "name": "imageUploader — member image (USER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "operations",
+                  "value": "{\"query\":\"mutation ImageUploader($file: Upload!, $target: String!) {\\n  imageUploader(file: $file, target: $target)\\n}\",\"variables\":{\"file\":null,\"target\":\"member\"}}",
+                  "type": "text"
+                },
+                {
+                  "key": "map",
+                  "value": "{\"0\":[\"variables.file\"]}",
+                  "type": "text"
+                },
+                {
+                  "key": "0",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                }
+              ]
+            },
+            "description": "Control: a normal PNG is still accepted."
+          },
+          "response": [
+            {
+              "name": "imageUploader — member image (USER) (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "operations",
+                      "value": "{\"query\":\"mutation ImageUploader($file: Upload!, $target: String!) {\\n  imageUploader(file: $file, target: $target)\\n}\",\"variables\":{\"file\":null,\"target\":\"member\"}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "map",
+                      "value": "{\"0\":[\"variables.file\"]}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "0",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    }
+                  ]
+                },
+                "description": "Control: a normal PNG is still accepted."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "85"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"imageUploader\": \"uploads/member/adfd1aac-e376-452d-9be2-47b11d35d58c.png\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('memberImagePath', json.data.imageUploader);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "imageUploader — file over 15,000,000 bytes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "operations",
+                  "value": "{\"query\":\"mutation ImageUploader($file: Upload!, $target: String!) {\\n  imageUploader(file: $file, target: $target)\\n}\",\"variables\":{\"file\":null,\"target\":\"member\"}}",
+                  "type": "text"
+                },
+                {
+                  "key": "map",
+                  "value": "{\"0\":[\"variables.file\"]}",
+                  "type": "text"
+                },
+                {
+                  "key": "0",
+                  "type": "file",
+                  "src": "too-large-15000001-bytes.png",
+                  "description": "Choose any PNG larger than 15,000,000 bytes"
+                }
+              ]
+            },
+            "description": "HTTP 200 with PAYLOAD_TOO_LARGE. No file or temporary file is kept. Before 2026-12-17 this returned INTERNAL_SERVER_ERROR \"Upload failed!\"."
+          },
+          "response": [
+            {
+              "name": "imageUploader — file over 15,000,000 bytes (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "operations",
+                      "value": "{\"query\":\"mutation ImageUploader($file: Upload!, $target: String!) {\\n  imageUploader(file: $file, target: $target)\\n}\",\"variables\":{\"file\":null,\"target\":\"member\"}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "map",
+                      "value": "{\"0\":[\"variables.file\"]}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "0",
+                      "type": "file",
+                      "src": "too-large-15000001-bytes.png",
+                      "description": "Choose any PNG larger than 15,000,000 bytes"
+                    }
+                  ]
+                },
+                "description": "HTTP 200 with PAYLOAD_TOO_LARGE. No file or temporary file is kept. Before 2026-12-17 this returned INTERNAL_SERVER_ERROR \"Upload failed!\"."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "129"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"Each image must be 15,000,000 bytes or smaller!\",\n      \"extensions\": {\n        \"code\": \"PAYLOAD_TOO_LARGE\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "imagesUploader — valid image plus one over 15,000,000 bytes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "operations",
+                  "value": "{\"query\":\"mutation ImagesUploader($files: [Upload!]!, $target: String!) {\\n  imagesUploader(files: $files, target: $target)\\n}\",\"variables\":{\"files\":[null,null],\"target\":\"tour\"}}",
+                  "type": "text"
+                },
+                {
+                  "key": "map",
+                  "value": "{\"0\":[\"variables.files.0\"],\"1\":[\"variables.files.1\"]}",
+                  "type": "text"
+                },
+                {
+                  "key": "0",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "1",
+                  "type": "file",
+                  "src": "too-large-15000001-bytes.png",
+                  "description": "Choose any PNG larger than 15,000,000 bytes"
+                }
+              ]
+            },
+            "description": "The whole batch is rejected and the valid image is removed."
+          },
+          "response": [
+            {
+              "name": "imagesUploader — valid image plus one over 15,000,000 bytes (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "operations",
+                      "value": "{\"query\":\"mutation ImagesUploader($files: [Upload!]!, $target: String!) {\\n  imagesUploader(files: $files, target: $target)\\n}\",\"variables\":{\"files\":[null,null],\"target\":\"tour\"}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "map",
+                      "value": "{\"0\":[\"variables.files.0\"],\"1\":[\"variables.files.1\"]}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "0",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "1",
+                      "type": "file",
+                      "src": "too-large-15000001-bytes.png",
+                      "description": "Choose any PNG larger than 15,000,000 bytes"
+                    }
+                  ]
+                },
+                "description": "The whole batch is rejected and the valid image is removed."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "129"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"Each image must be 15,000,000 bytes or smaller!\",\n      \"extensions\": {\n        \"code\": \"PAYLOAD_TOO_LARGE\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "imagesUploader — 11 files (limit is 10)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "operations",
+                  "value": "{\"query\":\"mutation ImagesUploader($files: [Upload!]!, $target: String!) {\\n  imagesUploader(files: $files, target: $target)\\n}\",\"variables\":{\"files\":[null,null,null,null,null,null,null,null,null,null,null],\"target\":\"tour\"}}",
+                  "type": "text"
+                },
+                {
+                  "key": "map",
+                  "value": "{\"0\":[\"variables.files.0\"],\"1\":[\"variables.files.1\"],\"2\":[\"variables.files.2\"],\"3\":[\"variables.files.3\"],\"4\":[\"variables.files.4\"],\"5\":[\"variables.files.5\"],\"6\":[\"variables.files.6\"],\"7\":[\"variables.files.7\"],\"8\":[\"variables.files.8\"],\"9\":[\"variables.files.9\"],\"10\":[\"variables.files.10\"]}",
+                  "type": "text"
+                },
+                {
+                  "key": "0",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "1",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "2",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "3",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "4",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "5",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "6",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "7",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "8",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "9",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                },
+                {
+                  "key": "10",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                }
+              ]
+            },
+            "description": "HTTP 413 from the multipart middleware, now with a GraphQL errors body."
+          },
+          "response": [
+            {
+              "name": "imagesUploader — 11 files (limit is 10) (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "operations",
+                      "value": "{\"query\":\"mutation ImagesUploader($files: [Upload!]!, $target: String!) {\\n  imagesUploader(files: $files, target: $target)\\n}\",\"variables\":{\"files\":[null,null,null,null,null,null,null,null,null,null,null],\"target\":\"tour\"}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "map",
+                      "value": "{\"0\":[\"variables.files.0\"],\"1\":[\"variables.files.1\"],\"2\":[\"variables.files.2\"],\"3\":[\"variables.files.3\"],\"4\":[\"variables.files.4\"],\"5\":[\"variables.files.5\"],\"6\":[\"variables.files.6\"],\"7\":[\"variables.files.7\"],\"8\":[\"variables.files.8\"],\"9\":[\"variables.files.9\"],\"10\":[\"variables.files.10\"]}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "0",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "1",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "2",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "3",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "4",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "5",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "6",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "7",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "8",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "9",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    },
+                    {
+                      "key": "10",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    }
+                  ]
+                },
+                "description": "HTTP 413 from the multipart middleware, now with a GraphQL errors body."
+              },
+              "status": "Payload Too Large",
+              "code": 413,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "98"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"10 max file uploads exceeded.\",\n      \"extensions\": {\n        \"code\": \"PAYLOAD_TOO_LARGE\"\n      }\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "imageUploader — malformed map field",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "operations",
+                  "value": "{\"query\":\"mutation ImageUploader($file: Upload!, $target: String!) {\\n  imageUploader(file: $file, target: $target)\\n}\",\"variables\":{\"file\":null,\"target\":\"member\"}}",
+                  "type": "text"
+                },
+                {
+                  "key": "map",
+                  "value": "not-json",
+                  "type": "text"
+                },
+                {
+                  "key": "0",
+                  "type": "file",
+                  "src": "triplink-fixture.png",
+                  "description": "Choose triplink-fixture.png (image/png)"
+                }
+              ]
+            },
+            "description": "HTTP 400 from the multipart middleware with a GraphQL errors body."
+          },
+          "response": [
+            {
+              "name": "imageUploader — malformed map field (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "operations",
+                      "value": "{\"query\":\"mutation ImageUploader($file: Upload!, $target: String!) {\\n  imageUploader(file: $file, target: $target)\\n}\",\"variables\":{\"file\":null,\"target\":\"member\"}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "map",
+                      "value": "not-json",
+                      "type": "text"
+                    },
+                    {
+                      "key": "0",
+                      "type": "file",
+                      "src": "triplink-fixture.png",
+                      "description": "Choose triplink-fixture.png (image/png)"
+                    }
+                  ]
+                },
+                "description": "HTTP 400 from the multipart middleware with a GraphQL errors body."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "173"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"Invalid JSON in the ‘map’ multipart field (https://github.com/jaydenseric/graphql-multipart-request-spec).\",\n      \"extensions\": {\n        \"code\": \"BAD_REQUEST\"\n      }\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Own booking in the wrong state",
+      "item": [
+        {
+          "name": "payBooking — USER pays own pending booking A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingAId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "payBooking — USER pays own pending booking A (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{bookingAId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "139"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"This action is not available for the booking in its current state!\",\n      \"extensions\": {\n        \"code\": \"CONFLICT\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "completeBooking — AGENT completes own pending booking A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CompleteBooking($bookingId: String!) {\n  completeBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus completedAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingAId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "completeBooking — AGENT completes own pending booking A (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CompleteBooking($bookingId: String!) {\n  completeBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus completedAt }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{bookingAId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "139"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"This action is not available for the booking in its current state!\",\n      \"extensions\": {\n        \"code\": \"CONFLICT\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "payBooking — USER pays own booking B twice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingBId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "payBooking — USER pays own booking B twice (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{bookingBId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "139"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"This action is not available for the booking in its current state!\",\n      \"extensions\": {\n        \"code\": \"CONFLICT\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "cancelBooking — USER cancels own paid booking B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CancelBooking($input: BookingCancellationInput!) {\n  cancelBooking(input: $input) { _id bookingStatus paymentStatus cancellationReason cancelledAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{bookingBId}}\",\n    \"cancellationReason\": \"State check\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "cancelBooking — USER cancels own paid booking B (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelBooking($input: BookingCancellationInput!) {\n  cancelBooking(input: $input) { _id bookingStatus paymentStatus cancellationReason cancelledAt }\n}",
+                    "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{bookingBId}}\",\n    \"cancellationReason\": \"State check\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "139"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"This action is not available for the booking in its current state!\",\n      \"extensions\": {\n        \"code\": \"CONFLICT\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "confirmBooking — AGENT confirms own booking B again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingBId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "confirmBooking — AGENT confirms own booking B again (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{bookingBId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "139"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"This action is not available for the booking in its current state!\",\n      \"extensions\": {\n        \"code\": \"CONFLICT\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "rejectBooking — AGENT rejects own paid booking B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RejectBooking($input: BookingRejectionInput!) {\n  rejectBooking(input: $input) { _id bookingStatus paymentStatus rejectionReason rejectedAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{bookingBId}}\",\n    \"rejectionReason\": \"State check\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "rejectBooking — AGENT rejects own paid booking B (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation RejectBooking($input: BookingRejectionInput!) {\n  rejectBooking(input: $input) { _id bookingStatus paymentStatus rejectionReason rejectedAt }\n}",
+                    "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{bookingBId}}\",\n    \"rejectionReason\": \"State check\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "139"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"This action is not available for the booking in its current state!\",\n      \"extensions\": {\n        \"code\": \"CONFLICT\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "payBooking — USER pays own booking C after departure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingCId}}\"\n}"
+              }
+            },
+            "description": "Before this, booking C's selectedDate was moved into the past directly in the disposable database."
+          },
+          "response": [
+            {
+              "name": "payBooking — USER pays own booking C after departure (live, fault-injected)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{bookingCId}}\"\n}"
+                  }
+                },
+                "description": "Before this, booking C's selectedDate was moved into the past directly in the disposable database."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "139"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"This action is not available for the booking in its current state!\",\n      \"extensions\": {\n        \"code\": \"CONFLICT\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Someone else's or missing booking",
+      "item": [
+        {
+          "name": "payBooking — USER2 pays USER's booking C",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingCId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "payBooking — USER2 pays USER's booking C (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user2Token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{bookingCId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "cancelBooking — USER2 cancels USER's booking A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CancelBooking($input: BookingCancellationInput!) {\n  cancelBooking(input: $input) { _id bookingStatus paymentStatus cancellationReason cancelledAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{bookingAId}}\",\n    \"cancellationReason\": \"State check\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "cancelBooking — USER2 cancels USER's booking A (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user2Token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelBooking($input: BookingCancellationInput!) {\n  cancelBooking(input: $input) { _id bookingStatus paymentStatus cancellationReason cancelledAt }\n}",
+                    "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{bookingAId}}\",\n    \"cancellationReason\": \"State check\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "confirmBooking — AGENT2 confirms AGENT's booking A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agent2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingAId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "confirmBooking — AGENT2 confirms AGENT's booking A (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agent2Token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{bookingAId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "rejectBooking — AGENT2 rejects AGENT's booking A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agent2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RejectBooking($input: BookingRejectionInput!) {\n  rejectBooking(input: $input) { _id bookingStatus paymentStatus rejectionReason rejectedAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{bookingAId}}\",\n    \"rejectionReason\": \"State check\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "rejectBooking — AGENT2 rejects AGENT's booking A (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agent2Token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation RejectBooking($input: BookingRejectionInput!) {\n  rejectBooking(input: $input) { _id bookingStatus paymentStatus rejectionReason rejectedAt }\n}",
+                    "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{bookingAId}}\",\n    \"rejectionReason\": \"State check\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "completeBooking — AGENT2 completes AGENT's booking B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agent2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CompleteBooking($bookingId: String!) {\n  completeBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus completedAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{bookingBId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "completeBooking — AGENT2 completes AGENT's booking B (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agent2Token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CompleteBooking($bookingId: String!) {\n  completeBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus completedAt }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{bookingBId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "payBooking — booking does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{missingBookingId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "payBooking — booking does not exist (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation PayBooking($bookingId: String!) {\n  payBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus paymentReference paidAt }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{missingBookingId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "cancelBooking — booking does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CancelBooking($input: BookingCancellationInput!) {\n  cancelBooking(input: $input) { _id bookingStatus paymentStatus cancellationReason cancelledAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{missingBookingId}}\",\n    \"cancellationReason\": \"State check\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "cancelBooking — booking does not exist (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CancelBooking($input: BookingCancellationInput!) {\n  cancelBooking(input: $input) { _id bookingStatus paymentStatus cancellationReason cancelledAt }\n}",
+                    "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{missingBookingId}}\",\n    \"cancellationReason\": \"State check\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "confirmBooking — booking does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                "variables": "{\n  \"bookingId\": \"{{missingBookingId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "confirmBooking — booking does not exist (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation ConfirmBooking($bookingId: String!) {\n  confirmBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{missingBookingId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "rejectBooking — booking does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RejectBooking($input: BookingRejectionInput!) {\n  rejectBooking(input: $input) { _id bookingStatus paymentStatus rejectionReason rejectedAt }\n}",
+                "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{missingBookingId}}\",\n    \"rejectionReason\": \"State check\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "rejectBooking — booking does not exist (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation RejectBooking($input: BookingRejectionInput!) {\n  rejectBooking(input: $input) { _id bookingStatus paymentStatus rejectionReason rejectedAt }\n}",
+                    "variables": "{\n  \"input\": {\n    \"bookingId\": \"{{missingBookingId}}\",\n    \"rejectionReason\": \"State check\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "completeBooking — booking does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CompleteBooking($bookingId: String!) {\n  completeBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus completedAt }\n}",
+                "variables": "{\n  \"bookingId\": \"{{missingBookingId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "completeBooking — booking does not exist (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation CompleteBooking($bookingId: String!) {\n  completeBooking(bookingId: $bookingId) { _id bookingStatus paymentStatus completedAt }\n}",
+                    "variables": "{\n  \"bookingId\": \"{{missingBookingId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3008"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "fixturePassword",
+      "value": "disposable test passphrase"
+    },
+    {
+      "key": "userNick",
+      "value": "tltest-user-001"
+    },
+    {
+      "key": "user2Nick",
+      "value": "tltest-user2-001"
+    },
+    {
+      "key": "agentNick",
+      "value": "tltest-agent-001"
+    },
+    {
+      "key": "agent2Nick",
+      "value": "tltest-agent2-001"
+    },
+    {
+      "key": "adminNick",
+      "value": "tltest-admin-001"
+    },
+    {
+      "key": "missingBookingId",
+      "value": "ffffffffffffffffffffffff"
+    }
+  ]
+}
