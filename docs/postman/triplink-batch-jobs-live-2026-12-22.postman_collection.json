@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TripLink — batch jobs (live 2026-12-22)",
-    "description": "Live API responses recorded on 2026-12-22 before and after the two scheduled batch jobs ran in a separate, task-owned batch process. API and batch app shared one uniquely named disposable database, which was dropped afterwards. The jobs have no endpoint, so Postman cannot trigger them: these requests only show their effect. Examples labelled (live) ran on the real clock. Examples labelled (live, clock-shifted) were read after a batch process whose own clock was moved to shortly before 01:00 Seoul time, so its real daily schedule fired. Setup requests have no saved examples. IDs belong to deleted fixtures and must not be reused. Requests were sent by a Node script over HTTP, not by the Postman app. See docs/postman/README.md.",
+    "description": "Live API responses recorded on 2026-12-22 in two runs, each on its own uniquely named disposable database that was dropped afterwards. Folder 1 comes from the first run. Folders 2 and 3 come from the second run, made after profile views were counted and the ranking log line was added; IDs therefore differ between folder 1 and folders 2-3. The batch jobs ran in a separate, task-owned batch process. They have no endpoint, so Postman cannot trigger them: these requests only show their effect. Examples labelled (live) ran on the real clock. Examples labelled (live, clock-shifted) were read after a batch process whose own clock was moved to shortly before 01:00 Seoul time, so its real daily schedule fired. Setup requests have no saved examples. IDs belong to deleted fixtures and must not be reused. Requests were sent by a Node script over HTTP, not by the Postman app. See docs/postman/README.md.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1395,43 +1395,6 @@
           "response": []
         },
         {
-          "name": "Setup — user views agent's profile",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Apollo-Require-Preflight",
-                "value": "true"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{userToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/graphql",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "graphql"
-              ]
-            },
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberViews }\n}",
-                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
-              }
-            }
-          },
-          "response": []
-        },
-        {
           "name": "Setup — user2 likes agent",
           "request": {
             "method": "POST",
@@ -1469,43 +1432,6 @@
           "response": []
         },
         {
-          "name": "Setup — user2 views agent's profile",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Apollo-Require-Preflight",
-                "value": "true"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{user2Token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/graphql",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "graphql"
-              ]
-            },
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberViews }\n}",
-                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
-              }
-            }
-          },
-          "response": []
-        },
-        {
           "name": "Setup — agent likes agent2",
           "request": {
             "method": "POST",
@@ -1536,43 +1462,6 @@
               "mode": "graphql",
               "graphql": {
                 "query": "mutation LikeTargetMember($memberId: String!) {\n  likeTargetMember(memberId: $memberId) { _id memberLikes }\n}",
-                "variables": "{\n  \"memberId\": \"{{agent2MemberId}}\"\n}"
-              }
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Setup — agent views agent2's profile",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Apollo-Require-Preflight",
-                "value": "true"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{agentToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/graphql",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "graphql"
-              ]
-            },
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberViews }\n}",
                 "variables": "{\n  \"memberId\": \"{{agent2MemberId}}\"\n}"
               }
             }
@@ -2638,7 +2527,841 @@
       ]
     },
     {
-      "name": "2. Popularity ranking (daily, 01:00 Seoul)",
+      "name": "2. Profile views",
+      "item": [
+        {
+          "name": "getMember — anonymous visit to AGENT's profile is not counted",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMember — anonymous visit to AGENT's profile is not counted (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                    "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "95"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMember\": {\n      \"_id\": \"6b2a8eead845db3d3f936559\",\n      \"memberType\": \"AGENT\",\n      \"memberViews\": 0\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMember — USER opens AGENT's profile for the first time",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMember — USER opens AGENT's profile for the first time (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                    "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "95"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMember\": {\n      \"_id\": \"6b2a8eead845db3d3f936559\",\n      \"memberType\": \"AGENT\",\n      \"memberViews\": 1\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMember — USER opens AGENT's profile again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMember — USER opens AGENT's profile again (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                    "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "95"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMember\": {\n      \"_id\": \"6b2a8eead845db3d3f936559\",\n      \"memberType\": \"AGENT\",\n      \"memberViews\": 1\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMember — USER2 opens AGENT's profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMember — USER2 opens AGENT's profile (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user2Token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                    "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "95"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMember\": {\n      \"_id\": \"6b2a8eead845db3d3f936559\",\n      \"memberType\": \"AGENT\",\n      \"memberViews\": 2\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMember — AGENT opens their own profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMember — AGENT opens their own profile (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                    "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "95"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMember\": {\n      \"_id\": \"6b2a8eead845db3d3f936559\",\n      \"memberType\": \"AGENT\",\n      \"memberViews\": 2\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMember — ADMIN opens AGENT's profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMember — ADMIN opens AGENT's profile (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                    "variables": "{\n  \"memberId\": \"{{agentMemberId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "95"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMember\": {\n      \"_id\": \"6b2a8eead845db3d3f936559\",\n      \"memberType\": \"AGENT\",\n      \"memberViews\": 2\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMember — AGENT opens AGENT2's profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{agent2MemberId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMember — AGENT opens AGENT2's profile (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                    "variables": "{\n  \"memberId\": \"{{agent2MemberId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "95"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMember\": {\n      \"_id\": \"6b2a8eead845db3d3f93655d\",\n      \"memberType\": \"AGENT\",\n      \"memberViews\": 1\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMember — AGENT opens USER's profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{agentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{userMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMember — AGENT opens USER's profile (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{agentToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                    "variables": "{\n  \"memberId\": \"{{userMemberId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "94"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getMember\": {\n      \"_id\": \"6b2a8ee9d845db3d3f936551\",\n      \"memberType\": \"USER\",\n      \"memberViews\": 1\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "getMember — ADMIN profile stays hidden",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Apollo-Require-Preflight",
+                "value": "true"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                "variables": "{\n  \"memberId\": \"{{adminMemberId}}\"\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getMember — ADMIN profile stays hidden (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Apollo-Require-Preflight",
+                    "value": "true"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/graphql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetMember($memberId: String!) {\n  getMember(memberId: $memberId) { _id memberType memberViews }\n}",
+                    "variables": "{\n  \"memberId\": \"{{adminMemberId}}\"\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "88"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"No data found!\",\n      \"extensions\": {\n        \"code\": \"NOT_FOUND\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Popularity ranking (daily, 01:00 Seoul)",
       "item": [
         {
           "name": "getTours by tourRank — before any ranking run",
@@ -2721,7 +3444,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"getTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddb1\",\n          \"tourTitle\": \"Disposable batch-check second agent tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddae\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8145798cbee8ab2eddab\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 4\n        }\n      ]\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"getTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8ef6d845db3d3f936585\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        },\n        {\n          \"_id\": \"6b2a8eefd845db3d3f936574\",\n          \"tourTitle\": \"Disposable batch-check second agent tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8eeed845db3d3f936571\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8eedd845db3d3f93656e\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 4\n        }\n      ]\n    }\n  }\n}"
             }
           ]
         },
@@ -2806,7 +3529,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"getAgents\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd9a\",\n          \"agentRank\": 0,\n          \"memberFollowers\": 1,\n          \"memberLikes\": 1,\n          \"memberViews\": 0\n        },\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd96\",\n          \"agentRank\": 0,\n          \"memberFollowers\": 2,\n          \"memberLikes\": 2,\n          \"memberViews\": 0\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 2\n        }\n      ]\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"getAgents\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8eead845db3d3f93655d\",\n          \"agentRank\": 0,\n          \"memberFollowers\": 1,\n          \"memberLikes\": 1,\n          \"memberViews\": 1\n        },\n        {\n          \"_id\": \"6b2a8eead845db3d3f936559\",\n          \"agentRank\": 0,\n          \"memberFollowers\": 2,\n          \"memberLikes\": 2,\n          \"memberViews\": 2\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 2\n        }\n      ]\n    }\n  }\n}"
             }
           ]
         },
@@ -2891,7 +3614,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"getTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddb1\",\n          \"tourTitle\": \"Disposable batch-check second agent tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddae\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8145798cbee8ab2eddab\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 4\n        }\n      ]\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"getTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8ef6d845db3d3f936585\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        },\n        {\n          \"_id\": \"6b2a8eefd845db3d3f936574\",\n          \"tourTitle\": \"Disposable batch-check second agent tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8eeed845db3d3f936571\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8eedd845db3d3f93656e\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 4\n        }\n      ]\n    }\n  }\n}"
             }
           ]
         },
@@ -2976,7 +3699,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"getTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8145798cbee8ab2eddab\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 7,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddae\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 3,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddb1\",\n          \"tourTitle\": \"Disposable batch-check second agent tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 1,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 4\n        }\n      ]\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"getTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8eedd845db3d3f93656e\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 7,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        },\n        {\n          \"_id\": \"6b2a8eeed845db3d3f936571\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 3,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8eefd845db3d3f936574\",\n          \"tourTitle\": \"Disposable batch-check second agent tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 1,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 1\n        },\n        {\n          \"_id\": \"6b2a8ef6d845db3d3f936585\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 4\n        }\n      ]\n    }\n  }\n}"
             }
           ]
         },
@@ -3061,7 +3784,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"getAgents\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd96\",\n          \"agentRank\": 25,\n          \"memberFollowers\": 2,\n          \"memberLikes\": 2,\n          \"memberViews\": 0\n        },\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd9a\",\n          \"agentRank\": 10,\n          \"memberFollowers\": 1,\n          \"memberLikes\": 1,\n          \"memberViews\": 0\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 2\n        }\n      ]\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"getAgents\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8eead845db3d3f936559\",\n          \"agentRank\": 27,\n          \"memberFollowers\": 2,\n          \"memberLikes\": 2,\n          \"memberViews\": 2\n        },\n        {\n          \"_id\": \"6b2a8eead845db3d3f93655d\",\n          \"agentRank\": 11,\n          \"memberFollowers\": 1,\n          \"memberLikes\": 1,\n          \"memberViews\": 1\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 2\n        }\n      ]\n    }\n  }\n}"
             }
           ]
         },
@@ -3154,7 +3877,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"updateTour\": {\n      \"_id\": \"6b2a8146798cbee8ab2eddae\",\n      \"tourStatus\": \"PENDING\",\n      \"updatedAt\": \"2026-12-22T14:00:50.479Z\"\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"updateTour\": {\n      \"_id\": \"6b2a8eeed845db3d3f936571\",\n      \"tourStatus\": \"PENDING\",\n      \"updatedAt\": \"2026-12-22T14:54:44.108Z\"\n    }\n  }\n}"
             }
           ]
         },
@@ -3247,7 +3970,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"updateMemberByAdmin\": {\n      \"_id\": \"6b2a8142798cbee8ab2edd9a\",\n      \"memberType\": \"AGENT\",\n      \"memberStatus\": \"SUSPENDED\"\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"updateMemberByAdmin\": {\n      \"_id\": \"6b2a8eead845db3d3f93655d\",\n      \"memberType\": \"AGENT\",\n      \"memberStatus\": \"SUSPENDED\"\n    }\n  }\n}"
             }
           ]
         },
@@ -3340,7 +4063,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"getAgentTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8145798cbee8ab2eddab\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 7,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        },\n        {\n          \"_id\": \"6b2a814f798cbee8ab2eddc4\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        },\n        {\n          \"_id\": \"6b2a8146798cbee8ab2eddae\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"PENDING\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 3\n        }\n      ]\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"getAgentTours\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8eedd845db3d3f93656e\",\n          \"tourTitle\": \"Disposable batch-check later departure\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 7,\n          \"tourFavoriteCount\": 2,\n          \"tourViewCount\": 3\n        },\n        {\n          \"_id\": \"6b2a8ef6d845db3d3f936585\",\n          \"tourTitle\": \"Disposable batch-check sold-out tour\",\n          \"tourStatus\": \"ACTIVE\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 0,\n          \"tourViewCount\": 0\n        },\n        {\n          \"_id\": \"6b2a8eeed845db3d3f936571\",\n          \"tourTitle\": \"Disposable batch-check tour to hide\",\n          \"tourStatus\": \"PENDING\",\n          \"tourRank\": 0,\n          \"tourFavoriteCount\": 1,\n          \"tourViewCount\": 1\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 3\n        }\n      ]\n    }\n  }\n}"
             }
           ]
         },
@@ -3425,7 +4148,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"getAgents\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8142798cbee8ab2edd96\",\n          \"agentRank\": 20,\n          \"memberFollowers\": 2,\n          \"memberLikes\": 2,\n          \"memberViews\": 0\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 1\n        }\n      ]\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"getAgents\": {\n      \"list\": [\n        {\n          \"_id\": \"6b2a8eead845db3d3f936559\",\n          \"agentRank\": 22,\n          \"memberFollowers\": 2,\n          \"memberLikes\": 2,\n          \"memberViews\": 2\n        }\n      ],\n      \"metaCounter\": [\n        {\n          \"total\": 1\n        }\n      ]\n    }\n  }\n}"
             }
           ]
         }

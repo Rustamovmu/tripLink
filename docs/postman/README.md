@@ -230,13 +230,14 @@ The server was stopped, the database was dropped after an exact-name check, and 
 
 ## Scheduled batch jobs — live run (2026-12-22)
 
-- Collection: [triplink-batch-jobs-live-2026-12-22.postman_collection.json](triplink-batch-jobs-live-2026-12-22.postman_collection.json). It holds 64 requests in 3 folders: 49 setup requests without examples, then 15 saved examples. 10 are labelled `… (live)` and 5 are labelled `… (live, clock-shifted)`.
+- Collection: [triplink-batch-jobs-live-2026-12-22.postman_collection.json](triplink-batch-jobs-live-2026-12-22.postman_collection.json). It holds 70 requests in 4 folders: 46 setup requests without examples, then 24 saved examples. 19 are labelled `… (live)` and 5 are labelled `… (live, clock-shifted)`.
+- Two runs are combined. Folder 1 (expiry) is from the first run. Folders 2 and 3 (profile views and ranking) are from a second run after two fixes, so their IDs differ from folder 1. The expiry job did not change and was not run again.
 - The jobs have no endpoint, so Postman cannot trigger them. The examples show API responses before and after the jobs ran. Database comparisons and log checks were made by the script and are recorded only here.
-- Requests were sent by a Node script over HTTP, not by the Postman app. The API (port 3017) and the batch app (port 3018) were started from source as separate processes with `NODE_ENV=test` and the disposable database `tl_batch_1d2fb9423d10d0ca09fa772e`. The five fixture members were found in exactly that database before the only direct database write, which gave the ADMIN fixture its role.
+- Requests were sent by a Node script over HTTP, not by the Postman app. The API (port 3017) and the batch app (port 3018) were started from source as separate processes with `NODE_ENV=test` and a disposable database: `tl_batch_1d2fb9423d10d0ca09fa772e` for the first run and `tl_batch_1b22e835f8ff82605b0a841e` for the second. The five fixture members were found in exactly that database, in each run, before the only direct database write, which gave the ADMIN fixture its role.
 
 ### Batch jobs run: results
 
-All 64 requests and every check matched the expected result.
+All requests (64 in the first run, 55 in the second) and every check matched the expected result.
 
 **Unpaid booking expiry, on the real clock.** The sold-out tour's departure was set one minute ahead through the API and then allowed to pass. No booking date was edited.
 
@@ -249,23 +250,36 @@ All 64 requests and every check matched the expected result.
 | Pending and confirmed, unpaid, later departure | Unchanged |
 | Next scheduled minute | 0 bookings scanned; no seat returned twice |
 
-**Popularity ranking, clock-shifted.** Each worker's own clock was moved to 45 seconds before 01:00 in Seoul, and its real daily schedule then started the job. The API, the database and the computer kept the real time.
+**Popularity ranking, clock-shifted.** These are the second run's results. Each worker's own clock was moved to 20 seconds before 01:00 in Seoul, and its real daily schedule then started the job. The API, the database and the computer kept the real time.
 
 | Case | Live result |
 | --- | --- |
 | Job switched off | 01:00 passed; all scores stayed 0 |
-| Run 1 | Tours 7, 3, 1 and 0; agents 25 and 10. Every score equals the [formula](../ranking.md) |
-| Run 2, after one tour went back to PENDING and AGENT2 was suspended | That tour went from 3 to 0, AGENT2 from 10 to 0, and AGENT from 25 to 20 |
+| Run 1 | Tours 7, 3, 1 and 0; agents 27 and 11. Every score equals the [formula](../ranking.md) |
+| Run 2, after one tour went back to PENDING and AGENT2 was suspended | That tour went from 3 to 0, AGENT2 from 11 to 0, and AGENT from 27 to 22 |
 | Other fields | All other tour and member fields were identical after each run, including `updatedAt` |
 
-All five batch processes stopped within 0.1 seconds of SIGTERM while idle. Their logs held no token, password, connection detail, member name or member ID.
+All eight batch processes in the two runs stopped within 0.1 seconds of SIGTERM while idle. Their logs held no token, password, connection detail, member name or member ID.
+
+**Profile views, second run.** Each row is one `getMember` read, in this order.
+
+| Visit | `memberViews` in the reply |
+| --- | --- |
+| Not signed in, AGENT's profile | 0 |
+| USER, first visit, then again | 1, then still 1 |
+| USER2, first visit | 2 |
+| AGENT on their own profile, then ADMIN | Still 2 |
+| AGENT on AGENT2's profile, then on USER's profile | 1 each |
+| USER on the ADMIN profile | `NOT_FOUND` |
+
+Three simultaneous first visits by USER2 to USER's profile counted once. The database held one record per viewer and profile, and no other member field changed, including `updatedAt`.
 
 ### Batch jobs run: findings, fixed
 
-Both were fixed later on 2026-12-22, after this run. The fixes are covered by automated tests and have not been run live. The saved examples still show `memberViews: 0`; now the same setup would give AGENT 2 views and AGENT2 1 view, which adds 2 and 1 to their scores.
+The first run found two problems. Both were fixed the same day and confirmed live by the second run.
 
-1. **Profile views never count towards the agent score.** The formula adds `memberViews`, but no TripLink code increased that counter. Three signed-in profile reads left it at 0. Now each signed-in USER or AGENT counts once per profile; own, anonymous and ADMIN visits do not count.
-2. **A successful ranking run writes no log line.** Only a failure was logged. Now each completed run logs the number of tours and agents processed.
+1. **Profile views never counted towards the agent score.** The formula adds `memberViews`, but no code increased that counter. Now each signed-in USER or AGENT counts once per profile; own, anonymous and ADMIN visits do not count. In the second run the visits added 2 points to AGENT and 1 to AGENT2.
+2. **A successful ranking run wrote no log line.** Each completed run now logs exactly one line. Run 1 logged `{"job":"RECALCULATE_RANKINGS","state":"completed","tours":4,"agents":2}` and run 2 the same with `"agents":1`. The switched-off worker logged none.
 
 ### Batch jobs run: not covered
 
@@ -277,9 +291,10 @@ Large volumes, several batch copies at once, stopping in the middle of a run, an
 2. In "Setup — Create tour1", replace the saved past departure with a `startDate` a few minutes ahead and a later `endDate`. Finish the setup folder before that departure.
 3. Start the batch app with the same `MONGO_DEV` disposable database and its own `PORT_BATCH`. Never enable the jobs against a database whose bookings you want to keep.
 4. After the departure, send the "job switched off" request. Restart the batch app with `BATCH_BOOKING_EXPIRY_ENABLED=true`, wait for the next full minute and send the rest of folder 1.
-5. For folder 2, use `BATCH_RANKING_ENABLED=true` and wait for 01:00 Seoul time. The run used a small preload script to shift the batch process's clock instead.
-6. Stop both servers, verify the exact database name before dropping it, and clear the environment values.
+5. Run folder 2 in order, once: a repeated visit does not count again, so the numbers only match on fresh fixtures.
+6. For folder 3, use `BATCH_RANKING_ENABLED=true` and wait for 01:00 Seoul time. The run used a small preload script to shift the batch process's clock instead.
+7. Stop both servers, verify the exact database name before dropping it, and clear the environment values.
 
 ### Batch jobs run: cleanup
 
-All started processes were stopped, the database was dropped after an exact-name check, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.
+All started processes were stopped, both databases were dropped after exact-name checks, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.

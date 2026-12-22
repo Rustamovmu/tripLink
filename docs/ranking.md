@@ -210,4 +210,4 @@ Task files: `docs/ranking.md` updated with this live record and corrected dispos
 
 ## Scheduled run — live check 2026-12-22
 
-The daily 01:00 schedule was run live in the real batch process, with that process's clock moved to shortly before 01:00. All scores matched the formula. See the [results](postman/README.md#scheduled-batch-jobs--live-run-2026-12-22). The run also found that nothing increases `memberViews`, so that part of `agentRank` is always 0 for current data, and that a successful run writes no log line. Both were fixed later the same day and are covered by automated tests, not by a live run.
+The daily 01:00 schedule was run live in the real batch process, with that process's clock moved to shortly before 01:00. All scores matched the formula. See the [results](postman/README.md#scheduled-batch-jobs--live-run-2026-12-22). The run also found that nothing increases `memberViews`, so that part of `agentRank` is always 0 for current data, and that a successful run writes no log line. Both were fixed later the same day, and a second live run confirmed both.
