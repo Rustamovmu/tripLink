@@ -1,10 +1,11 @@
 # Live Postman verification (2026-12-17 and 2026-12-22)
 
-Three live runs, two on 2026-12-17 and one on 2026-12-22:
+Four live runs, two on 2026-12-17 and two on 2026-12-22:
 
 - Auth, signup, sessions and chat: this first section.
 - Marketplace areas (uploads, tours, favorites and follows, bookings and simulated payment, reviews, articles and comments, Help Center, AI assistant): [second section](#marketplace-areas--live-run-2026-12-17).
 - Changed upload and booking error responses: [third section](#upload-and-booking-error-responses--live-run-2026-12-22).
+- Password reset by recovery code: [fourth section](#password-reset-by-recovery-code--live-run-2026-12-22).
 
 ## Auth, signup, sessions and chat
 
@@ -183,5 +184,44 @@ The rejected actions changed no booking or tour record in the database.
 4. Clean up as in the marketplace instructions.
 
 ### Error run: cleanup
+
+The server was stopped, the database was dropped after an exact-name check, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.
+
+## Password reset by recovery code — live run (2026-12-22)
+
+- Collection: [triplink-password-reset-live-2026-12-22.postman_collection.json](triplink-password-reset-live-2026-12-22.postman_collection.json). It holds 39 requests in 5 folders: 3 setup requests without examples, then 36 saved examples. 35 are labelled `… (live)` and 1 is labelled `… (live, fault-injected)`. Access tokens and recovery codes are redacted, and cookies are omitted.
+- Requests were sent by a Node script over HTTP, not by the Postman app. A task-owned API was started from source on port 3017 with `NODE_ENV=test`, throwaway JWT secrets, email and social sign-in off, and the disposable database `tl_pmpwd_cc9775b832de9c7d907b84d3`. Both fixture members were found in exactly that database before any direct database write.
+- Fixtures: USER signed in on two devices, and USER2.
+
+### Password reset run: results
+
+All 39 requests matched the expected result.
+
+| Folder | Live result |
+| --- | --- |
+| 1. Recovery codes | Ten codes are returned once; the account's security record holds ten hashes and no plain code. No token → 401. Missing `X-TripLink-Auth` → 403. A sign-in older than 5 minutes → 403 `REAUTHENTICATION_REQUIRED` (fault-injected). Reauthentication: wrong password → 400, correct password → 201. |
+| 2. Forgot password (email off) | HTTP 201 with the same message for an existing username, an unknown username and an email address. Sixth request in 15 minutes → 429 `AUTH_RATE_LIMITED`. |
+| 3. Rejected resets | Missing `X-TripLink-Auth` → 403. Both a link token and a code, or a weak password → 400. A wrong code, an unknown username and another user's code → 400 with the same message. A fake link token → 401. The password, codes and sessions did not change. |
+| 4. Successful reset and one-time codes | HTTP 201. Both devices' access tokens and refresh cookies fail with `SESSION_REVOKED`, and USER2 stays signed in. The old password fails and the new one works. A used code → 400. Another code from the same list → 201. A code from a replaced list → 400. Eleventh request in 15 minutes → 429. |
+
+No token, cookie, recovery code or password was found in the server log.
+
+### Password reset run: finding
+
+**The other recovery codes keep working after a reset.** A reset uses one code and leaves the other nine valid. Someone who copied the whole list could therefore reset the password again after the owner has recovered the account. Creating new codes invalidates the old list. Reported, not changed.
+
+### Password reset run: not covered
+
+Reset links sent by email, because they need a real mail server. The integration tests cover them with a mock one.
+
+### Re-running the password reset collection in Postman
+
+1. Start your own API as in step 1 of [the marketplace instructions](#re-running-the-marketplace-collection-in-postman), with `SMTP_ENABLED=false`.
+2. Import the collection, select a disposable environment, and set `baseUrl` and fresh `userNick` and `user2Nick` values. Scripts store tokens, cookies and codes in that environment. Each request turns the cookie jar off, because two devices are simulated.
+3. Run the folders in order, once, inside one 15-minute clock window (starting at :00, :15, :30 or :45). Resets are limited to 10 and forgot-password requests to 5 per window. Send the first forgot-password request twice more before the sixth-request example.
+4. Before "recovery-codes/generate — sign-in older than 5 minutes", set `lastAuthenticatedAt` of the device 1 session in `refreshSessions` to 6 minutes ago in the disposable database. Its `_id` is the `sid` claim of `device1Token`.
+5. Clean up: stop your server, verify the exact database name before dropping it, and clear the environment values.
+
+### Password reset run: cleanup
 
 The server was stopped, the database was dropped after an exact-name check, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.

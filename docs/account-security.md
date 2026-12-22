@@ -251,7 +251,7 @@ Rollback: disable provider/SMTP flags and roll application code forward to a com
 - Test desktop/mobile browsers, keyboard/focus, provider-enabled states and actual production cookie behavior. Browser finish evidence is separate from component regression tests.
 - Run concurrency/load/abuse testing appropriate to production traffic, including Argon2 memory cost, rate-limit behavior behind the chosen proxy, refresh rotation and credential mutations. No performance/load certification was performed.
 - Ensure observability excludes cookies, Authorization, passwords, raw recovery tokens/codes, OAuth secrets/code/state and email links from proxy/APM logs. Review safe audit-event retention (90 days) against operational needs.
-- No live Postman examples were created. An actual Postman acceptance run with disposable fixtures is still separate work.
+- Live examples now exist for sign-in and sessions (2026-12-17) and for password reset by recovery code ([2026-12-22](postman/README.md#password-reset-by-recovery-code--live-run-2026-12-22)). Emailed verification and reset links and real provider sign-in have not been run live. That run also found that the remaining recovery codes stay valid after a reset.
 
 Suggested commits (not created): backend `feat(auth): unify social identities and secure account recovery`; frontend `feat(auth): add provider onboarding and account security settings`.
 
