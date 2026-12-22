@@ -170,10 +170,21 @@ describe('Authenticated AI HTTP and shared Mongo quotas (mocked Gemini)', () => 
 	});
 	it('enforces exactly six requests per member per minute across two service instances', async () => {
 		const otherProcess = new AiRateLimitService(usage);
-		for (let i = 0; i < 6; i++) await (await (i % 2 ? otherProcess : limits).reserve(String(userId)))();
-		await expect(otherProcess.reserve(String(userId))).rejects.toMatchObject({
-			extensions: { code: 'AI_RATE_LIMITED' },
-		});
+		// Limits restart every clock minute, so hold the clock. An hour ahead keeps MongoDB from expiring the counters.
+		const minute = Math.ceil(Date.now() / 60000) * 60000 + 3600000;
+		const clock = jest.spyOn(Date, 'now').mockReturnValue(minute);
+		try {
+			for (let i = 0; i < 6; i++) await (await (i % 2 ? otherProcess : limits).reserve(String(userId)))();
+			clock.mockReturnValue(minute + 59999);
+			await expect(otherProcess.reserve(String(userId))).rejects.toMatchObject({
+				extensions: { code: 'AI_RATE_LIMITED' },
+			});
+			clock.mockReturnValue(minute + 60000);
+			const release = await otherProcess.reserve(String(userId));
+			await release();
+		} finally {
+			clock.mockRestore();
+		}
 	});
 	it('allows only one parallel member request, releases by owner, and expires stale leases', async () => {
 		const attempts = await Promise.allSettled(

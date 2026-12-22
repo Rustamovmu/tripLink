@@ -1505,7 +1505,16 @@ Backend error-handling fix with translations in `tripLInk-next`. No schema, perm
 - **Page:** the new message and the existing "Too many authentication requests. Please try again later." message are translated into English, Korean and Uzbek. Both previously showed "Something went wrong!".
 - Backend files: `apps/trip-link/src/components/auth/account-security.service.ts`, `apps/trip-link/test/account-security.e2e-spec.ts`, `docs/postman/README.md`, `docs/postman/triplink-email-links-live-2026-12-23.postman_collection.json`, `docs/account-security.md`, this log, and the local `AGENTS.md`. Frontend files: `public/locales/{en,kr,uz}/common.json`, `tests/account-recovery.test.cjs`.
 - Validation: the new tests failed before the change. Afterwards the type checks, non-fixing lint, 188 backend unit tests, 17 batch integration tests, 161 frontend tests and the translation check passed. All 19 live checks passed ([results](postman/README.md#email-links-run-mail-server-failure-after-the-fix)).
-- API integration: 259 of 260 tests passed with `--maxWorkers=2`. The other one, "enforces exactly six requests per member per minute" in `ai.e2e-spec.ts`, fails when it runs across a clock-minute boundary; its suite then passed three times in a row. It is unrelated and was not changed.
-- **Integration tests at full parallelism timed out.** Two runs with the default worker count failed 98 and 158 tests, almost all on setup time limits, and left 16 test databases, which were dropped by exact name. Many suites starting together overload the shared test cluster. Use `--maxWorkers=2` (about five minutes) until this is configured.
+- API integration: 259 of 260 tests passed with `--maxWorkers=2`. The other one, "enforces exactly six requests per member per minute" in `ai.e2e-spec.ts`, fails when it runs across a clock-minute boundary; its suite then passed three times in a row. It is unrelated and was not changed in this task; see the next entry.
+- **Integration tests at full parallelism timed out.** Two runs with the default worker count failed 98 and 158 tests, almost all on setup time limits, and left 16 test databases, which were dropped by exact name. Many suites starting together overload the shared test cluster. Fixed in the next entry, which sets four at a time.
 - Still open (backend): the forgot-password timing measurement.
 - Cleanup: started processes stopped, all disposable databases dropped, temporary files deleted, `uploads/` unchanged.
+
+## Reliable API integration tests — 2026-12-23
+
+Test configuration, two tests and documentation only. No application code, API, schema, permission or frontend change. Nestar has only starter tests.
+
+- **Four suites at a time:** `apps/trip-link/test/jest-e2e.json` sets `"maxWorkers": 4`. The previous default, 11 on this computer, overloaded the shared test cluster.
+- **Clock tests:** one test in `ai.e2e-spec.ts` and one in `refresh-session.e2e-spec.ts` could fail when they ran across a clock minute. They now hold the clock.
+- Files: `apps/trip-link/test/jest-e2e.json`, `apps/trip-link/test/ai.e2e-spec.ts`, `apps/trip-link/test/refresh-session.e2e-spec.ts`, `docs/backend-acceptance.md`, this log, and the local `AGENTS.md`.
+- Validation: three full API runs in a row passed 260 of 260 tests, and the batch suite passed 17 of 17 alongside the third. The type check and non-fixing lint passed. The full runs left no test database behind. Three single-test runs with `-t` left empty ones, which were dropped by exact name; that gap remains. Details: [backend acceptance](backend-acceptance.md#integration-test-workers-and-clock-tests--2026-12-23).

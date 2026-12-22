@@ -512,3 +512,29 @@ The first full run after the fix passed 258 of 259 API tests and 17 of 17 batch 
 | Leftover test databases | 0 |
 
 Unit tests were not rerun because only integration tests and documentation changed.
+
+## Integration test workers and clock tests — 2026-12-23
+
+`npm run test:e2e` used Jest's default of 11 suites at once on a 12-core computer. This overloaded the shared test cluster in the way described above, and setup steps ran out of time. Tests and test configuration only; no application code changed.
+
+| Suites at once | API tests passed | Time | Leftover databases |
+| --- | --- | --- | --- |
+| 11 (old default; the first of two runs overlapped other work) | 162 and 102 of 260 | 127 s and 151 s | 16 in total |
+| 4 | 260 of 260 | 152 s | 0 |
+| 2 | 259 of 260 (a clock test, below) | 290 s | 0 |
+
+**Workers.** `apps/trip-link/test/jest-e2e.json` now sets `"maxWorkers": 4`. A command-line value such as `--maxWorkers=2` or `--runInBand` still overrides it.
+
+**Clock tests.** Request limits restart at each clock minute. Two tests counted requests in real time, so a run that crossed into a new minute allowed one request too many: "enforces exactly six requests per member per minute across two service instances" in `ai.e2e-spec.ts` and "uses atomic shared rate-limit buckets and preserves records after rejection" in `refresh-session.e2e-spec.ts`. Forcing that crossing made both old tests fail 3 of 3 times. They now hold the clock during the test, and also check the last millisecond of the minute and the first request of the next one. The limits work as designed.
+
+| Check | Result |
+| --- | --- |
+| The two changed test files, 5 rounds | 26 of 26 passed each time |
+| Full API integration run with plain `npm run test:e2e`, 3 runs in a row | 260 tests / 19 suites passed each time (181 s, 156 s, 180 s) |
+| Full batch integration run, alongside the third API run | 17 tests / 3 suites passed (59 s) |
+| Type check, whole-repository non-fixing lint | Passed |
+| Leftover test databases from these runs | 0 |
+
+**Known remaining gap.** Running a single quick test with `-t` can still leave an empty database. The three runs that forced the minute change left three `tl_rfs_e2e_…` databases, because the suite dropped its database before the index builds finished and they created it again. They were empty and were dropped by exact name. Suites that call `connection.dropDatabase()` directly, instead of `dropTestDatabase`, do not wait for those builds.
+
+Unit tests were not rerun because only integration tests, their configuration and documentation changed. The suites still depend on a shared online database, so a slow cluster can still cause timeouts.

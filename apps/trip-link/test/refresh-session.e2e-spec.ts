@@ -335,9 +335,19 @@ describe('Rotating refresh sessions (real HTTP and MongoDB)', () => {
 	it('uses atomic shared rate-limit buckets and preserves records after rejection', async () => {
 		const limiter = app.get(AuthRateLimitService),
 			key = randomUUID();
-		await limiter.consume('fixture', key, 2);
-		await limiter.consume('fixture', key, 2);
-		await expect(limiter.consume('fixture', key, 2)).rejects.toMatchObject({ status: 429 });
+		// Limits restart every clock minute, so hold the clock. An hour ahead keeps MongoDB from expiring the counters.
+		const minute = Math.ceil(Date.now() / 60000) * 60000 + 3600000;
+		const clock = jest.spyOn(Date, 'now').mockReturnValue(minute);
+		try {
+			await limiter.consume('fixture', key, 2);
+			await limiter.consume('fixture', key, 2);
+			clock.mockReturnValue(minute + 59999);
+			await expect(limiter.consume('fixture', key, 2)).rejects.toMatchObject({ status: 429 });
+			clock.mockReturnValue(minute + 60000);
+			await limiter.consume('fixture', key, 2);
+		} finally {
+			clock.mockRestore();
+		}
 	});
 	it('does not reject simultaneous first requests below the limit and still enforces it under concurrency', async () => {
 		const limiter = app.get(AuthRateLimitService),
