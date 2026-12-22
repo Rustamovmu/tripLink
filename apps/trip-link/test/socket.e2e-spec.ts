@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase, INDEX_SETUP_TIMEOUT_MS, waitForIndexes } from './test-database';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
@@ -55,7 +56,7 @@ class LiveClient {
 			const timer = setTimeout(() => {
 				this.listeners.delete(check);
 				reject(new Error(`Timed out waiting for ${event}`));
-			}, 5000);
+			}, 15000);
 			this.listeners.add(check);
 			check();
 		});
@@ -91,10 +92,11 @@ describe('Authenticated shared group chat (real WebSocket e2e)', () => {
 		endpoint = `ws://127.0.0.1:${address.port}/chat`;
 		connection = app.get<Connection>(getConnectionToken());
 		if (connection.name !== database) throw new Error('Unexpected socket database');
+		await waitForIndexes(connection);
 		user = await actor(MemberType.USER);
 		agent = await actor(MemberType.AGENT);
 		admin = await actor(MemberType.ADMIN);
-	});
+	}, INDEX_SETUP_TIMEOUT_MS);
 	beforeEach(() => {
 		clients = [];
 	});
@@ -105,7 +107,7 @@ describe('Authenticated shared group chat (real WebSocket e2e)', () => {
 	afterAll(async () => {
 		try {
 			if (connection && connection.name === database && /^tl_ws_e2e_[a-f0-9]{24}$/.test(database))
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 		} finally {
 			if (app) await app.close();
 			if (originalMongo === undefined) delete process.env.MONGO_DEV;

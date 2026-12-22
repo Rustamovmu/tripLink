@@ -393,7 +393,7 @@ Test-only changes; no API, schema, security or Postman change. Commits: `44caba2
 - **Leftover fixture databases.** Mongoose builds collections and indexes in the background after the app starts. A build still running when `afterAll` drops the database recreates it. `dropTestDatabase(connection)` in `apps/trip-link/test/test-database.ts` waits for those builds (`model.init()`) for at most 10 s, then drops the database. The limit keeps a stalled cluster from failing the cleanup hook of a suite whose tests passed; the worst case is one leftover database. It is used by agent-profile, ranking, follow, upload, help-center, local-provider and both smoke tests. local-provider previously emptied its collections and kept its uniquely named database; it now drops it after its exact-name guard.
 - **Requests answered by another local program.** When the app is not already listening, supertest 6.3.4 starts it on a random port on all interfaces for each request, then sends the request to `127.0.0.1`. macOS allows that bind even when another program holds the same port on `127.0.0.1` (for example an editor or agent helper), and the more specific binding receives the request. Symptoms were intermittent: a response from the other program (a non-TripLink 401 body with no GraphQL `errors`), hung requests, and a jest process that did not exit. `listenOnLoopback(app)` in `apps/trip-link/test/test-server.ts` listens on a free `127.0.0.1` port once after `init()`, so supertest reuses it. It is called in 17 API suites and two batch suites (`app`, and the `api` app in `booking-expiry`); the socket suite already listened on `127.0.0.1`.
 
-Rules for new integration suites: call `listenOnLoopback(app)` after `init()` before using supertest, and call `dropTestDatabase(connection)` only after the suite's exact-name check.
+Rules for new integration suites: call `listenOnLoopback(app)` after `init()` before using supertest, and call `dropTestDatabase(connection)` only after the suite's exact-name check. Also call `waitForIndexes(connection)` at the end of `beforeAll`, with `INDEX_SETUP_TIMEOUT_MS` as its limit, in suites that use short waits or can finish before the index builds do.
 
 ### One-time cleanup
 
@@ -410,7 +410,7 @@ Rules for new integration suites: call `listenOnLoopback(app)` after `init()` be
 | Full batch integration run | 17 tests / 3 suites passed |
 | Leftover test databases after both runs | 0 |
 
-Unit suites were not rerun because only test files changed. Earlier full API runs during this work did fail. Run 1 had 13 failed tests: eight AI tests whose setup stalled on MongoDB index builds, and five board-article tests (two race-test timeouts and three unexpected responses). Four suites' cleanup hooks also timed out on the same stalls, before the wait was bounded. Run 3 had 4 failures: three help-center timeouts, matching three hung connections to an editor helper's port, and one socket authentication timeout. Run 4 had one help-center failure with the same symptom (an expected error missing); the other program's response body was captured in later repeat runs, not in run 4 itself. The MongoDB stalls in run 1 and the socket timeout remain unexplained; neither recurred after the fixes. These are automated results, not saved Postman examples.
+Unit suites were not rerun because only test files changed. Earlier full API runs during this work did fail. Run 1 had 13 failed tests: eight AI tests whose setup stalled on MongoDB index builds, and five board-article tests (two race-test timeouts and three unexpected responses). Four suites' cleanup hooks also timed out on the same stalls, before the wait was bounded. Run 3 had 4 failures: three help-center timeouts, matching three hung connections to an editor helper's port, and one socket authentication timeout. Run 4 had one help-center failure with the same symptom (an expected error missing); the other program's response body was captured in later repeat runs, not in run 4 itself. The MongoDB stalls in run 1 and the socket timeout were unexplained at the time and did not recur in that work. A likely cause was found on [2026-12-22](#integration-test-stability--2026-12-22): index builds from suites that start together. These are automated results, not saved Postman examples.
 
 ## NestJS 11 and Apollo Server 5 upgrade — 2026-12-17
 
@@ -483,3 +483,23 @@ Full integration run after the [upload error](COMPLETED_TASKS.md#clear-upload-si
 | Leftover test databases created by these runs | 0 |
 
 Each suite uses its own disposable database, so this run used `--maxWorkers=4` for the API suites instead of `--runInBand`. These are automated results; no live Postman request was run or saved.
+
+## Integration test stability — 2026-12-22
+
+Two problems appeared when the API suites (`--maxWorkers=4`) and the batch suites ran together: chat tests timed out, and an empty `tl_app_e2e_…` database was sometimes left behind.
+
+**Cause.** The app starts 66 index builds on each suite's empty database. Several suites starting together send over 300 builds to the shared test cluster at once. The cluster then stalls: ordinary commands took 5–9 seconds instead of about 0.05.
+
+- The chat test waited 5 seconds for a reply that needed one stalled account lookup.
+- The welcome-page suite finished before its builds. `dropTestDatabase` waited its 10-second limit, dropped the database, and the unfinished builds created it again.
+
+**Fix (tests only).** `waitForIndexes(connection)` in `apps/trip-link/test/test-database.ts` waits up to 45 seconds in `beforeAll`. The chat suite and both welcome-page suites use it. The chat suite also waits up to 15 seconds for a message and now uses `dropTestDatabase`.
+
+| Check | Before | After |
+| --- | --- | --- |
+| Five suites started together, 3 rounds: chat test | Failed 3 of 3 | Passed 3 of 3 |
+| Same rounds: leftover databases | 3 | 0 |
+| Full API and batch run together: chat suite | Failed in 2 of 3 runs that day | Passed (1 run) |
+| Full API and batch run together: leftover databases | 0 | 0 |
+
+The full run after the fix passed 258 of 259 API tests and 17 of 17 batch tests. The one failure has a different cause: `refresh-session.e2e-spec.ts`, "allows one atomic rotation and an idempotent same-operation recovery", compares two whole cookies. Their tokens and `Expires` values were identical, but `Max-Age` was 604799 in one and 604798 in the other because the replies fell on either side of a second. The API behaved correctly.

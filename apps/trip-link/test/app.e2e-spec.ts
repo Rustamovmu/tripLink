@@ -1,6 +1,6 @@
 import './auth-test-support';
 import { listenOnLoopback } from './test-server';
-import { dropTestDatabase } from './test-database';
+import { dropTestDatabase, INDEX_SETUP_TIMEOUT_MS, waitForIndexes } from './test-database';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
@@ -32,7 +32,8 @@ describe('AppController (isolated e2e)', () => {
 		assertDatabase();
 		await app.init();
 		await listenOnLoopback(app);
-	});
+		await waitForIndexes(connection);
+	}, INDEX_SETUP_TIMEOUT_MS);
 
 	it('serves the TripLink welcome response', async () => {
 		await request(app.getHttpServer()).get('/').expect(200).expect('Welcome to the Trip Link API!');
