@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TripLink — emailed verification and reset links (live 2026-12-23)",
-    "description": "Live responses recorded on 2026-12-23 from task-owned TripLink APIs (NODE_ENV=test) that sent real SMTP messages, over TLS, to a temporary store-only mail server on the same computer. No message left the computer. Folders 0-3 and folder 4 were recorded at the same time on two uniquely named disposable databases, which were dropped afterwards. Every example is labelled (live) or (live, fault-injected). Setup requests have no saved examples. Access tokens and recovery codes are redacted, cookies are omitted, and link tokens appear only as variables. IDs, usernames and .test addresses belong to deleted fixtures and must not be reused. Requests were sent by a Node script over HTTP, not by the Postman app. Postman cannot read the emails: copy each link token into the environment as the request descriptions say. The cookie jar is disabled per request because two devices are simulated. See docs/postman/README.md.",
+    "description": "Live responses recorded on 2026-12-23 from task-owned TripLink APIs (NODE_ENV=test) that sent real SMTP messages, over TLS, to a temporary store-only mail server on the same computer. No message left the computer. Folders 0-3 and folder 4 were recorded at the same time on two uniquely named disposable databases, which were dropped afterwards. Every example is labelled (live) or (live, fault-injected). Setup requests have no saved examples. Access tokens and recovery codes are redacted, cookies are omitted, and link tokens appear only as variables. IDs, usernames and .test addresses belong to deleted fixtures and must not be reused. Requests were sent by a Node script over HTTP, not by the Postman app. Postman cannot read the emails: copy each link token into the environment as the request descriptions say. The cookie jar is disabled per request because two devices are simulated. The \"verification/request — mail server off\" example was recorded again later that day, on a third disposable database, after its reply changed. See docs/postman/README.md.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -4469,7 +4469,7 @@
                 }
               }
             },
-            "description": "The test mail server was stopped before this request."
+            "description": "The test mail server was stopped before this request. The example was recorded again on 2026-12-23, after the API was changed to return 503; before that it returned a generic 500."
           },
           "response": [
             {
@@ -4504,10 +4504,10 @@
                     }
                   }
                 },
-                "description": "The test mail server was stopped before this request."
+                "description": "The test mail server was stopped before this request. The example was recorded again on 2026-12-23, after the API was changed to return 503; before that it returned a generic 500."
               },
-              "status": "Internal Server Error",
-              "code": 500,
+              "status": "Service Unavailable",
+              "code": 503,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -4516,7 +4516,7 @@
                 },
                 {
                   "key": "Content-Length",
-                  "value": "52"
+                  "value": "138"
                 },
                 {
                   "key": "Content-Type",
@@ -4524,7 +4524,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"statusCode\": 500,\n  \"message\": \"Internal server error\"\n}"
+              "body": "{\n  \"message\": \"Unable to send the verification email. Check the address and try again later.\",\n  \"error\": \"Service Unavailable\",\n  \"statusCode\": 503\n}"
             }
           ],
           "protocolProfileBehavior": {

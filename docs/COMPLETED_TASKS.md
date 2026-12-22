@@ -1494,3 +1494,18 @@ Frontend fix in `tripLInk-next`, plus documentation here. No backend code, API, 
 - Not tested: a real Google, Kakao or Telegram sign-in, real mail providers, physical phones and production HTTPS.
 - Still open (backend): the generic 500 when the mail server is off, and the forgot-password timing measurement.
 - Cleanup: started processes stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
+
+## Clear message when a verification email cannot be sent — 2026-12-23
+
+Backend error-handling fix with translations in `tripLInk-next`. No schema, permission or GraphQL change. Nestar has no email feature.
+
+- **API:** when sending fails, `POST /auth/email/verification/request` returns 503 "Unable to send the verification email. Check the address and try again later." instead of a generic 500. The same reply covers every mail failure, because a mail server can refuse a message for its own reasons. Database errors still return 500. Forgot-password keeps its identical reply.
+- **Log:** one warning with only the error code. The mail library's error text can contain the address, so it is not logged.
+- **Unused link:** kept until it expires (30 minutes), because an email can still arrive after a lost connection.
+- **Page:** the new message and the existing "Too many authentication requests. Please try again later." message are translated into English, Korean and Uzbek. Both previously showed "Something went wrong!".
+- Backend files: `apps/trip-link/src/components/auth/account-security.service.ts`, `apps/trip-link/test/account-security.e2e-spec.ts`, `docs/postman/README.md`, `docs/postman/triplink-email-links-live-2026-12-23.postman_collection.json`, `docs/account-security.md`, this log, and the local `AGENTS.md`. Frontend files: `public/locales/{en,kr,uz}/common.json`, `tests/account-recovery.test.cjs`.
+- Validation: the new tests failed before the change. Afterwards the type checks, non-fixing lint, 188 backend unit tests, 17 batch integration tests, 161 frontend tests and the translation check passed. All 19 live checks passed ([results](postman/README.md#email-links-run-mail-server-failure-after-the-fix)).
+- API integration: 259 of 260 tests passed with `--maxWorkers=2`. The other one, "enforces exactly six requests per member per minute" in `ai.e2e-spec.ts`, fails when it runs across a clock-minute boundary; its suite then passed three times in a row. It is unrelated and was not changed.
+- **Integration tests at full parallelism timed out.** Two runs with the default worker count failed 98 and 158 tests, almost all on setup time limits, and left 16 test databases, which were dropped by exact name. Many suites starting together overload the shared test cluster. Use `--maxWorkers=2` (about five minutes) until this is configured.
+- Still open (backend): the forgot-password timing measurement.
+- Cleanup: started processes stopped, all disposable databases dropped, temporary files deleted, `uploads/` unchanged.

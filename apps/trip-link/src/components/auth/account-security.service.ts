@@ -3,6 +3,7 @@ import {
 	ConflictException,
 	ForbiddenException,
 	Injectable,
+	Logger,
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -26,6 +27,7 @@ type ResetTransaction = { memberId: string; revision: number; passwordHash?: str
 type VerificationTransaction = { memberId: string; email: string; revision: number };
 @Injectable()
 export class AccountSecurityService {
+	private readonly logger = new Logger(AccountSecurityService.name);
 	private readonly mail: ReturnType<typeof nodemailer.createTransport> | undefined;
 	private readonly from: string;
 	readonly frontend: string;
@@ -200,12 +202,22 @@ export class AccountSecurityService {
 			{ memberId: actor.sub, email: normalized, revision: record?.revision ?? 0 } satisfies VerificationTransaction,
 			30,
 		);
-		await this.mail.sendMail({
-			from: this.from,
-			to: normalized,
-			subject: 'Verify your TripLink recovery email',
-			text: `Confirm this address for your TripLink account. This link expires in 30 minutes.\n${this.frontend}/account/recovery#verify=${raw}`,
-		});
+		try {
+			await this.mail.sendMail({
+				from: this.from,
+				to: normalized,
+				subject: 'Verify your TripLink recovery email',
+				text: `Confirm this address for your TripLink account. This link expires in 30 minutes.\n${this.frontend}/account/recovery#verify=${raw}`,
+			});
+		} catch (error: unknown) {
+			// The error text can contain the address, so log only its code. The unused link stays until it expires:
+			// after a lost connection the email may still arrive.
+			const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'UNKNOWN';
+			this.logger.warn(`Verification email was not sent (${code})`);
+			throw new ServiceUnavailableException(
+				'Unable to send the verification email. Check the address and try again later.',
+			);
+		}
 		return { success: true };
 	}
 	async verifyEmail(raw: string) {

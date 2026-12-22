@@ -1,6 +1,6 @@
 import './auth-test-support';
 import { listenOnLoopback } from './test-server';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
@@ -478,6 +478,58 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			expect(wire(await current(a)).errors).toBeDefined();
 		} finally {
 			service.mail = undefined;
+		}
+	});
+	it('reports a failed verification email clearly, without logging the address or link (mock SMTP)', async () => {
+		const a = await signup();
+		const service = app.get<AccountSecurityService>(AccountSecurityService) as unknown as {
+			mail?: { sendMail: jest.Mock<Promise<unknown>, [{ text: string }]> };
+		};
+		const sendMail = jest.fn<Promise<unknown>, [{ text: string }]>().mockResolvedValue({});
+		const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+		const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+		const security = () => db.collection('authSecurity').findOne({ memberId: new Types.ObjectId(a.id) });
+		const confirm = (token: string) => a.client.post('/auth/email/verification/confirm').set(headers).send({ token });
+		service.mail = { sendMail };
+		try {
+			await api(a, 'email/verification/request', { email: 'first@example.com' });
+			expect((await confirm(sendMail.mock.calls[0][0].text.split('#verify=')[1])).status).toBe(201);
+
+			sendMail.mockRejectedValue(
+				Object.assign(new Error('Recipient refused: 550 <second@example.com> no such user'), {
+					code: 'EENVELOPE',
+					responseCode: 550,
+				}),
+			);
+			const failed = await api(a, 'email/verification/request', { email: 'second@example.com' });
+			expect(failed.status).toBe(503);
+			expect(wire(failed)).toEqual({
+				statusCode: 503,
+				error: 'Service Unavailable',
+				message: 'Unable to send the verification email. Check the address and try again later.',
+			});
+			const unsent = sendMail.mock.calls[1][0].text.split('#verify=')[1];
+			const logged = JSON.stringify([warn.mock.calls, error.mock.calls]);
+			expect(warn.mock.calls).toEqual([['Verification email was not sent (EENVELOPE)']]);
+			expect(logged).not.toContain('second@example.com');
+			expect(logged).not.toContain(unsent);
+			expect((await security())?.recoveryEmail).toBe('first@example.com');
+
+			const forgot = await a.client.post('/auth/password/forgot').set(headers).send({ identifier: a.nick });
+			expect(forgot.status).toBe(201);
+			expect(wire(forgot)).toEqual({
+				message: 'If a verified recovery email is available, you will receive a reset link.',
+			});
+			expect(sendMail).toHaveBeenCalledTimes(3);
+
+			sendMail.mockResolvedValue({});
+			expect((await api(a, 'email/verification/request', { email: 'second@example.com' })).status).toBe(201);
+			expect((await confirm(sendMail.mock.calls[3][0].text.split('#verify=')[1])).status).toBe(201);
+			expect((await security())?.recoveryEmail).toBe('second@example.com');
+		} finally {
+			service.mail = undefined;
+			warn.mockRestore();
+			error.mockRestore();
 		}
 	});
 	it('expires one-time recovery credentials even before MongoDB TTL cleanup', async () => {

@@ -121,7 +121,7 @@ REST additions use JSON bodies. All state-changing browser requests require an a
 | DELETE /auth/identities/:provider | — | Owned identity; recent authentication; last usable method protected |
 | POST /auth/password/set | `{password}` | Social-only account, recent authentication; strong password, retains current session and revokes others |
 | POST /auth/recovery-codes/generate | `{}` | Recent authentication; returns ten one-time codes once; replaces old hashes |
-| POST /auth/email/verification/request | `{email}` | Recent authentication; optional SMTP; verification link expires in 30 minutes |
+| POST /auth/email/verification/request | `{email}` | Recent authentication; optional SMTP; verification link expires in 30 minutes. If the email cannot be sent: 503 "Unable to send the verification email. Check the address and try again later." |
 | POST /auth/email/verification/confirm | `{token}` | One-time token; confirms recovery email ownership; unique address enforcement |
 | POST /auth/password/forgot | `{identifier}` | Generic response whether eligible or not; verified email only |
 | POST /auth/password/reset | `{token, password}` OR `{memberNick, recoveryCode, password}` | One-use transaction/code; strong password; revokes all sessions |

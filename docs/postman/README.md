@@ -318,7 +318,7 @@ All 59 requests and every check matched the expected result.
 | Verification link | Works once; again → 401. Expired → 401 (fault-injected). Generating recovery codes cancels a pending link → 400. An address verified by another member → 409. The old address stays active until the new one is verified. |
 | Forgot password | Email sent for the username and the verified address. None for a replaced address, an unverified account or an unknown username. All five replies are identical. Sixth request → 429. |
 | Reset link | Works once; again → 401. Expired → 401 (fault-injected). Weak password → 400 and the link still works. Signs out both devices. Cancels the other pending reset link and all recovery codes (400). The verified address is kept. A reset token cannot verify an address → 401. |
-| Mail server off (fault-injected) | Forgot password: the same reply. Verification request: 500, see finding 5. The verified address did not change, and new emails worked once the server was back. |
+| Mail server off (fault-injected) | Forgot password: the same reply. Verification request: 500 in this run, now 503 (finding 5). The verified address did not change, and new emails worked once the server was back. |
 
 No link token, access token, cookie, recovery code, password or email address was found in the API logs.
 
@@ -346,10 +346,35 @@ Fixed on 2026-12-23 in `tripLInk-next`:
 3. **Submitting the page immediately after it opened could fail.** The buttons now stay disabled until the signed-in check finishes. The extra "Saved" message on this page is also gone.
 4. **Both links failed on phone-size screens.** The shared layout rebuilt the whole page when it detected a phone, which lost the token. It now keeps one page for both sizes.
 
+Fixed on 2026-12-23 in this repository:
+
+5. **With the mail server off, a verification request returned a generic 500.** It now returns 503 with "Unable to send the verification email. Check the address and try again later.", and the page shows that text in all three languages. See [the check after the fix](#email-links-run-mail-server-failure-after-the-fix).
+
 Still open (backend):
 
-5. **With the mail server off, a verification request returns a generic 500 (backend).** The body is `{"statusCode":500,"message":"Internal server error"}`, not a clear "try again later" message, and an unused link record remains until it expires.
 6. **Forgot-password timing (backend, needs a proper measurement).** The two requests that sent an email took 243 and 252 ms; the three that did not took 158–167 ms. The code does extra database work for eligible accounts, so response time might reveal which accounts have a verified address. Five requests are too few to conclude this.
+
+### Email links run: mail server failure after the fix
+
+Run on 2026-12-23 with the real API, the temporary mail server and database `tl_pmmail_672d9030963c1986760f7fa8`. All 19 checks passed. The saved "verification/request — mail server off" example was replaced with this live reply; its Postman access token is a variable.
+
+| Situation | Live result |
+| --- | --- |
+| Mail server stopped (fault-injected) | 503 `{"message":"Unable to send the verification email. Check the address and try again later.","error":"Service Unavailable","statusCode":503}`. The verified address did not change. |
+| Mail server refuses the address (550, fault-injected) | The same 503. A mail server can refuse mail because of the address or its own settings, so the API does not say which. |
+| Forgot password with the mail server stopped | 201 with the usual reply, unchanged. |
+| Mail server running again | 201. The email arrived and the new address was verified. |
+| API log | One warning per failure with only an error code, such as `ESOCKET`. No address, link or password. |
+| Security page, mail server stopped | The new message in English, Korean and Uzbek at 390px, and in English at 1100px. The button works again afterwards. |
+| Sixth request in 15 minutes | 429. The page now shows "Too many authentication requests. Please try again later." |
+
+To test it in Postman:
+
+1. Start your own API, a temporary mail server and a disposable database as in [the re-running steps](#re-running-the-email-links-collection-in-postman).
+2. Sign in as any ACTIVE disposable member (USER, AGENT or ADMIN) less than 5 minutes before the request, and set `user3Token` to the access token and `user3Email` to a new `.test` address.
+3. Stop the mail server and send `POST {{baseUrl}}/auth/email/verification/request` with `Origin: {{origin}}`, `X-TripLink-Auth: 1`, `Authorization: Bearer {{user3Token}}` and body `{"email": "{{user3Email}}"}`. This is a REST request, so there are no GraphQL Variables. Expect the 503 above.
+4. Start the mail server and send it again. Expect 201 `{"success": true}` and one email.
+5. Failed sends count towards the limit of five requests per 15 minutes. Clean up as in the re-running steps.
 
 ### Email links run: not covered
 
