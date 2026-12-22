@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -79,7 +80,7 @@ describe('Current-account authorization (e2e)', () => {
 		try {
 			if (connection) {
 				assertDatabase();
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			try {

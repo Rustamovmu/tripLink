@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
@@ -94,7 +95,7 @@ describe('Booking lifecycle and availability (e2e)', () => {
 
 	afterAll(async () => {
 		try {
-			if (connection && connection.name === testDatabase) await connection.dropDatabase();
+			if (connection && connection.name === testDatabase) await dropTestDatabase(connection);
 		} finally {
 			if (app) await app.close();
 			if (originalMongoDev) process.env.MONGO_DEV = originalMongoDev;

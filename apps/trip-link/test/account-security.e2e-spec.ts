@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { listenOnLoopback } from './test-server';
 import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -96,7 +97,7 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 		try {
 			if (db) {
 				assertDatabase();
-				await db.dropDatabase();
+				await dropTestDatabase(db);
 			}
 		} finally {
 			try {

@@ -1517,4 +1517,14 @@ Test configuration, two tests and documentation only. No application code, API, 
 - **Four suites at a time:** `apps/trip-link/test/jest-e2e.json` sets `"maxWorkers": 4`. The previous default, 11 on this computer, overloaded the shared test cluster.
 - **Clock tests:** one test in `ai.e2e-spec.ts` and one in `refresh-session.e2e-spec.ts` could fail when they ran across a clock minute. They now hold the clock.
 - Files: `apps/trip-link/test/jest-e2e.json`, `apps/trip-link/test/ai.e2e-spec.ts`, `apps/trip-link/test/refresh-session.e2e-spec.ts`, `docs/backend-acceptance.md`, this log, and the local `AGENTS.md`.
-- Validation: three full API runs in a row passed 260 of 260 tests, and the batch suite passed 17 of 17 alongside the third. The type check and non-fixing lint passed. The full runs left no test database behind. Three single-test runs with `-t` left empty ones, which were dropped by exact name; that gap remains. Details: [backend acceptance](backend-acceptance.md#integration-test-workers-and-clock-tests--2026-12-23).
+- Validation: three full API runs in a row passed 260 of 260 tests, and the batch suite passed 17 of 17 alongside the third. The type check and non-fixing lint passed. The full runs left no test database behind. Three single-test runs with `-t` left empty ones, which were dropped by exact name; the next entry fixes that. Details: [backend acceptance](backend-acceptance.md#integration-test-workers-and-clock-tests--2026-12-23).
+
+## Test database cleanup in every suite — 2026-12-23
+
+Integration test cleanup and documentation only. No application code, API, schema, permission, Postman or frontend change. Nestar's tests have no database cleanup.
+
+- **Problem:** twelve suites dropped their database while index builds were still running. A quick run, such as a single test with `-t`, could leave an empty database on the shared test cluster.
+- **Fix:** all twelve use the existing `dropTestDatabase` helper. `booking-expiry` has two connections to its database, so it also waits for the second one first; the helper alone was not enough there.
+- Files: `apps/trip-link/test/` `account-security`, `ai`, `auth`, `board-article`, `booking`, `comment`, `refresh-session`, `review`, `tour-interactions` and `tour` (`.e2e-spec.ts`); `apps/batch/test/` `booking-expiry` and `ranking` (`.e2e-spec.ts`); `docs/backend-acceptance.md`; this log.
+- Validation: one quick test per suite left 3 or 4 databases per round before the change and none in three rounds after it. Full runs passed: API 260 of 260 and batch 17 of 17, with no database left behind. The type check and non-fixing lint passed. Details: [backend acceptance](backend-acceptance.md#test-database-cleanup-in-every-suite--2026-12-23).
+- Limit: if the cluster stalls for more than 10 seconds during cleanup, one empty database can still be left.

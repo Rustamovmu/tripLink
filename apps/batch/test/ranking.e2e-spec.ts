@@ -1,4 +1,5 @@
 import '../../trip-link/test/auth-test-support';
+import { dropTestDatabase } from '../../trip-link/test/test-database';
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
@@ -84,7 +85,7 @@ describe('Ranking recalculation (disposable MongoDB)', () => {
 		try {
 			if (connection) {
 				assertDatabase();
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			try {

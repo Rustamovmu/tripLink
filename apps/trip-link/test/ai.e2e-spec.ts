@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -103,7 +104,7 @@ describe('Authenticated AI HTTP and shared Mongo quotas (mocked Gemini)', () => 
 		try {
 			if (connection) {
 				assertDatabase();
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			if (app) await app.close();

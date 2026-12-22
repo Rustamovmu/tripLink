@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
@@ -64,7 +65,7 @@ describe('Tour favorites and visited history (e2e)', () => {
 	afterAll(async () => {
 		try {
 			if (connection && connection.name === database && /^tl_int_e2e_[a-f0-9]{24}$/.test(database))
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 		} finally {
 			if (app) await app.close();
 			if (originalMongo === undefined) delete process.env.MONGO_DEV;

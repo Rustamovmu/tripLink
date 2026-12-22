@@ -1,4 +1,5 @@
 import './auth-test-support';
+import { dropTestDatabase } from './test-database';
 import { listenOnLoopback } from './test-server';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
@@ -80,7 +81,7 @@ describe('Tour CRUD, search and publication (real GraphQL e2e)', () => {
 	afterAll(async () => {
 		try {
 			if (connection && connection.name === database && /^tl_tour_e2e_[a-f0-9]{24}$/.test(database))
-				await connection.dropDatabase();
+				await dropTestDatabase(connection);
 		} finally {
 			try {
 				if (app) await app.close();

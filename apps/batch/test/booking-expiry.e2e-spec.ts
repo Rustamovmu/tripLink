@@ -1,4 +1,5 @@
 import '../../trip-link/test/auth-test-support';
+import { dropTestDatabase, INDEX_BUILD_WAIT_MS, waitForIndexes } from '../../trip-link/test/test-database';
 import { listenOnLoopback } from '../../trip-link/test/test-server';
 import { INestApplication, InternalServerErrorException, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -104,7 +105,9 @@ describe('Scheduled unpaid expiry (real disposable MongoDB)', () => {
 		try {
 			if (connection) {
 				assertDatabase(connection);
-				await connection.dropDatabase();
+				// The API app builds most of the indexes, on its own connection to the same database.
+				if (apiConnection) await waitForIndexes(apiConnection, INDEX_BUILD_WAIT_MS);
+				await dropTestDatabase(connection);
 			}
 		} finally {
 			try {
