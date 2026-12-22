@@ -1553,3 +1553,18 @@ Backend security fix, tests and documentation. The request, reply text, status a
 - Validation: the three new test cases failed before the change. Afterwards the type check, non-fixing lint, 188 unit tests, 263 API integration tests and 17 batch integration tests passed. In the live check, an emailed link reset the password and the new password signed in; the API log held no warnings, addresses, usernames or links.
 - Not tested: a real mail provider, and timing over the internet.
 - Cleanup: every temporary API and mail server stopped, all disposable databases dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
+
+## Limit on reset emails per account — 2026-12-23
+
+Backend security change, tests and documentation. The request, reply text and status are unchanged. No schema, permission or frontend change. Nestar has no password reset or request limiter.
+
+- **Before:** only the IP address was limited, to five requests every 15 minutes. All five emails could go to one person, and more IP addresses meant more emails.
+- **Rule:** an account gets at most three reset emails in each 15-minute window (starting at :00, :15, :30 and :45), counting username and email requests from every IP address together. At the limit the reply is the same, no link or email is created, and the API logs one line without the username or address.
+- **No lockout:** a reset link lasts 15 minutes too, so an unused link still works when the next window starts.
+- **Trade-offs:** a persistent attacker can still cause 12 emails an hour to one person. A stricter limit, such as three an hour, would let them leave the owner without a working link for most of that hour. Failed sends count, so after three failures the owner waits up to 15 minutes.
+- **Code:** `allow()` in the request limiter counts one use and answers yes or no. `consume()` now uses it and still returns 429. The new check runs in the background after the reply, so it does not delay the reply.
+- Files: `apps/trip-link/src/components/auth/auth-rate-limit.service.ts`, `apps/trip-link/src/components/auth/account-security.service.ts`, `apps/trip-link/test/account-security.e2e-spec.ts`, `docs/account-security.md`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: the two new tests failed before the change. Afterwards the type check, non-fixing lint, 188 unit tests, 265 API integration tests and 17 batch integration tests passed. The [live check](postman/README.md#email-links-run-limit-on-reset-emails) with real emails passed all 10 checks.
+- Not changed: verification emails are still limited only per IP address, and a signed-in member can send them to any address.
+- Not tested: a real mail provider. Response time was not measured again.
+- Cleanup: the temporary API and mail server stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.

@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { Model, Types, ClientSession } from 'mongoose';
 import * as nodemailer from 'nodemailer';
 import { AuthService, AuthTokenPayload } from './auth.service';
+import { AuthRateLimitService } from './auth-rate-limit.service';
 import { AuthSessionService, RefreshSession } from './auth-session.service';
 import { AuthRecordsService, digest, randomSecret, Provider } from './auth-records.service';
 import { validateNewPassword } from './account-policy';
@@ -49,6 +50,7 @@ export class AccountSecurityService {
 		private readonly records: AuthRecordsService,
 		private readonly auth: AuthService,
 		private readonly sessions: AuthSessionService,
+		private readonly limits: AuthRateLimitService,
 		config: ConfigService,
 	) {
 		this.frontend =
@@ -287,6 +289,11 @@ export class AccountSecurityService {
 				.lean()
 				.exec();
 			if (account) {
+				// A link works for 15 minutes too, so the owner still has a working one when this limit is reached.
+				if (!(await this.limits.allow('forgot-account', String(account._id), 3, 15 * 60000))) {
+					this.logger.warn('Password reset email was not sent (account limit reached)');
+					return;
+				}
 				const raw = await this.records.create(
 					'RESET',
 					{

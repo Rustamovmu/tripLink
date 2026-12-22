@@ -8,6 +8,14 @@ export class AuthRateLimitService {
 		@InjectModel('AuthRateLimit') private readonly limits: Model<{ _id: string; count: number; expiresAt: Date }>,
 	) {}
 	async consume(scope: string, identifier: string, maximum: number, windowMs = 60000) {
+		if (!(await this.allow(scope, identifier, maximum, windowMs)))
+			throw new HttpException(
+				{ message: 'Too many authentication requests. Please try again later.', authCode: 'AUTH_RATE_LIMITED' },
+				429,
+			);
+	}
+	/** Counts one use and tells whether it is still within the limit. */
+	async allow(scope: string, identifier: string, maximum: number, windowMs: number) {
 		const bucket = Math.floor(Date.now() / windowMs);
 		const key = createHash('sha256').update(`${scope}:${identifier}:${bucket}`).digest('hex');
 		// Matching on _id alone lets MongoDB retry a concurrent first upsert instead of failing it with a duplicate key.
@@ -19,10 +27,6 @@ export class AuthRateLimitService {
 			)
 			.lean()
 			.exec();
-		if (!entry || entry.count > maximum)
-			throw new HttpException(
-				{ message: 'Too many authentication requests. Please try again later.', authCode: 'AUTH_RATE_LIMITED' },
-				429,
-			);
+		return !!entry && entry.count <= maximum;
 	}
 }

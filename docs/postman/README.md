@@ -404,6 +404,30 @@ Above 60% in both runs was set in advance as the sign of a real leak. Chance alo
 - **Limits:** the requests came from the same computer as the API. The five-request numbers were worked out from the single requests. The request limit ran normally, but its stored counters were lowered in the disposable database so that all requests fit.
 - **In Postman:** the saved `password/forgot` requests and replies are unchanged. The email now arrives a moment after the reply.
 
+### Email links run: limit on reset emails
+
+Since 2026-12-23 an account gets at most three reset emails in each 15-minute clock window, whichever IP address, username or email address the requests use ([rule and reasons](../account-security.md#gh-sessions-and-security)). It was checked the same day with the real API, the temporary mail server and database `tl_pmlimit_bf9473ccee9ec9666a864cb4`. All 10 checks passed.
+
+| Situation | Live result |
+| --- | --- |
+| Seven requests for one account from seven IP addresses, by username and by email address | 201 with the usual reply every time. Three emails arrived. |
+| Another account in the same window | 201, and its email arrived. |
+| Newest link while the limit is reached | It reset the password. The new password signs in and the old one does not. |
+| Six requests from one IP address in one window | Five times 201, then 429 `AUTH_RATE_LIMITED`, as before. |
+| API log | "Password reset email was not sent (account limit reached)" for each of the four emails not sent. No username, address, link, password or IP address. |
+| Stored counters | A hash, numbers and a date. No username, address or IP address. |
+
+The IP addresses were simulated with the `X-Forwarded-For` header, so this API ran with `AUTH_TRUST_PROXY_HOPS=1`. The Postman test below does not need that.
+
+To test it in Postman:
+
+1. Start your own API, a temporary mail server and a disposable database as in [the re-running steps](#re-running-the-email-links-collection-in-postman), then run folders 0 and 1. USER now has the verified address `{{userEmail2}}`.
+2. Instead of folder 2, send `POST {{baseUrl}}/auth/password/forgot` four times inside one 15-minute clock window with `Origin: {{origin}}`, `X-TripLink-Auth: 1` and body `{"identifier": "{{userNick}}"}`. Use `{{userEmail2}}` in some of them. No access token is needed. This is a REST request, so there are no GraphQL Variables.
+3. Expect 201 with the same message four times, but only three emails and one new line in the API log.
+4. Send it once more in the next window. Expect 201 and one email.
+5. Expected rejections: 403 without `X-TripLink-Auth` or with an `Origin` that is not allowed, 400 for an empty identifier, and 429 for the sixth request from one IP address in a window.
+6. Clean up as in the re-running steps.
+
 ### Email links run: not covered
 
 Real mail providers, spam filtering, delivery delays, production HTTPS, other browsers and physical phones. Phone size was tested in headless Chrome at 390px.
@@ -414,7 +438,7 @@ Real mail providers, spam filtering, delivery delays, production HTTPS, other br
 2. Start your own API as in step 1 of [the marketplace instructions](#re-running-the-marketplace-collection-in-postman), with `SMTP_ENABLED=true`, the matching `SMTP_*` values and `EMAIL_FROM`.
 3. Import the collection, select a disposable environment, and set `baseUrl`, `origin` and fresh usernames and `.test` addresses.
 4. Run folders 0–3 in order inside one 15-minute clock window. After each email, copy the token into the variable named in the next request's description.
-5. Run folder 4 in the next window, or on another disposable database. Follow the descriptions for the database changes and for stopping the mail server. Start it again before "password/forgot — mail server on again".
+5. Run folder 4 in the next window, or on another disposable database. Follow the descriptions for the database changes and for stopping the mail server. Start it again before "password/forgot — mail server on again". Send each `password/forgot` request in this folder only once: together they use all three reset emails that USER3 can get in one window, and the failed one counts too.
 6. Clean up: stop the servers, verify the exact database name before dropping it, and delete the stored emails, the certificate and the environment values.
 
 ### Email links run: cleanup

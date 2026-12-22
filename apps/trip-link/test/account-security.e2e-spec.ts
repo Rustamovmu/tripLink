@@ -13,7 +13,7 @@ const bcryptApi = bcrypt as unknown as { hash(value: string, rounds: number): Pr
 import { AppModule } from '../src/app.module';
 import { OidcProviderService } from '../src/components/auth/oidc-provider.service';
 import { AccountSecurityService } from '../src/components/auth/account-security.service';
-import { AuthRecordsService } from '../src/components/auth/auth-records.service';
+import { AuthRecordsService, digest } from '../src/components/auth/auth-records.service';
 import { TokenService } from '../src/components/auth/token.service';
 import { MemberType } from '../src/libs/enums/member.enum';
 jest.setTimeout(60000);
@@ -179,12 +179,17 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 	}
 	const current = (actor: Actor) =>
 		gql(actor.client, 'query{getCurrentMember{_id memberType}}', undefined, actor.token);
-	const forgotPassword = (actor: Actor, identifier: string) =>
-		actor.client.post('/auth/password/forgot').set(headers).send({ identifier });
+	const forgotPassword = (actor: Actor, identifier: string, ip?: string) =>
+		actor.client
+			.post('/auth/password/forgot')
+			.set(headers)
+			.set(ip ? { 'X-Forwarded-For': ip } : {})
+			.send({ identifier });
 	/** Waits up to 20 s for work that the API finishes after its reply. The caller then checks the result. */
 	async function until(done: () => boolean) {
-		const end = Date.now() + 20000;
-		while (!done() && Date.now() < end) await new Promise<void>((resolve) => setTimeout(resolve, 20));
+		// Not Date.now(), because some tests hold the clock.
+		const end = performance.now() + 20000;
+		while (!done() && performance.now() < end) await new Promise<void>((resolve) => setTimeout(resolve, 20));
 	}
 	/** A member with a verified recovery email. Only the mail server is mocked; callers must unset `service.mail`. */
 	async function recoverable(email: string) {
@@ -631,6 +636,66 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			}
 		},
 	);
+	it('sends an account at most three reset emails per window, whatever IP address or identifier asks (mock SMTP)', async () => {
+		const { actor: other } = await recoverable('other@example.com');
+		const { actor, service, sendMail } = await recoverable('limited@example.com');
+		const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+		const server = app.getHttpAdapter().getInstance() as { set(name: string, value: unknown): unknown };
+		// Hold the clock so that no window ends during the test. An hour ahead keeps MongoDB from expiring the counters.
+		const start = Math.ceil(Date.now() / 900000) * 900000 + 3600000;
+		const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
+		server.set('trust proxy', 1);
+		try {
+			const replies = await Promise.all(
+				[1, 2, 3, 4, 5, 6, 7].map((n) =>
+					forgotPassword(actor, n % 2 ? actor.nick : 'limited@example.com', `203.0.113.${n}`),
+				),
+			);
+			expect(replies.map((reply) => [reply.status, wire(reply)])).toEqual(Array(7).fill([201, forgotReply]));
+			await until(() => sendMail.mock.calls.length + warn.mock.calls.length > 6);
+			expect(sendMail.mock.calls.map(([mail]) => mail.to)).toEqual(Array(3).fill('limited@example.com'));
+			expect(warn.mock.calls).toEqual(Array(4).fill(['Password reset email was not sent (account limit reached)']));
+
+			await forgotPassword(other, other.nick, '203.0.113.8');
+			await until(() => sendMail.mock.calls.length > 3);
+			expect(sendMail.mock.calls.at(-1)?.[0].to).toBe('other@example.com');
+		} finally {
+			server.set('trust proxy', false);
+			service.mail = undefined;
+			clock.mockRestore();
+			warn.mockRestore();
+		}
+	});
+	it('sends a reset email again when the next window starts, before the first link expires (mock SMTP)', async () => {
+		const { actor, service, sendMail } = await recoverable('window@example.com');
+		const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+		const start = Math.ceil(Date.now() / 900000) * 900000 + 3600000;
+		const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
+		try {
+			await Promise.all([1, 2, 3].map(() => forgotPassword(actor, actor.nick)));
+			await until(() => sendMail.mock.calls.length > 2);
+			expect(sendMail).toHaveBeenCalledTimes(3);
+
+			clock.mockReturnValue(start + 899999);
+			await forgotPassword(actor, actor.nick);
+			await until(() => sendMail.mock.calls.length + warn.mock.calls.length > 3);
+			expect(sendMail).toHaveBeenCalledTimes(3);
+
+			clock.mockReturnValue(start + 900000);
+			await forgotPassword(actor, actor.nick);
+			await until(() => sendMail.mock.calls.length > 3);
+			expect(sendMail).toHaveBeenCalledTimes(4);
+
+			// Every link lives until the next email is allowed, so the limit cannot lock the owner out.
+			const first = digest(sendMail.mock.calls[0][0].text.split('#reset=')[1]);
+			const link = await db.collection<{ _id: string; expiresAt: Date }>('authTransactions').findOne({ _id: first });
+			expect(link?.expiresAt.getTime()).toBeGreaterThanOrEqual(start + 900000);
+		} finally {
+			service.mail = undefined;
+			clock.mockRestore();
+			warn.mockRestore();
+		}
+	});
 	it('expires one-time recovery credentials even before MongoDB TTL cleanup', async () => {
 		const a = await signup();
 		const raw = await app.get(AuthRecordsService).create('RESET', { memberId: a.id, revision: 0 }, -1);
