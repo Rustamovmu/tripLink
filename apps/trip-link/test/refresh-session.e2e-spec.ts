@@ -191,7 +191,13 @@ describe('Rotating refresh sessions (real HTTP and MongoDB)', () => {
 		const id = randomUUID();
 		const responses = await Promise.all([refresh(a, id, a.cookie), refresh(a, id, a.cookie)]);
 		expect(responses.map((r) => r.status)).toEqual([201, 201]);
-		expect(responses[0].headers['set-cookie'][0]).toEqual(responses[1].headers['set-cookie'][0]);
+		// Max-Age is the time left when each reply is sent, so the two replies can differ by a second or two.
+		const [first, second] = responses.map((response) => {
+			const cookie = response.headers['set-cookie'][0];
+			return { maxAge: Number(/; Max-Age=(\d+)/.exec(cookie)?.[1]), rest: cookie.replace(/; Max-Age=\d+/, '') };
+		});
+		expect(first.rest).toEqual(second.rest);
+		expect(Math.abs(first.maxAge - second.maxAge)).toBeLessThanOrEqual(2);
 		expect(body(await check(a)).errors).toBeUndefined();
 	});
 	it('rejects unrelated old-token reuse and revokes the family immediately', async () => {

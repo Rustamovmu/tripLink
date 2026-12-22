@@ -499,7 +499,16 @@ Two problems appeared when the API suites (`--maxWorkers=4`) and the batch suite
 | --- | --- | --- |
 | Five suites started together, 3 rounds: chat test | Failed 3 of 3 | Passed 3 of 3 |
 | Same rounds: leftover databases | 3 | 0 |
-| Full API and batch run together: chat suite | Failed in 2 of 3 runs that day | Passed (1 run) |
+| Full API and batch run together: chat suite | Failed in 2 of 3 runs that day | Passed 2 of 2 |
 | Full API and batch run together: leftover databases | 0 | 0 |
 
-The full run after the fix passed 258 of 259 API tests and 17 of 17 batch tests. The one failure has a different cause: `refresh-session.e2e-spec.ts`, "allows one atomic rotation and an idempotent same-operation recovery", compares two whole cookies. Their tokens and `Expires` values were identical, but `Max-Age` was 604799 in one and 604798 in the other because the replies fell on either side of a second. The API behaved correctly.
+The first full run after the fix passed 258 of 259 API tests and 17 of 17 batch tests. The one failure had a different cause: `refresh-session.e2e-spec.ts`, "allows one atomic rotation and an idempotent same-operation recovery", compared two whole cookies. Their tokens and `Expires` values were identical, but `Max-Age` was 604799 in one and 604798 in the other because the replies fell on either side of a second. The API behaved correctly. The test now requires everything except `Max-Age` to be identical and allows `Max-Age` to differ by at most 2 seconds.
+
+| Final check | Result |
+| --- | --- |
+| Type check, whole-repository non-fixing lint | Passed |
+| Full API integration run | 259 tests / 19 suites passed (159 s, `--maxWorkers=4`) |
+| Full batch integration run | 17 tests / 3 suites passed (62 s, alongside the API run) |
+| Leftover test databases | 0 |
+
+Unit tests were not rerun because only integration tests and documentation changed.
