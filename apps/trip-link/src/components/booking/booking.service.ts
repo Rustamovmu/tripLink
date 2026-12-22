@@ -8,7 +8,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { isValidObjectId, Model, Types } from 'mongoose';
+import { type ClientSession, isValidObjectId, Model, Types } from 'mongoose';
 import {
 	AgentBookingsInquiry,
 	AllBookingsInquiry,
@@ -157,7 +157,7 @@ export class BookingService {
 					.session(session)
 					.lean<BookingDocumentShape>()
 					.exec();
-				if (!booking) throw new NotFoundException(Message.NO_DATA_FOUND);
+				if (!booking) throw await this.unavailableBooking(bookingId, { agentId: new Types.ObjectId(agentId) }, session);
 
 				const now = new Date();
 				const updatedTour = await this.tourModel
@@ -269,7 +269,8 @@ export class BookingService {
 					.session(session)
 					.lean<BookingDocumentShape>()
 					.exec();
-				if (!booking) throw new NotFoundException(Message.NO_DATA_FOUND);
+				if (!booking)
+					throw await this.unavailableBooking(input.bookingId, { userId: new Types.ObjectId(userId) }, session);
 				if (booking.selectedDate.getTime() <= Date.now()) {
 					throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
 				}
@@ -419,10 +420,18 @@ export class BookingService {
 				.lean<Booking>()
 				.exec();
 
-			if (!rejectedBooking) throw new NotFoundException(Message.NO_DATA_FOUND);
+			if (!rejectedBooking) {
+				throw await this.unavailableBooking(input.bookingId, { agentId: new Types.ObjectId(agentId) });
+			}
 			return rejectedBooking;
 		} catch (error: unknown) {
-			if (error instanceof BadRequestException || error instanceof NotFoundException) throw error;
+			if (
+				error instanceof BadRequestException ||
+				error instanceof ConflictException ||
+				error instanceof NotFoundException
+			) {
+				throw error;
+			}
 			if (error instanceof Error && (error.name === 'ValidationError' || error.name === 'CastError')) {
 				throw new BadRequestException(Message.BAD_REQUEST);
 			}
@@ -473,7 +482,7 @@ export class BookingService {
 					.session(session)
 					.lean<BookingDocumentShape>()
 					.exec();
-				if (!booking) throw new NotFoundException(Message.NO_DATA_FOUND);
+				if (!booking) throw await this.unavailableBooking(bookingId, { userId: new Types.ObjectId(userId) }, session);
 
 				// A real tour write makes concurrent status changes conflict with this transaction.
 				// Only the internal version changes; seat counts and public timestamps remain untouched.
@@ -688,7 +697,7 @@ export class BookingService {
 					.session(session)
 					.lean<BookingDocumentShape>()
 					.exec();
-				if (!booking) throw new NotFoundException(Message.NO_DATA_FOUND);
+				if (!booking) throw await this.unavailableBooking(bookingId, { agentId: new Types.ObjectId(agentId) }, session);
 
 				const tour = await this.tourModel.findById(booking.tourId).session(session).lean<TourDocumentShape>().exec();
 				if (!tour) throw new NotFoundException(Message.NO_DATA_FOUND);
@@ -752,6 +761,21 @@ export class BookingService {
 		} finally {
 			await session.endSession();
 		}
+	}
+
+	// Only the owner learns that a booking exists in another state; a missing or foreign booking stays NOT_FOUND.
+	private async unavailableBooking(
+		bookingId: string,
+		owner: { userId: Types.ObjectId } | { agentId: Types.ObjectId },
+		session: ClientSession | null = null,
+	): Promise<ConflictException | NotFoundException> {
+		const owned = await this.bookingModel
+			.exists({ _id: bookingId, ...owner })
+			.session(session)
+			.exec();
+		return owned
+			? new ConflictException(Message.BOOKING_ACTION_UNAVAILABLE)
+			: new NotFoundException(Message.NO_DATA_FOUND);
 	}
 
 	private async aggregateBookings(

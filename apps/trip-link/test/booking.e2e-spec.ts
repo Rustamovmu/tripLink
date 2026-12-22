@@ -282,6 +282,55 @@ describe('Booking lifecycle and availability (e2e)', () => {
 		await expectSeats(tour, 1, 1, 'ACTIVE');
 	});
 
+	it('reports CONFLICT for an own booking in the wrong state and NOT_FOUND for foreign or missing bookings', async () => {
+		const conflict = {
+			message: 'This action is not available for the booking in its current state!',
+			extensions: { code: 'CONFLICT' },
+		};
+		const notFound = { message: 'No data found!', extensions: { code: 'NOT_FOUND' } };
+		const reject = (bookingId: string, token: string) =>
+			inputAction('rejectBooking', 'BookingRejectionInput', { bookingId, rejectionReason: 'State check' }, token);
+		const act = (action: string) => (bookingId: string, token: string) => bookingAction(action, bookingId, token);
+		const agentActions = { confirm: act('confirmBooking'), reject, complete: act('completeBooking') };
+		const userActions = { pay: act('payBooking'), cancel };
+
+		const tour = await createTour(4);
+		const pending = await createBooking(tour, 1);
+		const paid = await createBooking(tour, 1);
+		expect((await bookingAction('confirmBooking', paid._id, agent.token)).errors).toBeUndefined();
+		expect((await bookingAction('payBooking', paid._id, user.token)).errors).toBeUndefined();
+		const departed = await createBooking(tour, 1);
+		expect((await bookingAction('confirmBooking', departed._id, agent.token)).errors).toBeUndefined();
+		await connection
+			.collection<StoredBooking>('bookings')
+			.updateOne({ _id: new Types.ObjectId(departed._id) }, { $set: { selectedDate: new Date(Date.now() - 1000) } });
+		const ids = [pending._id, paid._id, departed._id];
+		const before = await Promise.all(ids.map((id) => storedBooking(id)));
+
+		// Own booking, wrong state.
+		for (const result of [
+			await agentActions.complete(pending._id, agent.token),
+			await agentActions.confirm(paid._id, agent.token),
+			await agentActions.reject(paid._id, agent.token),
+			await userActions.pay(pending._id, user.token),
+			await userActions.pay(paid._id, user.token),
+			await userActions.cancel(paid._id, user.token),
+			await userActions.pay(departed._id, user.token),
+		])
+			expect(result.errors?.[0]).toMatchObject(conflict);
+
+		// Foreign bookings are indistinguishable from missing ones, whatever their state.
+		for (const id of [pending._id, paid._id, new Types.ObjectId().toHexString()]) {
+			for (const action of Object.values(agentActions))
+				expect((await action(id, otherAgent.token)).errors?.[0]).toMatchObject(notFound);
+			for (const action of Object.values(userActions))
+				expect((await action(id, otherUser.token)).errors?.[0]).toMatchObject(notFound);
+		}
+
+		expect(await Promise.all(ids.map((id) => storedBooking(id)))).toEqual(before);
+		await expectSeats(tour, 2, 2, 'ACTIVE');
+	});
+
 	it('does not oversell the final seat when confirmations race', async () => {
 		const tour = await createTour(1);
 		const first = await createBooking(tour, 1);

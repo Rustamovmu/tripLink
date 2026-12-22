@@ -1459,3 +1459,14 @@ Fixes findings 1 and 2 of the [marketplace live run](postman/README.md#findings)
 - API: no schema change. Over-size uploads now return HTTP 200 `PAYLOAD_TOO_LARGE` instead of `INTERNAL_SERVER_ERROR`; multipart rejections keep their status with a GraphQL-shaped body. Limits, roles and file checks are unchanged. No frontend change is required; Apollo Client 3 attaches the new body to the network error.
 - Tests: `upload.service.spec.ts` (size error during the stream and when opening it, single and batch, no leftover files), `graphql-error.spec.ts` (413 mapping), `upload.e2e-spec.ts` (exactly 15,000,000 bytes accepted; 15,000,001 bytes → HTTP 200 `PAYLOAD_TOO_LARGE` with the message, single and batch, no files kept; 11 files → 413 with the GraphQL body; malformed `map` → 400 `BAD_REQUEST`).
 - Validation: non-writing type check, non-fixing lint on the changed files (0/0), unit 187 tests/19 suites, upload integration 11/11 on a disposable `tl_up_e2e_…` database that the suite dropped. No server, Postman run, development data or repository `uploads/` was used.
+
+## Clear booking state errors — 2026-12-22
+
+Follow-up to finding 3 of the [marketplace live run](postman/README.md#findings). Booking actions looked up ID, owner and required state in one query, so a missing booking, someone else's booking and the caller's own booking in the wrong state all returned `NOT_FOUND` "No data found!". Nestar has no booking feature; its failed updates return a generic `UPDATE_FAILED`.
+
+- `apps/trip-link/src/components/booking/booking.service.ts`: when `confirmBooking`, `rejectBooking`, `completeBooking`, `cancelBooking` or `payBooking` finds no eligible booking, a second lookup by ID and owner decides the error: `CONFLICT` for the caller's own booking, otherwise `NOT_FOUND`. `rejectBooking` now passes `ConflictException` through its error handling.
+- `apps/trip-link/src/libs/enums/common.enum.ts`: `Message.BOOKING_ACTION_UNAVAILABLE`.
+- Decision: "not yours" stays `NOT_FOUND`, identical to a missing record, so the API does not confirm that another member's booking exists. Tours already separate the two cases. Reviews, articles and comments are unchanged (their wrong state is deleted or hidden), as are admin expiry/refund and review creation.
+- API: no schema or database change. The frontend already handles `CONFLICT` ("This record changed. Refresh and try again.").
+- Tests: `booking.e2e-spec.ts` covers seven own-booking state conflicts, `NOT_FOUND` for foreign and missing bookings on all five actions, and unchanged bookings and seats after the rejections.
+- Validation: non-writing type check, non-fixing lint on the changed files (0/0), unit 187 tests/19 suites, booking integration 47/47 on a disposable `tl_bk_e2e_…` database that the suite dropped. The other API integration suites, the batch suites and live Postman requests were not run.
