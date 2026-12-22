@@ -208,7 +208,15 @@ No token, cookie, recovery code or password was found in the server log.
 
 ### Password reset run: finding
 
-**The other recovery codes keep working after a reset.** A reset uses one code and leaves the other nine valid. Someone who copied the whole list could therefore reset the password again after the owner has recovered the account. Creating new codes invalidates the old list. Reported, not changed.
+**The other recovery codes keep working after a reset.** A reset uses one code and leaves the other nine valid. Someone who copied the whole list could therefore reset the password again after the owner has recovered the account. Creating new codes invalidates the old list.
+
+**Fixed later on 2026-12-22, after this run.** A successful reset, by recovery code or emailed link, now cancels every remaining recovery code. The fix is covered by integration tests and has not been run live. The saved collection still records the earlier behaviour, so three examples in folder 4 are outdated:
+
+| Saved example | Saved result | Result now |
+| --- | --- | --- |
+| GET security — nine codes remaining and PASSWORD_RECOVERED event | `recoveryCodesRemaining: 9` | `recoveryCodesRemaining: 0` |
+| password/reset — another unused code from the same list | 201 | 400 "Unable to recover this account. Check your recovery details." |
+| login — password from the second reset works | Signed in | `UNAUTHENTICATED`, because the second reset is refused; `newPassword` stays valid |
 
 ### Password reset run: not covered
 
@@ -220,7 +228,8 @@ Reset links sent by email, because they need a real mail server. The integration
 2. Import the collection, select a disposable environment, and set `baseUrl` and fresh `userNick` and `user2Nick` values. Scripts store tokens, cookies and codes in that environment. Each request turns the cookie jar off, because two devices are simulated.
 3. Run the folders in order, once, inside one 15-minute clock window (starting at :00, :15, :30 or :45). Resets are limited to 10 and forgot-password requests to 5 per window. Send the first forgot-password request twice more before the sixth-request example.
 4. Before "recovery-codes/generate — sign-in older than 5 minutes", set `lastAuthenticatedAt` of the device 1 session in `refreshSessions` to 6 minutes ago in the disposable database. Its `_id` is the `sid` claim of `device1Token`.
-5. Clean up: stop your server, verify the exact database name before dropping it, and clear the environment values.
+5. In folder 4, expect the [current results](#password-reset-run-finding) for the three outdated examples. The collection's scripts only store values and do not check results, so compare the responses yourself.
+6. Clean up: stop your server, verify the exact database name before dropping it, and clear the environment values.
 
 ### Password reset run: cleanup
 

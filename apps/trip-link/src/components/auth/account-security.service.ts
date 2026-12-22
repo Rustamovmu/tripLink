@@ -325,6 +325,8 @@ export class AccountSecurityService {
 					throw new BadRequestException('Unable to recover this account. Check your recovery details.');
 			}
 			await this.records.serialize(memberId, session);
+			// A copied list must stop working once the account is recovered, whichever reset method was used.
+			await this.records.security.updateOne({ memberId }, { $set: { recoveryCodeHashes: [] } }, { session }).exec();
 			const updated = await this.members
 				.updateOne(
 					{ _id: memberId, memberStatus: MemberStatus.ACTIVE },

@@ -31,6 +31,7 @@ interface SecurityResponse {
 	identities: { provider: string }[];
 	authorizationUrl: string;
 	codes: string[];
+	recoveryCodesRemaining: number;
 	emailDeliveryAvailable: boolean;
 	authCode: string;
 }
@@ -85,6 +86,11 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 		await listenOnLoopback(app);
 		for (const name of ['Member', 'AuthIdentity', 'AuthTransaction', 'AuthSecurity', 'AuthRateLimit', 'RefreshSession'])
 			await db.model(name).init();
+	});
+	beforeEach(async () => {
+		// Every test shares one loopback IP; limits must not depend on how many tests ran before.
+		assertDatabase();
+		await db.model('AuthRateLimit').deleteMany({}).exec();
 	});
 	afterAll(async () => {
 		try {
@@ -384,7 +390,55 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 		expect(wire(await current(a)).errors).toBeDefined();
 		expect(
 			(await db.collection('authSecurity').findOne({ memberId: new Types.ObjectId(a.id) }))?.recoveryCodeHashes,
-		).toHaveLength(9);
+		).toHaveLength(0);
+	});
+	it('cancels every remaining recovery code after a reset, keeps them after a failed one and accepts a new list', async () => {
+		const a = await signup();
+		const other = await signup();
+		const reset = (recoveryCode: string, next: string) =>
+			a.client.post('/auth/password/reset').set(headers).send({ memberNick: a.nick, recoveryCode, password: next });
+		const remaining = async (id: string) =>
+			(
+				await db
+					.collection<{ recoveryCodeHashes: string[] }>('authSecurity')
+					.findOne({ memberId: new Types.ObjectId(id) })
+			)?.recoveryCodeHashes;
+		const codes = wire(await api(a, 'recovery-codes/generate')).codes;
+		expect((await api(other, 'recovery-codes/generate')).status).toBe(201);
+		expect((await reset('x'.repeat(24), 'Rejected memorable passphrase!')).status).toBe(400);
+		expect(await remaining(a.id)).toHaveLength(10);
+
+		const recovered = 'Recovered memorable passphrase!';
+		expect((await reset(codes[0], recovered)).status).toBe(201);
+		expect(await remaining(a.id)).toHaveLength(0);
+		expect(await remaining(other.id)).toHaveLength(10);
+		expect((await reset(codes[1], 'Attacker memorable passphrase!')).status).toBe(400);
+
+		const signedIn = await gql(
+			a.client,
+			'mutation($input:LoginInput!){login(input:$input){accessToken member{_id memberType}}}',
+			{ memberNick: a.nick, memberPassword: recovered },
+		);
+		expect(wire(signedIn).errors).toBeUndefined();
+		const owner = { ...a, token: wire(signedIn).data.login.accessToken };
+		expect(wire(await api(owner, 'security', {}, 'get')).recoveryCodesRemaining).toBe(0);
+		const renewed = wire(await api(owner, 'recovery-codes/generate')).codes;
+		expect(renewed).toHaveLength(10);
+		expect((await reset(codes[1], 'Attacker memorable passphrase!')).status).toBe(400);
+		expect((await reset(renewed[0], 'Renewed memorable passphrase!')).status).toBe(201);
+	});
+	it('lets only one of two different recovery codes succeed at the same time', async () => {
+		const a = await signup();
+		const codes = wire(await api(a, 'recovery-codes/generate')).codes;
+		const responses = await Promise.all(
+			[codes[0], codes[1]].map((recoveryCode) =>
+				a.client
+					.post('/auth/password/reset')
+					.set(headers)
+					.send({ memberNick: a.nick, recoveryCode, password: 'Concurrent memorable passphrase!' }),
+			),
+		);
+		expect(responses.map((r) => r.status).sort()).toEqual([201, 400]);
 	});
 	it('does not deliver reset mail without a verified recovery address and returns the same response', async () => {
 		const a = await signup();
@@ -393,8 +447,10 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 		expect(wire(known)).toEqual(wire(unknown));
 		expect(wire(await api(a, 'security', {}, 'get')).emailDeliveryAvailable).toBe(false);
 	});
-	it('verifies a recovery email and atomically consumes a reset token (mock SMTP)', async () => {
+	it('verifies a recovery email, atomically consumes a reset token and cancels recovery codes (mock SMTP)', async () => {
 		const a = await signup();
+		const codes = wire(await api(a, 'recovery-codes/generate')).codes;
+		expect(codes).toHaveLength(10);
 		const actual: unknown = app.get<AccountSecurityService>(AccountSecurityService);
 		const service = actual as { mail?: { sendMail: jest.Mock<Promise<unknown>, [{ text: string }]> } };
 		const sendMail = jest.fn<Promise<unknown>, [{ text: string }]>().mockResolvedValue({});
@@ -414,6 +470,11 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			const input = { token: reset, password: 'Another memorable travel passphrase!' };
 			expect((await a.client.post('/auth/password/reset').set(headers).send(input)).status).toBe(201);
 			expect((await a.client.post('/auth/password/reset').set(headers).send(input)).status).toBe(401);
+			expect(
+				(await db.collection('authSecurity').findOne({ memberId: new Types.ObjectId(a.id) }))?.recoveryCodeHashes,
+			).toHaveLength(0);
+			const oldCode = { memberNick: a.nick, recoveryCode: codes[0], password: 'Attacker memorable passphrase!' };
+			expect((await a.client.post('/auth/password/reset').set(headers).send(oldCode)).status).toBe(400);
 			expect(wire(await current(a)).errors).toBeDefined();
 		} finally {
 			service.mail = undefined;
