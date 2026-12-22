@@ -1475,8 +1475,22 @@ Follow-up to finding 3 of the [marketplace live run](postman/README.md#findings)
 
 Live check and documentation only; no code, API, schema, permission or frontend change. Nestar has no email, verification or password reset implementation.
 
-- The API sent real SMTP messages over TLS to a temporary store-only mail server on the same computer (ports 587 and 465). All 59 API requests matched the expected result. Both links also worked on the frontend page, checked in headless Chrome with a production build of a temporary copy.
-- Five findings, reported and not fixed: the link token stays in the address bar, used links show only "Something went wrong!", an immediate submit on the recovery page can fail, a verification request returns a generic 500 when the mail server is off, and forgot-password response times may differ for eligible accounts (needs measuring). Details: [live results](postman/README.md#email-links-run-findings-not-fixed).
+- The API sent real SMTP messages over TLS to a temporary store-only mail server on the same computer (ports 587 and 465). All 59 API requests matched the expected result. Both links also worked on the frontend page in a desktop-size window, checked in headless Chrome with a production build of a temporary copy. Phone size was not checked then, and both links failed there; see the next entry.
+- Five findings, reported and not fixed in this task: the link token stays in the address bar, used links show only "Something went wrong!", an immediate submit on the recovery page can fail, a verification request returns a generic 500 when the mail server is off, and forgot-password response times may differ for eligible accounts (needs measuring). Details: [live results](postman/README.md#email-links-run-findings).
 - Files: `docs/postman/triplink-email-links-live-2026-12-23.postman_collection.json` (new), `docs/postman/README.md`, `docs/account-security.md`, this log, and the local `AGENTS.md`.
 - Validation: collection JSON parsed and scanned for tokens, cookies and connection strings (none); links and anchors resolve; `git diff --check`. Unit and integration suites were not run because no code changed.
 - Cleanup: started processes stopped, disposable databases dropped after exact-name checks, temporary files deleted, `uploads/` unchanged.
+
+## Recovery page fixes for emailed links — 2026-12-23
+
+Frontend fix in `tripLInk-next`, plus documentation here. No backend code, API, schema or permission change. Nestar has no recovery page; the two separate phone and desktop layouts came from Nestar's frontend.
+
+- **Phone links:** `LayoutBasic` now keeps one page tree for both sizes. Before, detecting a phone rebuilt the page, so both emailed links lost their token at 767px and narrower. The rebuild also made `/account/complete`, the page that finishes a social sign-in, send its request twice on phones; it now sends it once.
+- **Address bar:** a script in `pages/_document.tsx` moves the one-time token into page memory before Next.js starts. `AccountRecovery` reads it once and deletes it.
+- **Messages and early submit:** used links show the API's "expired" message in English, Korean and Uzbek. The buttons stay disabled until the signed-in check finishes, and the extra "Saved" message is gone.
+- Frontend files: `libs/components/layout/LayoutBasic.tsx`, `libs/components/triplink/AccountRecovery.tsx`, `pages/_document.tsx`, `public/locales/{en,kr,uz}/common.json`, `tests/account-recovery.test.cjs` (new). Backend files: `docs/postman/README.md`, `docs/account-security.md`, this log, and the local `AGENTS.md`.
+- Validation: the five new tests failed before the fix; afterwards all 161 frontend tests, the type check, non-fixing lint, the translation check and a production build in a temporary copy passed. Of the 14 pages that use this layout, 13 matched the previous build at 390px and 1280px, apart from generated element IDs; they were compared signed out, with a stub API that returned no data. `/account/complete` redirects to the homepage in that setup, so only its request count was checked. All 50 live checks with real emails passed at 390px and 1100px ([results](postman/README.md#email-links-run-frontend-page-results)).
+- Not run: `yarn validate:contracts` stops before reading any frontend file, because its script sets a compiler option that the backend's TypeScript 6 rejects. No GraphQL document changed. Backend suites were not run because no backend code changed.
+- Not tested: a real Google, Kakao or Telegram sign-in, real mail providers, physical phones and production HTTPS.
+- Still open (backend): the generic 500 when the mail server is off, and the forgot-password timing measurement.
+- Cleanup: started processes stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.

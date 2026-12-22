@@ -318,27 +318,42 @@ All 59 requests and every check matched the expected result.
 | Verification link | Works once; again → 401. Expired → 401 (fault-injected). Generating recovery codes cancels a pending link → 400. An address verified by another member → 409. The old address stays active until the new one is verified. |
 | Forgot password | Email sent for the username and the verified address. None for a replaced address, an unverified account or an unknown username. All five replies are identical. Sixth request → 429. |
 | Reset link | Works once; again → 401. Expired → 401 (fault-injected). Weak password → 400 and the link still works. Signs out both devices. Cancels the other pending reset link and all recovery codes (400). The verified address is kept. A reset token cannot verify an address → 401. |
-| Mail server off (fault-injected) | Forgot password: the same reply. Verification request: 500, see finding 4. The verified address did not change, and new emails worked once the server was back. |
+| Mail server off (fault-injected) | Forgot password: the same reply. Verification request: 500, see finding 5. The verified address did not change, and new emails worked once the server was back. |
 
 No link token, access token, cookie, recovery code, password or email address was found in the API logs.
 
 ### Email links run: frontend page results
 
-Both links open `/account/recovery`, verify the address or reset the password, and show the success message. Opening a link does nothing until the button is pressed. Mismatched passwords are refused in the page. Tokens were not found in request URLs, `Referer` headers, browser storage or the logs.
+The first browser run used only a desktop-size window (1100px), where both links worked. **On phone-size screens (767px and narrower) both links failed:** the page dropped the token and showed the "Send reset link" form. An earlier version of this section said the links worked without mentioning phones; that was wrong. The page was fixed later the same day in `tripLInk-next`.
 
-### Email links run: findings, not fixed
+The browser check was repeated after the fix with real emails, the real API and database `tl_pmmail_bea9f02342b1f3f792c1ec43`. All 50 checks passed: 24 at 390px, the same 24 at 1100px, a log scan and the database cleanup check.
 
-1. **The token stays in the address bar (frontend).** The page removes it, then Next.js puts it back about 13 ms later, so it also stays in the browser history. The `middleware.ts` matcher `/account/:path*` makes Next.js restore the original address after loading. An unused link can be reused from there until it expires (30 minutes for verification, 15 for reset).
-2. **A used link shows only "Something went wrong!" (frontend).** The API returns "This request has expired. Please try again.", but the translation files do not contain that text. "Request a new verification email to continue." and "This verification request is no longer valid." are also missing.
-3. **Submitting the page immediately after it opens can fail (frontend).** "Send reset link" pressed at once showed "Something went wrong!" and sent no request; a second press worked. The likely cause is that the signed-out session check finishes first and marks the waiting request as outdated.
-4. **With the mail server off, a verification request returns a generic 500 (backend).** The body is `{"statusCode":500,"message":"Internal server error"}`, not a clear "try again later" message, and an unused link record remains until it expires.
-5. **Forgot-password timing (backend, needs a proper measurement).** The two requests that sent an email took 243 and 252 ms; the three that did not took 158–167 ms. The code does extra database work for eligible accounts, so response time might reveal which accounts have a verified address. Five requests are too few to conclude this.
+| Area | Result at both sizes |
+| --- | --- |
+| Opening a link | Shows its own form and changes nothing until the button is pressed. |
+| Using a link | Verifies the address or resets the password, and shows one success message. Mismatched passwords are refused in the page. |
+| Used link | The API returns 401 and the page shows "This request has expired. Please try again." The password does not change. |
+| Token | Gone from the address bar once the page loads. Not found in browser storage, the page, request URLs, `Referer` headers or the logs. Sent only to the two auth endpoints. |
 
-A small detail: success messages on this page appear together with a second message, "Saved".
+Reloading the page after opening a link shows the "Send reset link" form, because the token is kept only in memory. Open the emailed link again to continue.
+
+### Email links run: findings
+
+Fixed on 2026-12-23 in `tripLInk-next`:
+
+1. **The token stayed in the address bar.** The page removed it, then Next.js put it back about 13 ms later. A small script in `pages/_document.tsx` now takes it out before Next.js starts.
+2. **A used link showed only "Something went wrong!".** Three API messages were missing from the English, Korean and Uzbek translation files.
+3. **Submitting the page immediately after it opened could fail.** The buttons now stay disabled until the signed-in check finishes. The extra "Saved" message on this page is also gone.
+4. **Both links failed on phone-size screens.** The shared layout rebuilt the whole page when it detected a phone, which lost the token. It now keeps one page for both sizes.
+
+Still open (backend):
+
+5. **With the mail server off, a verification request returns a generic 500 (backend).** The body is `{"statusCode":500,"message":"Internal server error"}`, not a clear "try again later" message, and an unused link record remains until it expires.
+6. **Forgot-password timing (backend, needs a proper measurement).** The two requests that sent an email took 243 and 252 ms; the three that did not took 158–167 ms. The code does extra database work for eligible accounts, so response time might reveal which accounts have a verified address. Five requests are too few to conclude this.
 
 ### Email links run: not covered
 
-Real mail providers, spam filtering, delivery delays, production HTTPS, other browsers and physical phones.
+Real mail providers, spam filtering, delivery delays, production HTTPS, other browsers and physical phones. Phone size was tested in headless Chrome at 390px.
 
 ### Re-running the email links collection in Postman
 
