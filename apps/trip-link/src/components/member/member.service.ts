@@ -18,10 +18,12 @@ import { LikeGroup } from '../../libs/enums/like.enum';
 import { MemberAuthType, MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import { ReviewStatus } from '../../libs/enums/review.enum';
 import { TourStatus } from '../../libs/enums/tour.enum';
+import { ViewGroup } from '../../libs/enums/view.enum';
 import { SessionMetadata } from '../auth/auth-session.service';
 import { AuthService } from '../auth/auth.service';
 import { normalizeUsername, validateNewPassword, usernameCollation } from '../auth/account-policy';
 import { LikeService, LikeToggleInput } from '../like/like.service';
+import { ViewService } from '../view/view.service';
 
 type MemberRecord = Member & {
 	memberAuthType: MemberAuthType;
@@ -90,6 +92,7 @@ export class MemberService {
 		@InjectModel('Tour') private readonly tourModel: Model<AgentTourRecord>,
 		private readonly authService: AuthService,
 		private readonly likeService: LikeService,
+		private readonly viewService: ViewService,
 	) {}
 
 	public async signup(
@@ -299,6 +302,9 @@ export class MemberService {
 	public async getMemberProfile(memberId: string, viewerId: string | null = null): Promise<Member> {
 		const member = await this.getMember(memberId, viewerId);
 		if (member.memberType === MemberType.ADMIN) throw new NotFoundException(Message.NO_DATA_FOUND);
+		// Own visits are not counted: memberViews feeds the agent ranking score.
+		if (viewerId && viewerId.toLowerCase() !== memberId.toLowerCase())
+			member.memberViews = await this.recordMemberView(viewerId, memberId);
 		if (member.memberType !== MemberType.AGENT) {
 			return { ...member, recentTours: [] };
 		}
@@ -351,6 +357,37 @@ export class MemberService {
 			agentTourCount,
 			recentTours,
 		};
+	}
+
+	private async recordMemberView(viewerId: string, memberId: string): Promise<number> {
+		const target = { _id: memberId, memberStatus: MemberStatus.ACTIVE, memberType: { $ne: MemberType.ADMIN } };
+		for (let attempt = 0; attempt < 4; attempt++) {
+			const session = await this.memberModel.db.startSession();
+			try {
+				return await session.withTransaction(async () => {
+					if (!(await this.memberModel.exists(target).session(session)))
+						throw new NotFoundException(Message.NO_DATA_FOUND);
+					await this.viewService.recordView(
+						{ memberId: viewerId, viewRefId: memberId, viewGroup: ViewGroup.MEMBER },
+						session,
+					);
+					const memberViews = await this.viewService.countTargetViews(memberId, ViewGroup.MEMBER, session);
+					const updated = await this.memberModel
+						.updateOne(target, { $set: { memberViews } }, { session, timestamps: false })
+						.exec();
+					if (!updated.matchedCount) throw new ConflictException(Message.UPDATE_FAILED);
+					return memberViews;
+				});
+			} catch (error: unknown) {
+				// Simultaneous first visits by one viewer can meet the unique view index; retry and find the record.
+				if (this.isDuplicateKeyError(error) && attempt < 3) continue;
+				if (error instanceof NotFoundException || error instanceof ConflictException) throw error;
+				throw new InternalServerErrorException(Message.UPDATE_FAILED);
+			} finally {
+				await session.endSession();
+			}
+		}
+		throw new InternalServerErrorException(Message.UPDATE_FAILED);
 	}
 
 	public async increaseMemberTourCount(memberId: string): Promise<void> {

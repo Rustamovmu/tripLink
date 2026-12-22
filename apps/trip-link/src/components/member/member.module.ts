@@ -9,6 +9,7 @@ import { MemberService } from './member.service';
 import { AuthModule } from '../auth/auth.module';
 import { LikeModule } from '../like/like.module';
 import { UploadModule } from '../upload/upload.module';
+import { ViewModule } from '../view/view.module';
 
 @Module({
 	imports: [
@@ -21,6 +22,7 @@ import { UploadModule } from '../upload/upload.module';
 		AuthModule,
 		LikeModule,
 		UploadModule,
+		ViewModule,
 	],
 	providers: [MemberResolver, MemberService],
 	exports: [MemberService],

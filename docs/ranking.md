@@ -4,6 +4,7 @@ Implemented 2026-10-10. Nestar's `Property.model.ts`, `Member.model.ts`, ranking
 
 - `tourRank = tourFavoriteCount * 2 + tourViewCount` for ACTIVE/SOLD_OUT tours; other tours receive zero.
 - `agentRank = publicTourCount * 5 + memberFollowers * 3 + memberLikes * 2 + memberViews` for ACTIVE AGENT members; others receive zero.
+- `memberViews` counts signed-in USER and AGENT visitors to a USER or AGENT profile through `getMember`, once per visitor (since 2026-12-22). Repeat visits only refresh the last visit time. Own, anonymous and ADMIN visits are not counted, and earlier visits were never stored, so counts start from zero.
 - `publicTourCount` counts the agent's ACTIVE/SOLD_OUT tours, matching current public-profile visibility. It is computed from tours, not the all-status `memberTours` counter. Followers replace Nestar's article contribution because TripLink has no member article counter.
 
 These are popularity scores, not review-quality scores or ordinal positions. Rating sorting remains separate. GraphQL exposes non-null Float scores (to avoid GraphQL Int's 32-bit limit); frontend results are numbers. Missing legacy fields resolve to zero, including nested Tour/Member outputs. DTO TypeScript properties remain optional to represent records that predate this addition. Scores are not accepted in signup/create/update/admin mutation inputs.
@@ -16,7 +17,7 @@ Only the batch application runs the job. It does not run automatically at startu
 
 Scores are recalculated directly, without a separate reset window. Tours use MongoDB pipeline updates. Agents use a cursor with a batch size of 100 and a per-agent public-tour count; writes recheck the current role/status and read interaction counters at write time. Missing counters contribute zero. Recalculation preserves interaction counters, seats, booking state and `updatedAt`. New schema defaults are zero; legacy database records are populated on the first enabled pass. Status/interaction changes can leave stale scores until the next pass; ordinary API visibility and authorization continue to apply immediately.
 
-A pass is not a cross-collection transaction: readers can see a mix of old/new scores, and tour counts can change while the job runs. A failed pass can leave partial score updates; the next pass recomputes them. An in-process guard prevents overlap, and shutdown waits for current writes and closes the cursor. Run one enabled batch instance; there is no distributed lease. This is portfolio-scale scheduling, not a production/load-test claim. Rank indexes are declared, but aggregation normalization of missing fields can require an in-memory sort; index-backed performance is not claimed.
+A pass is not a cross-collection transaction: readers can see a mix of old/new scores, and tour counts can change while the job runs. A failed pass can leave partial score updates; the next pass recomputes them. An in-process guard prevents overlap, and shutdown waits for current writes and closes the cursor. Since 2026-12-22 each completed pass logs one line, for example `{"job":"RECALCULATE_RANKINGS","state":"completed","tours":4,"agents":2}`, without record details. Run one enabled batch instance; there is no distributed lease. This is portfolio-scale scheduling, not a production/load-test claim. Rank indexes are declared, but aggregation normalization of missing fields can require an in-memory sort; index-backed performance is not claimed.
 
 ## GraphQL usage and Postman verification
 
@@ -209,4 +210,4 @@ Task files: `docs/ranking.md` updated with this live record and corrected dispos
 
 ## Scheduled run — live check 2026-12-22
 
-The daily 01:00 schedule was run live in the real batch process, with that process's clock moved to shortly before 01:00. All scores matched the formula. See the [results](postman/README.md#scheduled-batch-jobs--live-run-2026-12-22). The run also found that nothing increases `memberViews`, so that part of `agentRank` is always 0 for current data, and that a successful run writes no log line.
+The daily 01:00 schedule was run live in the real batch process, with that process's clock moved to shortly before 01:00. All scores matched the formula. See the [results](postman/README.md#scheduled-batch-jobs--live-run-2026-12-22). The run also found that nothing increases `memberViews`, so that part of `agentRank` is always 0 for current data, and that a successful run writes no log line. Both were fixed later the same day and are covered by automated tests, not by a live run.

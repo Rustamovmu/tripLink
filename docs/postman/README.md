@@ -260,12 +260,12 @@ All 64 requests and every check matched the expected result.
 
 All five batch processes stopped within 0.1 seconds of SIGTERM while idle. Their logs held no token, password, connection detail, member name or member ID.
 
-### Batch jobs run: findings
+### Batch jobs run: findings, fixed
 
-Reported, not changed.
+Both were fixed later on 2026-12-22, after this run. The fixes are covered by automated tests and have not been run live. The saved examples still show `memberViews: 0`; now the same setup would give AGENT 2 views and AGENT2 1 view, which adds 2 and 1 to their scores.
 
-1. **Profile views never count towards the agent score.** The formula adds `memberViews`, but no TripLink code increases that counter. Three signed-in profile reads left it at 0. Nestar increases it when a signed-in member opens a profile.
-2. **A successful ranking run writes no log line.** Only a failure is logged, so the log cannot show that the daily job ran. The expiry job logs a summary of each run.
+1. **Profile views never count towards the agent score.** The formula adds `memberViews`, but no TripLink code increased that counter. Three signed-in profile reads left it at 0. Now each signed-in USER or AGENT counts once per profile; own, anonymous and ADMIN visits do not count.
+2. **A successful ranking run writes no log line.** Only a failure was logged. Now each completed run logs the number of tours and agents processed.
 
 ### Batch jobs run: not covered
 

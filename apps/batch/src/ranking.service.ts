@@ -51,7 +51,7 @@ export class RankingService implements OnModuleDestroy {
 	private async recalculate(): Promise<RankingResult> {
 		// Pipeline updates read each document's counters at the time of its write.
 		// Do not alter business updatedAt timestamps or interaction counters.
-		await this.tours
+		const rankedTours = await this.tours
 			.updateMany(
 				{},
 				[
@@ -83,6 +83,7 @@ export class RankingService implements OnModuleDestroy {
 			)
 			.exec();
 
+		let agents = 0;
 		const cursor = this.members
 			.aggregate<AgentCandidate>([
 				{ $match: { memberType: MemberType.AGENT, memberStatus: MemberStatus.ACTIVE } },
@@ -135,10 +136,12 @@ export class RankingService implements OnModuleDestroy {
 						{ timestamps: false, updatePipeline: true },
 					)
 					.exec();
+				agents++;
 			}
 		} finally {
 			await cursor.close();
 		}
+		this.logger.log(JSON.stringify({ job: RANKING_JOB, state: 'completed', tours: rankedTours.matchedCount, agents }));
 		return { state: 'completed' };
 	}
 }
