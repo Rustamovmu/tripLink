@@ -349,10 +349,7 @@ Fixed on 2026-12-23 in `tripLInk-next`:
 Fixed on 2026-12-23 in this repository:
 
 5. **With the mail server off, a verification request returned a generic 500.** It now returns 503 with "Unable to send the verification email. Check the address and try again later.", and the page shows that text in all three languages. See [the check after the fix](#email-links-run-mail-server-failure-after-the-fix).
-
-Still open (backend):
-
-6. **Forgot-password response time reveals accounts with a verified email.** The reply is the same for everyone, but it takes about 105 ms longer for these accounts. One request is enough to guess right 93–97% of the time. See [the measurement](#email-links-run-forgot-password-timing).
+6. **Forgot-password response time revealed accounts with a verified email.** The reply was the same for everyone, but it took about 105 ms longer for these accounts, and one request was enough to guess right 93–97% of the time. The API now replies before it looks up the account. See [the measurements](#email-links-run-forgot-password-timing).
 
 ### Email links run: mail server failure after the fix
 
@@ -378,34 +375,34 @@ To test it in Postman:
 
 ### Email links run: forgot-password timing
 
-Measured on 2026-12-23 with the real API, the temporary mail server and database `tl_pmtime_fadc5e3c237ce47bfcbbf23b`. There were two runs with 60 requests of each kind, sent one at a time in random order, each after the previous email had arrived. All 720 replies were the same 201 message, and an email arrived only for the two kinds that should get one. The step counts include the request-limit check.
+Measured on 2026-12-23 before and after the fix, with the real API, the temporary mail server and a disposable database each time (`tl_pmtime_fadc5e3c237ce47bfcbbf23b` before, `tl_pmtime_8204d6fce43e4cc02a8eb412` after). Each measurement had two runs with 60 requests of each kind, sent one at a time in random order, each after the previous email had arrived. All 1,440 replies were the same 201 message, and an email arrived only for the two kinds that should get one.
 
-| Identifier in the request | Email sent | Database steps | Median, run 1 | Median, run 2 |
-| --- | --- | --- | --- | --- |
-| Username with a verified email | Yes | 5 | 268 ms | 263 ms |
-| Verified email address | Yes | 5 | 266 ms | 267 ms |
-| Verified email of a blocked account | No | 4 | 215 ms | 210 ms |
-| Username without a verified email | No | 3 | 160 ms | 163 ms |
-| Unknown username | No | 3 | 157 ms | 160 ms |
-| Unknown email address | No | 3 | 163 ms | 158 ms |
+| Identifier in the request | Email sent | Median before (run 1, run 2) | Median after (run 1, run 2) |
+| --- | --- | --- | --- |
+| Username with a verified email | Yes | 268 ms, 263 ms | 52 ms, 51 ms |
+| Verified email address | Yes | 266 ms, 267 ms | 54 ms, 55 ms |
+| Verified email of a blocked account | No | 215 ms, 210 ms | 55 ms, 56 ms |
+| Username without a verified email | No | 160 ms, 163 ms | 51 ms, 55 ms |
+| Unknown username | No | 157 ms, 160 ms | 52 ms, 56 ms |
+| Unknown email address | No | 163 ms, 158 ms | 54 ms, 55 ms |
 
-How often a guess from the response time alone was right, in run 1 and run 2 (50% is pure luck). The cut-off time was chosen on half of the requests and tested on the other half.
+How often a guess from the response time of one request was right, in run 1 and run 2 (50% is pure luck). The cut-off time was chosen on half of the requests and tested on the other half.
 
-| Guess | One request | Median of five requests |
+| Guess | Before | After |
 | --- | --- | --- |
-| Is this email address verified or unknown? | 93%, 96% | 99%, 100% |
-| Does this username have a verified email? | 94%, 97% | 99%, 100% |
-| Is this the email of a blocked account or unknown? | 86%, 96% | 95%, 100% |
-| Control: unknown username or unknown email? | 56%, 47% | 57%, 58% |
-| Control: username without a verified email or unknown username? | 52%, 57% | 52%, 59% |
+| Is this email address verified or unknown? | 93%, 96% | 51%, 40% |
+| Does this username have a verified email? | 94%, 97% | 50%, 49% |
+| Is this the email of a blocked account or unknown? | 86%, 96% | 48%, 43% |
+| Control: unknown username or unknown email? | 56%, 47% | 52%, 47% |
+| Control: username without a verified email or unknown username? | 52%, 57% | 48%, 47% |
 
-Above 60% in both runs was set in advance as the sign of a real leak. The control pairs should look the same, and they stayed within what chance gives here (41–59% for one request, 33–67% for five).
+Above 60% in both runs was set in advance as the sign of a real leak. Chance alone gives about 40–60% here. Guesses from the median of five requests were right 95–100% of the time before the fix and 32–62% after it, where chance gives about 32–68%.
 
-- **Cause:** for an eligible account, `forgot()` in `account-security.service.ts` looks the account up again and saves the reset link before it replies. Those two steps took 51 and 53 ms here, which explains the whole gap. The email itself is sent in the background.
-- **Effect:** no sign-in is needed. Usernames are public, so the main risk is email addresses: an outsider can find out whether an address is a verified recovery email. The limit of five requests per 15 minutes per IP address slows this down but does not stop it. With email sending turned off, the code skips both steps (read in the code, not measured).
-- **Database distance:** the test database is about 50 ms away from this computer. With a database next to the API (1 ms per step), the gap would be about 6 ms, and guesses would be right about 56–63% of the time with one request and 60–73% with five. These are estimates, not measurements.
-- **Limits:** the requests came from the same computer as the API; delays on the internet make a single guess less certain. The five-request numbers were worked out from the single requests. The request limit ran normally, but its stored counters were lowered in the disposable database so that all requests fit.
-- **Not fixed yet.** A likely fix is to reply right after the limit check and do the lookup, the link and the email in the background, so every request takes the same time.
+- **Cause:** for an eligible account, the API looked up the account again and saved the reset link before it replied. Those two steps took 51 and 53 ms here, which explained the whole gap.
+- **Fix:** `forgot()` in `account-security.service.ts` replies right after the request-limit check and does everything else in the background. The reply now waits for the same single database step for everyone, so the distance to the database no longer matters.
+- **What remains:** preparing and sending an email costs the API about 2.5 ms of work after the reply. This is not new: the API also sent the email after its reply before the fix. Small requests sent nonstop from the same computer for 300 ms after each reply, about 4,000 each time, gave a weak hint. Their average time guessed right 65–74% of the time from one forgot-password request and 74–87% from five. Treat these as lower limits, because about one email in five left after those 300 ms. It was not tested over the internet, where normal delays are much longer than 2.5 ms. Doing this work in a separate process would remove the hint.
+- **Limits:** the requests came from the same computer as the API. The five-request numbers were worked out from the single requests. The request limit ran normally, but its stored counters were lowered in the disposable database so that all requests fit.
+- **In Postman:** the saved `password/forgot` requests and replies are unchanged. The email now arrives a moment after the reply.
 
 ### Email links run: not covered
 

@@ -4,7 +4,7 @@ import { listenOnLoopback } from './test-server';
 import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getConnectionToken } from '@nestjs/mongoose';
-import { Connection, Types } from 'mongoose';
+import { Connection, mongo, Query, Types } from 'mongoose';
 import request from 'supertest';
 import * as bcrypt from 'bcryptjs';
 import * as argon2 from 'argon2';
@@ -40,6 +40,7 @@ const wire = (response: { body: unknown }) => response.body as SecurityResponse;
 
 const password = 'A memorable travel passphrase!';
 const headers = { Origin: 'http://localhost:3000', 'X-TripLink-Auth': '1' };
+const forgotReply = { message: 'If a verified recovery email is available, you will receive a reset link.' };
 describe('Unified account security (real HTTP/MongoDB; mocked provider exchange and SMTP)', () => {
 	let app: INestApplication,
 		db: Connection,
@@ -178,6 +179,27 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 	}
 	const current = (actor: Actor) =>
 		gql(actor.client, 'query{getCurrentMember{_id memberType}}', undefined, actor.token);
+	const forgotPassword = (actor: Actor, identifier: string) =>
+		actor.client.post('/auth/password/forgot').set(headers).send({ identifier });
+	/** Waits up to 20 s for work that the API finishes after its reply. The caller then checks the result. */
+	async function until(done: () => boolean) {
+		const end = Date.now() + 20000;
+		while (!done() && Date.now() < end) await new Promise<void>((resolve) => setTimeout(resolve, 20));
+	}
+	/** A member with a verified recovery email. Only the mail server is mocked; callers must unset `service.mail`. */
+	async function recoverable(email: string) {
+		const actor = await signup();
+		const service = app.get<AccountSecurityService>(AccountSecurityService) as unknown as {
+			mail?: { sendMail: jest.Mock<Promise<unknown>, [{ to: string; text: string }]> };
+		};
+		const sendMail = jest.fn<Promise<unknown>, [{ to: string; text: string }]>().mockResolvedValue({});
+		service.mail = { sendMail };
+		await api(actor, 'email/verification/request', { email });
+		const token = sendMail.mock.calls[0][0].text.split('#verify=')[1];
+		expect((await actor.client.post('/auth/email/verification/confirm').set(headers).send({ token })).status).toBe(201);
+		sendMail.mockClear();
+		return { actor, service, sendMail };
+	}
 	it('registers without email/phone, hashes with Argon2id, and keeps credentials private', async () => {
 		const a = await signup();
 		const row = await db.collection('members').findOne({ _id: new Types.ObjectId(a.id) });
@@ -467,6 +489,8 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			).toBe(401);
 			const requested = await a.client.post('/auth/password/forgot').set(headers).send({ identifier: a.nick });
 			expect(requested.status).toBe(201);
+			await until(() => sendMail.mock.calls.length > 1);
+			expect(sendMail).toHaveBeenCalledTimes(2);
 			const reset = sendMail.mock.calls[1][0].text.split('#reset=')[1];
 			const input = { token: reset, password: 'Another memorable travel passphrase!' };
 			expect((await a.client.post('/auth/password/reset').set(headers).send(input)).status).toBe(201);
@@ -521,6 +545,7 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			expect(wire(forgot)).toEqual({
 				message: 'If a verified recovery email is available, you will receive a reset link.',
 			});
+			await until(() => sendMail.mock.calls.length > 2);
 			expect(sendMail).toHaveBeenCalledTimes(3);
 
 			sendMail.mockResolvedValue({});
@@ -533,6 +558,79 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			error.mockRestore();
 		}
 	});
+	it('replies to forgot-password before looking up any account, then sends the links (mock SMTP)', async () => {
+		const { actor, service, sendMail } = await recoverable('held@example.com');
+		let release!: () => void;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		// Response time must not depend on the account, so the reply may not wait for any of these lookups.
+		const queries = Query.prototype as unknown as { exec: (this: Query<unknown, unknown>) => Promise<unknown> };
+		const { exec } = queries;
+		const lookups = jest.spyOn(queries, 'exec').mockImplementation(async function (this: Query<unknown, unknown>) {
+			if (['Member', 'AuthSecurity'].includes(this.model.modelName)) await held;
+			return exec.call(this) as Promise<unknown>;
+		});
+		let replies: { status: number; body: unknown }[] | undefined;
+		const asked = Promise.all(
+			[actor.nick, 'held@example.com', 'missing_account'].map((identifier) => forgotPassword(actor, identifier)),
+		).then((all) => {
+			replies = all;
+		});
+		try {
+			await until(() => !!replies);
+			expect(replies?.map((reply) => [reply.status, reply.body])).toEqual([
+				[201, forgotReply],
+				[201, forgotReply],
+				[201, forgotReply],
+			]);
+			expect(sendMail).not.toHaveBeenCalled();
+			release();
+			await until(() => sendMail.mock.calls.length > 1);
+			expect(sendMail.mock.calls.map(([mail]) => mail.to)).toEqual(['held@example.com', 'held@example.com']);
+			const token = sendMail.mock.calls[0][0].text.split('#reset=')[1];
+			const input = { token, password: 'Another memorable travel passphrase!' };
+			expect((await actor.client.post('/auth/password/reset').set(headers).send(input)).status).toBe(201);
+		} finally {
+			release();
+			await asked;
+			lookups.mockRestore();
+			service.mail = undefined;
+		}
+	});
+	it.each([
+		// The driver's error for an unreachable database has no code, so its type is logged instead.
+		[
+			'save',
+			'MongoServerSelectionError',
+			(text: string): Error => new mongo.MongoServerSelectionError(text, {} as never),
+		],
+		['send', 'EENVELOPE', (text: string): Error => Object.assign(new Error(text), { code: 'EENVELOPE' })],
+	])(
+		'keeps the forgot-password reply when it cannot %s the link, logging only the kind of error (mock SMTP)',
+		async (step, kind, failure) => {
+			const { actor, service, sendMail } = await recoverable(`${step}@example.com`);
+			const failed = failure(`${step}@example.com of ${actor.nick} failed`);
+			const save = jest.spyOn(app.get(AuthRecordsService), 'create');
+			const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+			const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+			if (step === 'save') save.mockRejectedValueOnce(failed);
+			else sendMail.mockRejectedValueOnce(failed);
+			try {
+				const reply = await forgotPassword(actor, actor.nick);
+				expect([reply.status, reply.body]).toEqual([201, forgotReply]);
+				await until(() => warn.mock.calls.length > 0);
+				expect(warn.mock.calls).toEqual([[`Password reset email was not sent (${kind})`]]);
+				expect(error).not.toHaveBeenCalled();
+				expect(sendMail).toHaveBeenCalledTimes(step === 'save' ? 0 : 1);
+			} finally {
+				service.mail = undefined;
+				save.mockRestore();
+				warn.mockRestore();
+				error.mockRestore();
+			}
+		},
+	);
 	it('expires one-time recovery credentials even before MongoDB TTL cleanup', async () => {
 		const a = await signup();
 		const raw = await app.get(AuthRecordsService).create('RESET', { memberId: a.id, revision: 0 }, -1);

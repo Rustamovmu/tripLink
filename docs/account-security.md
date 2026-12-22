@@ -123,7 +123,7 @@ REST additions use JSON bodies. All state-changing browser requests require an a
 | POST /auth/recovery-codes/generate | `{}` | Recent authentication; returns ten one-time codes once; replaces old hashes |
 | POST /auth/email/verification/request | `{email}` | Recent authentication; optional SMTP; verification link expires in 30 minutes. If the email cannot be sent: 503 "Unable to send the verification email. Check the address and try again later." |
 | POST /auth/email/verification/confirm | `{token}` | One-time token; confirms recovery email ownership; unique address enforcement |
-| POST /auth/password/forgot | `{identifier}` | Generic response whether eligible or not; verified email only |
+| POST /auth/password/forgot | `{identifier}` | Generic response whether eligible or not, sent before any account lookup so that response time does not reveal eligibility either; verified email only |
 | POST /auth/password/reset | `{token, password}` OR `{memberNick, recoveryCode, password}` | One-use transaction/code; strong password; revokes all sessions |
 | POST /auth/sessions/revoke-others | `{}` | Recent authentication; retains current session |
 
@@ -247,7 +247,7 @@ Rollback: disable provider/SMTP flags and roll application code forward to a com
 - Configure actual domain names, HTTPS certificates, secrets, CORS origins and fixed proxy trust. Same-site frontend/API subdomains generally use Lax; genuinely cross-site deployments need None+Secure and browser third-party-cookie validation. Verify the host-only `/auth` cookie and top-level callbacks in the actual hosting topology.
 - Verify MongoDB transactions, all additive indexes, TTL policies, backups and least-privilege application access.
 - Register each exact provider callback, complete provider consent requirements and test all three real flows. Provider credentials, console actions and final domain were unavailable in this task.
-- Configure SMTP and test verified address replacement, reset expiry/replay and actual delivery. Forgot-password delivery is intentionally asynchronous in-process to keep responses generic; it is not a durable mail outbox. Add durable delivery/retries if the production service requires guaranteed recovery-message delivery.
+- Configure SMTP and test verified address replacement, reset expiry/replay and actual delivery. Forgot-password looks up the account, saves the link and sends the email in the background after its reply, to keep responses generic. It is not a durable mail outbox: a failure appears only as a warning in the API log ("Password reset email was not sent" with the error's code or type), and an email is lost if the API stops just after replying. Add durable delivery/retries if the production service requires guaranteed recovery-message delivery.
 - Test desktop/mobile browsers, keyboard/focus, provider-enabled states and actual production cookie behavior. Browser finish evidence is separate from component regression tests.
 - Run concurrency/load/abuse testing appropriate to production traffic, including Argon2 memory cost, rate-limit behavior behind the chosen proxy, refresh rotation and credential mutations. No performance/load certification was performed.
 - Ensure observability excludes cookies, Authorization, passwords, raw recovery tokens/codes, OAuth secrets/code/state and email links from proxy/APM logs. Review safe audit-event retention (90 days) against operational needs.

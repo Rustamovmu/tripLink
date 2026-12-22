@@ -25,6 +25,11 @@ export interface SecurityMember {
 }
 type ResetTransaction = { memberId: string; revision: number; passwordHash?: string };
 type VerificationTransaction = { memberId: string; email: string; revision: number };
+/** What to log about a failed email: the error's code or type. Its text can contain the address, so it is never logged. */
+const errorKind = (error: unknown) => {
+	const { code, name } = (error ?? {}) as { code?: string | number; name?: string };
+	return String(code ?? name ?? 'UNKNOWN');
+};
 @Injectable()
 export class AccountSecurityService {
 	private readonly logger = new Logger(AccountSecurityService.name);
@@ -210,10 +215,8 @@ export class AccountSecurityService {
 				text: `Confirm this address for your TripLink account. This link expires in 30 minutes.\n${this.frontend}/account/recovery#verify=${raw}`,
 			});
 		} catch (error: unknown) {
-			// The error text can contain the address, so log only its code. The unused link stays until it expires:
-			// after a lost connection the email may still arrive.
-			const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'UNKNOWN';
-			this.logger.warn(`Verification email was not sent (${code})`);
+			// The unused link stays until it expires: after a lost connection the email may still arrive.
+			this.logger.warn(`Verification email was not sent (${errorKind(error)})`);
 			throw new ServiceUnavailableException(
 				'Unable to send the verification email. Check the address and try again later.',
 			);
@@ -250,8 +253,16 @@ export class AccountSecurityService {
 			return { success: true };
 		});
 	}
-	async forgot(identifier: string) {
-		// Identical response for absent accounts, unverified addresses and unconfigured delivery.
+	forgot(identifier: string) {
+		// Reply before any account lookup: waiting for one would show, through the response time, which accounts can
+		// receive a link. A failure is only logged, and the reply never says whether a link was sent.
+		void this.sendResetLink(identifier).catch((error: unknown) =>
+			this.logger.warn(`Password reset email was not sent (${errorKind(error)})`),
+		);
+		return { message: 'If a verified recovery email is available, you will receive a reset link.' };
+	}
+	private async sendResetLink(identifier: string) {
+		if (!this.mail) return;
 		const normalized = identifier.trim().toLowerCase();
 		const member = await this.members
 			.findOne({ memberNick: identifier.trim(), memberStatus: MemberStatus.ACTIVE })
@@ -269,7 +280,7 @@ export class AccountSecurityService {
 			.select('+recoveryEmail')
 			.lean()
 			.exec();
-		if (record && this.mail) {
+		if (record) {
 			const account = await this.members
 				.findOne({ _id: record.memberId, memberStatus: MemberStatus.ACTIVE })
 				.select('+memberPassword')
@@ -285,19 +296,14 @@ export class AccountSecurityService {
 					} satisfies ResetTransaction,
 					15,
 				);
-				void this.mail
-					.sendMail({
-						from: this.from,
-						to: record.recoveryEmail,
-						subject: 'Reset your TripLink password',
-						text: `Reset your TripLink password. This link expires in 15 minutes.\n${this.frontend}/account/recovery#reset=${raw}`,
-					})
-					.catch(() => {
-						/* Never disclose eligibility or SMTP responses. */
-					});
+				await this.mail.sendMail({
+					from: this.from,
+					to: record.recoveryEmail,
+					subject: 'Reset your TripLink password',
+					text: `Reset your TripLink password. This link expires in 15 minutes.\n${this.frontend}/account/recovery#reset=${raw}`,
+				});
 			}
 		}
-		return { message: 'If a verified recovery email is available, you will receive a reset link.' };
 	}
 	async reset(input: { token?: string; memberNick?: string; recoveryCode?: string; password: string }) {
 		validateNewPassword(input.password);

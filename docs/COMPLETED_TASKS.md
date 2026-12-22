@@ -1533,9 +1533,23 @@ Integration test cleanup and documentation only. No application code, API, schem
 
 Measurement and documentation only. No application code, API, schema, permission, test or frontend change. Nestar has no password reset.
 
-- **Result: the leak is real and not fixed yet.** `POST /auth/password/forgot` gives everyone the same reply, but it takes about 105 ms longer for accounts with a verified email. One request is enough to guess right 93–97% of the time; the limit set before measuring was 60%.
+- **Result: the leak is real. The next entry fixes it.** `POST /auth/password/forgot` gives everyone the same reply, but it takes about 105 ms longer for accounts with a verified email. One request is enough to guess right 93–97% of the time; the limit set before measuring was 60%.
 - **Cause:** for these accounts the API does two more database steps before it replies: a second account lookup and saving the reset link. They took 51 and 53 ms, which explains the whole gap.
 - **Method:** two runs of 60 requests for each of six kinds, one at a time in random order. All 720 replies were identical. Control pairs that should look the same were guessed right 47–59% of the time, within what chance gives. Tables, limits and an estimate for a nearby database: [live results](postman/README.md#email-links-run-forgot-password-timing).
 - Files: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Test suites were not run, because no code changed.
 - Cleanup: the temporary API and mail server stopped, both disposable databases dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
+
+## Forgot-password reply no longer depends on the account — 2026-12-23
+
+Backend security fix, tests and documentation. The request, reply text, status and request limit are unchanged. No schema, permission or frontend change. Nestar has no password reset.
+
+- **Fix:** `POST /auth/password/forgot` replies right after the request-limit check. Looking up the account, saving the link and sending the email now happen in the background, so response time no longer shows which accounts have a verified email.
+- **Failures:** the person always sees the usual reply. The API logs one warning, "Password reset email was not sent", with only the error's code or type. Before, a database failure at this point returned a 500, and a failed email was not logged. The warning for verification emails also shows the type now when an error has no code.
+- **Trade-off:** if the API stops just after replying, the email is lost. This was already true for sending; it now includes the lookup and the link. The person can ask again.
+- **Measured:** all six kinds of request take 51–56 ms (before: 157–268 ms). A guess from one reply is right 40–52% of the time (before: 86–97%), which is what chance gives.
+- **What remains:** someone who sends thousands of small requests from the same computer right after a reply can still get a weak hint from the work of sending the email. This is not new. Tables and limits: [live results](postman/README.md#email-links-run-forgot-password-timing).
+- Files: `apps/trip-link/src/components/auth/account-security.service.ts`, `apps/trip-link/test/account-security.e2e-spec.ts`, `docs/account-security.md`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: the three new test cases failed before the change. Afterwards the type check, non-fixing lint, 188 unit tests, 263 API integration tests and 17 batch integration tests passed. In the live check, an emailed link reset the password and the new password signed in; the API log held no warnings, addresses, usernames or links.
+- Not tested: a real mail provider, and timing over the internet.
+- Cleanup: every temporary API and mail server stopped, all disposable databases dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
