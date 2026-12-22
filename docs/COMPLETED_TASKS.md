@@ -1470,3 +1470,13 @@ Follow-up to finding 3 of the [marketplace live run](postman/README.md#findings)
 - API: no schema or database change. The frontend already handles `CONFLICT` ("This record changed. Refresh and try again.").
 - Tests: `booking.e2e-spec.ts` covers seven own-booking state conflicts, `NOT_FOUND` for foreign and missing bookings on all five actions, and unchanged bookings and seats after the rejections.
 - Validation: non-writing type check, non-fixing lint on the changed files (0/0), unit 187 tests/19 suites, booking integration 47/47 on a disposable `tl_bk_e2e_…` database that the suite dropped. A later full run the same day passed 251 API integration tests/18 suites and 17 batch tests/3 suites ([backend acceptance](backend-acceptance.md#upload-and-booking-error-changes--2026-12-22)). No live Postman request was run.
+
+## Emailed verification and reset links, live check — 2026-12-23
+
+Live check and documentation only; no code, API, schema, permission or frontend change. Nestar has no email, verification or password reset implementation.
+
+- The API sent real SMTP messages over TLS to a temporary store-only mail server on the same computer (ports 587 and 465). All 59 API requests matched the expected result. Both links also worked on the frontend page, checked in headless Chrome with a production build of a temporary copy.
+- Five findings, reported and not fixed: the link token stays in the address bar, used links show only "Something went wrong!", an immediate submit on the recovery page can fail, a verification request returns a generic 500 when the mail server is off, and forgot-password response times may differ for eligible accounts (needs measuring). Details: [live results](postman/README.md#email-links-run-findings-not-fixed).
+- Files: `docs/postman/triplink-email-links-live-2026-12-23.postman_collection.json` (new), `docs/postman/README.md`, `docs/account-security.md`, this log, and the local `AGENTS.md`.
+- Validation: collection JSON parsed and scanned for tokens, cookies and connection strings (none); links and anchors resolve; `git diff --check`. Unit and integration suites were not run because no code changed.
+- Cleanup: started processes stopped, disposable databases dropped after exact-name checks, temporary files deleted, `uploads/` unchanged.

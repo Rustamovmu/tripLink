@@ -1,12 +1,13 @@
-# Live Postman verification (2026-12-17 and 2026-12-22)
+# Live Postman verification (2026-12-17 to 2026-12-23)
 
-Five live runs, two on 2026-12-17 and three on 2026-12-22:
+Six live runs, two on 2026-12-17, three on 2026-12-22 and one on 2026-12-23:
 
 - Auth, signup, sessions and chat: this first section.
 - Marketplace areas (uploads, tours, favorites and follows, bookings and simulated payment, reviews, articles and comments, Help Center, AI assistant): [second section](#marketplace-areas--live-run-2026-12-17).
 - Changed upload and booking error responses: [third section](#upload-and-booking-error-responses--live-run-2026-12-22).
 - Password reset by recovery code: [fourth section](#password-reset-by-recovery-code--live-run-2026-12-22).
 - Scheduled batch jobs (unpaid booking expiry and popularity ranking): [fifth section](#scheduled-batch-jobs--live-run-2026-12-22).
+- Emailed verification and password reset links: [sixth section](#emailed-verification-and-reset-links--live-run-2026-12-23).
 
 ## Auth, signup, sessions and chat
 
@@ -213,7 +214,7 @@ The first run on 2026-12-22 (39 requests) found that the other nine recovery cod
 
 ### Password reset run: not covered
 
-Reset links sent by email, because they need a real mail server. The integration tests cover them with a mock one, including that they cancel the recovery codes. A code from a list replaced by generating a new one was refused with 400 in the first run; this run did not repeat it, because resets are limited to 10 per window.
+Reset links sent by email, because they need a real mail server. They were run live on [2026-12-23](#emailed-verification-and-reset-links--live-run-2026-12-23). A code from a list replaced by generating a new one was refused with 400 in the first run; this run did not repeat it, because resets are limited to 10 per window.
 
 ### Re-running the password reset collection in Postman
 
@@ -298,3 +299,56 @@ Large volumes, several batch copies at once, stopping in the middle of a run, an
 ### Batch jobs run: cleanup
 
 All started processes were stopped, both databases were dropped after exact-name checks, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.
+
+## Emailed verification and reset links — live run (2026-12-23)
+
+- Collection: [triplink-email-links-live-2026-12-23.postman_collection.json](triplink-email-links-live-2026-12-23.postman_collection.json). It holds 59 requests in 5 folders: 4 setup requests without examples, then 55 saved examples. 50 are labelled `… (live)` and 5 are labelled `… (live, fault-injected)`. Access tokens and recovery codes are redacted, cookies are omitted, and link tokens appear only as variables.
+- Email: the API sent real SMTP messages to a temporary mail server on the same computer. It stored them, could not forward them and refused connections from other computers. All addresses end in `.test`. TLS and a mail sign-in were required, and the API checked the server's certificate, a throwaway one it was told to trust.
+- API: started from source with `NODE_ENV=test` and throwaway JWT secrets. Folders 0–3 used mail port 587 (STARTTLS) and database `tl_pmmail_a194103d66f9b48e06b39e15`; folder 4 used mail port 465 (TLS from the start) and `tl_pmmail_5c25aefa2473b7a90fe22daf`. Fixture members were found in exactly those databases before any direct database write.
+- Requests were sent by a Node script over HTTP, not by the Postman app. The frontend page was checked in headless Chrome with a production build of a temporary copy of `tripLInk-next`. Browser results are recorded only here.
+
+### Email links run: API results
+
+All 59 requests and every check matched the expected result.
+
+| Area | Live result |
+| --- | --- |
+| Emails | 11 of 11 arrived over TLS 1.3 with the right sender, recipient, subject and link. The encoded message splits each link across lines, so read the decoded text, not the raw source. |
+| Verification request | No token → 401. Missing `X-TripLink-Auth` → 403. Not an email address → 400. Sign-in older than 5 minutes → 403 `REAUTHENTICATION_REQUIRED` (fault-injected). Sixth request in 15 minutes → 429. |
+| Verification link | Works once; again → 401. Expired → 401 (fault-injected). Generating recovery codes cancels a pending link → 400. An address verified by another member → 409. The old address stays active until the new one is verified. |
+| Forgot password | Email sent for the username and the verified address. None for a replaced address, an unverified account or an unknown username. All five replies are identical. Sixth request → 429. |
+| Reset link | Works once; again → 401. Expired → 401 (fault-injected). Weak password → 400 and the link still works. Signs out both devices. Cancels the other pending reset link and all recovery codes (400). The verified address is kept. A reset token cannot verify an address → 401. |
+| Mail server off (fault-injected) | Forgot password: the same reply. Verification request: 500, see finding 4. The verified address did not change, and new emails worked once the server was back. |
+
+No link token, access token, cookie, recovery code, password or email address was found in the API logs.
+
+### Email links run: frontend page results
+
+Both links open `/account/recovery`, verify the address or reset the password, and show the success message. Opening a link does nothing until the button is pressed. Mismatched passwords are refused in the page. Tokens were not found in request URLs, `Referer` headers, browser storage or the logs.
+
+### Email links run: findings, not fixed
+
+1. **The token stays in the address bar (frontend).** The page removes it, then Next.js puts it back about 13 ms later, so it also stays in the browser history. The `middleware.ts` matcher `/account/:path*` makes Next.js restore the original address after loading. An unused link can be reused from there until it expires (30 minutes for verification, 15 for reset).
+2. **A used link shows only "Something went wrong!" (frontend).** The API returns "This request has expired. Please try again.", but the translation files do not contain that text. "Request a new verification email to continue." and "This verification request is no longer valid." are also missing.
+3. **Submitting the page immediately after it opens can fail (frontend).** "Send reset link" pressed at once showed "Something went wrong!" and sent no request; a second press worked. The likely cause is that the signed-out session check finishes first and marks the waiting request as outdated.
+4. **With the mail server off, a verification request returns a generic 500 (backend).** The body is `{"statusCode":500,"message":"Internal server error"}`, not a clear "try again later" message, and an unused link record remains until it expires.
+5. **Forgot-password timing (backend, needs a proper measurement).** The two requests that sent an email took 243 and 252 ms; the three that did not took 158–167 ms. The code does extra database work for eligible accounts, so response time might reveal which accounts have a verified address. Five requests are too few to conclude this.
+
+A small detail: success messages on this page appear together with a second message, "Saved".
+
+### Email links run: not covered
+
+Real mail providers, spam filtering, delivery delays, production HTTPS, other browsers and physical phones.
+
+### Re-running the email links collection in Postman
+
+1. Run a local mail server that stores messages without forwarding them, on port 587 with STARTTLS or 465 with TLS. The API accepts only these ports and checks the certificate, so start the API with `NODE_EXTRA_CA_CERTS` pointing to the test certificate.
+2. Start your own API as in step 1 of [the marketplace instructions](#re-running-the-marketplace-collection-in-postman), with `SMTP_ENABLED=true`, the matching `SMTP_*` values and `EMAIL_FROM`.
+3. Import the collection, select a disposable environment, and set `baseUrl`, `origin` and fresh usernames and `.test` addresses.
+4. Run folders 0–3 in order inside one 15-minute clock window. After each email, copy the token into the variable named in the next request's description.
+5. Run folder 4 in the next window, or on another disposable database. Follow the descriptions for the database changes and for stopping the mail server. Start it again before "password/forgot — mail server on again".
+6. Clean up: stop the servers, verify the exact database name before dropping it, and delete the stored emails, the certificate and the environment values.
+
+### Email links run: cleanup
+
+All started processes were stopped, every `tl_pmmail_` database was dropped after an exact-name check, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.

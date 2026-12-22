@@ -1,0 +1,4757 @@
+{
+  "info": {
+    "name": "TripLink — emailed verification and reset links (live 2026-12-23)",
+    "description": "Live responses recorded on 2026-12-23 from task-owned TripLink APIs (NODE_ENV=test) that sent real SMTP messages, over TLS, to a temporary store-only mail server on the same computer. No message left the computer. Folders 0-3 and folder 4 were recorded at the same time on two uniquely named disposable databases, which were dropped afterwards. Every example is labelled (live) or (live, fault-injected). Setup requests have no saved examples. Access tokens and recovery codes are redacted, cookies are omitted, and link tokens appear only as variables. IDs, usernames and .test addresses belong to deleted fixtures and must not be reused. Requests were sent by a Node script over HTTP, not by the Postman app. Postman cannot read the emails: copy each link token into the environment as the request descriptions say. The cookie jar is disabled per request because two devices are simulated. See docs/postman/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3008"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "userNick",
+      "value": "tltest-user-001"
+    },
+    {
+      "key": "user2Nick",
+      "value": "tltest-user2-001"
+    },
+    {
+      "key": "user3Nick",
+      "value": "tltest-user3-001"
+    },
+    {
+      "key": "missingNick",
+      "value": "tltest-missing-user"
+    },
+    {
+      "key": "userEmail",
+      "value": "first-001@triplink.test"
+    },
+    {
+      "key": "userEmail2",
+      "value": "second-001@triplink.test"
+    },
+    {
+      "key": "user2Email",
+      "value": "other-001@triplink.test"
+    },
+    {
+      "key": "user3Email",
+      "value": "third-001@triplink.test"
+    },
+    {
+      "key": "oldPassword",
+      "value": "disposable test passphrase"
+    },
+    {
+      "key": "newPassword",
+      "value": "second disposable passphrase"
+    },
+    {
+      "key": "newPassword2",
+      "value": "third disposable passphrase"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Setup — fixtures",
+      "item": [
+        {
+          "name": "Setup — Signup USER (device 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{oldPassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('device1Token', json.data.signup.accessToken);",
+                  "const setCookie = pm.response.headers.filter((h) => h.key.toLowerCase() === 'set-cookie').map((h) => h.value).find((v) => v.startsWith('triplink_refresh='));",
+                  "if (setCookie) pm.environment.set('device1Cookie', setCookie.split(';')[0].split('=')[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Login USER (device 2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{oldPassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('device2Token', json.data.login.accessToken);",
+                  "const setCookie = pm.response.headers.filter((h) => h.key.toLowerCase() === 'set-cookie').map((h) => h.value).find((v) => v.startsWith('triplink_refresh='));",
+                  "if (setCookie) pm.environment.set('device2Cookie', setCookie.split(';')[0].split('=')[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Signup USER2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{user2Nick}}\",\n    \"memberPassword\": \"{{oldPassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('user2Token', json.data.signup.accessToken);",
+                  "const setCookie = pm.response.headers.filter((h) => h.key.toLowerCase() === 'set-cookie').map((h) => h.value).find((v) => v.startsWith('triplink_refresh='));",
+                  "if (setCookie) pm.environment.set('user2Cookie', setCookie.split(';')[0].split('=')[1]);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Verification email",
+      "item": [
+        {
+          "name": "verification/request — no token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — no token (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{userEmail}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Length",
+                  "value": "86"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"You are not authenticated, please login first!\",\n  \"authCode\": \"UNAUTHORIZED\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — missing X-TripLink-Auth",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — missing X-TripLink-Auth (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{userEmail}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Length",
+                  "value": "95"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Authentication request origin is not allowed\",\n  \"error\": \"Forbidden\",\n  \"statusCode\": 403\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — not an email address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — not an email address (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"not-an-email\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Length",
+                  "value": "77"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": [\n    \"email must be an email\"\n  ],\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — USER, first address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — USER, first address (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{userEmail}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "GET security — not verified before the link is used",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/security"
+          },
+          "response": [
+            {
+              "name": "GET security — not verified before the link is used (live)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/security"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "301"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"username\": \"pmmail-user-b39e15\",\n  \"hasPassword\": true,\n  \"recoveryEmail\": \"\",\n  \"emailVerified\": false,\n  \"recoveryCodesRemaining\": 0,\n  \"emailDeliveryAvailable\": true,\n  \"identities\": [],\n  \"events\": [\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:13.340Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:12.857Z\"\n    }\n  ]\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/confirm — first link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verifyToken1}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken1 first."
+          },
+          "response": [
+            {
+              "name": "verification/confirm — first link (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/confirm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{verifyToken1}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken1 first."
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "GET security — first address verified",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/security"
+          },
+          "response": [
+            {
+              "name": "GET security — first address verified (live)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/security"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "402"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"username\": \"pmmail-user-b39e15\",\n  \"hasPassword\": true,\n  \"recoveryEmail\": \"first-b39e15@triplink.test\",\n  \"emailVerified\": true,\n  \"recoveryCodesRemaining\": 0,\n  \"emailDeliveryAvailable\": true,\n  \"identities\": [],\n  \"events\": [\n    {\n      \"action\": \"RECOVERY_EMAIL_VERIFIED\",\n      \"createdAt\": \"2026-12-22T15:05:15.079Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:13.340Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:12.857Z\"\n    }\n  ]\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/confirm — same link again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verifyToken1}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/confirm — same link again (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/confirm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{verifyToken1}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "97"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"This request has expired. Please try again.\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — USER, replacement address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — USER, replacement address (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{userEmail2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "recovery-codes/generate — USER",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/recovery-codes/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "recovery-codes/generate — USER (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/recovery-codes/generate",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "281"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"codes\": [\n    \"<redacted recovery code>\",\n    \"<redacted recovery code>\",\n    \"<redacted recovery code>\",\n    \"<redacted recovery code>\",\n    \"<redacted recovery code>\",\n    \"<redacted recovery code>\",\n    \"<redacted recovery code>\",\n    \"<redacted recovery code>\",\n    \"<redacted recovery code>\",\n    \"<redacted recovery code>\"\n  ]\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('recoveryCode', pm.response.json().codes[0]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verification/confirm — link requested before new recovery codes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verifyToken2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken2 first."
+          },
+          "response": [
+            {
+              "name": "verification/confirm — link requested before new recovery codes (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/confirm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{verifyToken2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken2 first."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "98"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Request a new verification email to continue.\",\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "GET security — first address stays active",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/security"
+          },
+          "response": [
+            {
+              "name": "GET security — first address stays active (live)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/security"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "482"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"username\": \"pmmail-user-b39e15\",\n  \"hasPassword\": true,\n  \"recoveryEmail\": \"first-b39e15@triplink.test\",\n  \"emailVerified\": true,\n  \"recoveryCodesRemaining\": 10,\n  \"emailDeliveryAvailable\": true,\n  \"identities\": [],\n  \"events\": [\n    {\n      \"action\": \"RECOVERY_CODES_REGENERATED\",\n      \"createdAt\": \"2026-12-22T15:05:16.649Z\"\n    },\n    {\n      \"action\": \"RECOVERY_EMAIL_VERIFIED\",\n      \"createdAt\": \"2026-12-22T15:05:15.079Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:13.340Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:12.857Z\"\n    }\n  ]\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — replacement address again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — replacement address again (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{userEmail2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/confirm — replacement address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verifyToken3}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken3 first."
+          },
+          "response": [
+            {
+              "name": "verification/confirm — replacement address (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/confirm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{verifyToken3}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken3 first."
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "GET security — replacement address verified",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/security"
+          },
+          "response": [
+            {
+              "name": "GET security — replacement address verified (live)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/security"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "559"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"username\": \"pmmail-user-b39e15\",\n  \"hasPassword\": true,\n  \"recoveryEmail\": \"second-b39e15@triplink.test\",\n  \"emailVerified\": true,\n  \"recoveryCodesRemaining\": 10,\n  \"emailDeliveryAvailable\": true,\n  \"identities\": [],\n  \"events\": [\n    {\n      \"action\": \"RECOVERY_EMAIL_VERIFIED\",\n      \"createdAt\": \"2026-12-22T15:05:17.771Z\"\n    },\n    {\n      \"action\": \"RECOVERY_CODES_REGENERATED\",\n      \"createdAt\": \"2026-12-22T15:05:16.649Z\"\n    },\n    {\n      \"action\": \"RECOVERY_EMAIL_VERIFIED\",\n      \"createdAt\": \"2026-12-22T15:05:15.079Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:13.340Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:12.857Z\"\n    }\n  ]\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — USER2 asks for USER's verified address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — USER2 asks for USER's verified address (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user2Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{userEmail2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/confirm — address already verified by another member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verifyToken4}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken4 first."
+          },
+          "response": [
+            {
+              "name": "verification/confirm — address already verified by another member (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/confirm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{verifyToken4}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken4 first."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "93"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"This email cannot be used for this account.\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — USER2, own address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user2Email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — USER2, own address (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user2Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{user2Email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — sixth request in 15 minutes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user2Email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — sixth request in 15 minutes (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user2Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{user2Email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "102"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Too many authentication requests. Please try again later.\",\n  \"authCode\": \"AUTH_RATE_LIMITED\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Forgot password",
+      "item": [
+        {
+          "name": "password/forgot — by username",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{userNick}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/forgot — by username (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/forgot",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"{{userNick}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "87"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"If a verified recovery email is available, you will receive a reset link.\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/forgot — by verified email address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{userEmail2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/forgot — by verified email address (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/forgot",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"{{userEmail2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "87"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"If a verified recovery email is available, you will receive a reset link.\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/forgot — replaced email address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{userEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/forgot — replaced email address (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/forgot",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"{{userEmail}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "87"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"If a verified recovery email is available, you will receive a reset link.\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/forgot — account without a verified address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{user2Nick}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/forgot — account without a verified address (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/forgot",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"{{user2Nick}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "87"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"If a verified recovery email is available, you will receive a reset link.\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/forgot — unknown username",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{missingNick}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/forgot — unknown username (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/forgot",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"{{missingNick}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "87"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"If a verified recovery email is available, you will receive a reset link.\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/forgot — sixth request in 15 minutes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{userNick}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/forgot — sixth request in 15 minutes (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/forgot",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"{{userNick}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "102"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Too many authentication requests. Please try again later.\",\n  \"authCode\": \"AUTH_RATE_LIMITED\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Reset link",
+      "item": [
+        {
+          "name": "verification/confirm — reset link token used for verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken1}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #reset= from the email into the environment value resetToken1 first."
+          },
+          "response": [
+            {
+              "name": "verification/confirm — reset link token used for verification (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/confirm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{resetToken1}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #reset= from the email into the environment value resetToken1 first."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "97"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"This request has expired. Please try again.\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/reset — weak password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken1}}\",\n  \"password\": \"short\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/reset — weak password (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/reset",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{resetToken1}}\",\n  \"password\": \"short\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "139"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Use a stronger password with 12–1024 characters. Spaces and passphrases are welcome.\",\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/reset — both a link token and a recovery code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken1}}\",\n  \"memberNick\": \"{{userNick}}\",\n  \"recoveryCode\": \"{{recoveryCode}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/reset — both a link token and a recovery code (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/reset",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{resetToken1}}\",\n  \"memberNick\": \"{{userNick}}\",\n  \"recoveryCode\": \"{{recoveryCode}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "109"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Provide a reset link or your username and recovery code.\",\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "getCurrentMember — device 1 before the reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                "variables": "{}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getCurrentMember — device 1 before the reset (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/graphql",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                    "variables": "{}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "123"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getCurrentMember\": {\n      \"_id\": \"6b2a91a804c8071eeefe9814\",\n      \"memberNick\": \"pmmail-user-b39e15\",\n      \"memberStatus\": \"ACTIVE\"\n    }\n  }\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "getCurrentMember — device 2 before the reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                "variables": "{}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getCurrentMember — device 2 before the reset (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device2Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/graphql",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                    "variables": "{}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "123"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getCurrentMember\": {\n      \"_id\": \"6b2a91a804c8071eeefe9814\",\n      \"memberNick\": \"pmmail-user-b39e15\",\n      \"memberStatus\": \"ACTIVE\"\n    }\n  }\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/reset — first link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken1}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/reset — first link (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/reset",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{resetToken1}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "getCurrentMember — device 1 is signed out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                "variables": "{}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getCurrentMember — device 1 is signed out (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device1Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/graphql",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                    "variables": "{}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "155"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"You are not authenticated, please login first!\",\n      \"extensions\": {\n        \"code\": \"UNAUTHENTICATED\",\n        \"authCode\": \"SESSION_REVOKED\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "getCurrentMember — device 2 is signed out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                "variables": "{}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getCurrentMember — device 2 is signed out (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device2Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/graphql",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                    "variables": "{}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "155"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"You are not authenticated, please login first!\",\n      \"extensions\": {\n        \"code\": \"UNAUTHENTICATED\",\n        \"authCode\": \"SESSION_REVOKED\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "refresh — device 2 cookie no longer works",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Cookie",
+                "value": "triplink_refresh={{device2Cookie}}"
+              },
+              {
+                "key": "X-Refresh-Request-Id",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/refresh"
+          },
+          "response": [
+            {
+              "name": "refresh — device 2 cookie no longer works (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Cookie",
+                    "value": "triplink_refresh={{device2Cookie}}"
+                  },
+                  {
+                    "key": "X-Refresh-Request-Id",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/refresh"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "89"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"You are not authenticated, please login first!\",\n  \"authCode\": \"SESSION_REVOKED\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "getCurrentMember — USER2 is still signed in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                "variables": "{}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "getCurrentMember — USER2 is still signed in (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user2Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/graphql",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query GetCurrentMember {\n  getCurrentMember { _id memberNick memberStatus }\n}",
+                    "variables": "{}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "124"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"getCurrentMember\": {\n      \"_id\": \"6b2a91a904c8071eeefe981b\",\n      \"memberNick\": \"pmmail-user2-b39e15\",\n      \"memberStatus\": \"ACTIVE\"\n    }\n  }\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/reset — same link again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken1}}\",\n  \"password\": \"{{newPassword2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/reset — same link again (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/reset",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{resetToken1}}\",\n  \"password\": \"{{newPassword2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "97"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"This request has expired. Please try again.\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/reset — second pending link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken2}}\",\n  \"password\": \"{{newPassword2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #reset= from the email into the environment value resetToken2 first."
+          },
+          "response": [
+            {
+              "name": "password/reset — second pending link (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/reset",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{resetToken2}}\",\n  \"password\": \"{{newPassword2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #reset= from the email into the environment value resetToken2 first."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "105"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"This recovery request has expired. Please try again.\",\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/reset — unused recovery code from before the reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberNick\": \"{{userNick}}\",\n  \"recoveryCode\": \"{{recoveryCode}}\",\n  \"password\": \"{{newPassword2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/reset — unused recovery code from before the reset (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/reset",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"memberNick\": \"{{userNick}}\",\n  \"recoveryCode\": \"{{recoveryCode}}\",\n  \"password\": \"{{newPassword2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "113"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Unable to recover this account. Check your recovery details.\",\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "login — old password fails",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{oldPassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "login — old password fails (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/graphql",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                    "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{oldPassword}}\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "109"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"Invalid nickname or password!\",\n      \"extensions\": {\n        \"code\": \"UNAUTHENTICATED\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "login — password from the refused resets fails",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{newPassword2}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "login — password from the refused resets fails (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/graphql",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                    "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{newPassword2}}\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "109"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"errors\": [\n    {\n      \"message\": \"Invalid nickname or password!\",\n      \"extensions\": {\n        \"code\": \"UNAUTHENTICATED\"\n      }\n    }\n  ],\n  \"data\": null\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "login — new password works",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{newPassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "login — new password works (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/graphql",
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                    "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{userNick}}\",\n    \"memberPassword\": \"{{newPassword}}\"\n  }\n}"
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "520"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"login\": {\n      \"accessToken\": \"<redacted access token>\",\n      \"member\": {\n        \"_id\": \"6b2a91a804c8071eeefe9814\",\n        \"memberNick\": \"pmmail-user-b39e15\",\n        \"memberType\": \"USER\",\n        \"memberStatus\": \"ACTIVE\"\n      }\n    }\n  }\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('device3Token', json.data.login.accessToken);",
+                  "const setCookie = pm.response.headers.filter((h) => h.key.toLowerCase() === 'set-cookie').map((h) => h.value).find((v) => v.startsWith('triplink_refresh='));",
+                  "if (setCookie) pm.environment.set('device3Cookie', setCookie.split(';')[0].split('=')[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET security — address still verified, no codes remaining",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device3Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/security"
+          },
+          "response": [
+            {
+              "name": "GET security — address still verified, no codes remaining (live)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{device3Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/security"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "691"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"username\": \"pmmail-user-b39e15\",\n  \"hasPassword\": true,\n  \"recoveryEmail\": \"second-b39e15@triplink.test\",\n  \"emailVerified\": true,\n  \"recoveryCodesRemaining\": 0,\n  \"emailDeliveryAvailable\": true,\n  \"identities\": [],\n  \"events\": [\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:29.644Z\"\n    },\n    {\n      \"action\": \"PASSWORD_RECOVERED\",\n      \"createdAt\": \"2026-12-22T15:05:25.784Z\"\n    },\n    {\n      \"action\": \"RECOVERY_EMAIL_VERIFIED\",\n      \"createdAt\": \"2026-12-22T15:05:17.771Z\"\n    },\n    {\n      \"action\": \"RECOVERY_CODES_REGENERATED\",\n      \"createdAt\": \"2026-12-22T15:05:16.649Z\"\n    },\n    {\n      \"action\": \"RECOVERY_EMAIL_VERIFIED\",\n      \"createdAt\": \"2026-12-22T15:05:15.079Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:13.340Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:12.857Z\"\n    }\n  ]\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Expired links and mail server off",
+      "item": [
+        {
+          "name": "Setup — Signup USER3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/graphql",
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: MemberInput!) {\n  signup(input: $input) { accessToken member { _id memberNick memberType memberStatus } }\n}",
+                "variables": "{\n  \"input\": {\n    \"memberNick\": \"{{user3Nick}}\",\n    \"memberPassword\": \"{{oldPassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data) pm.environment.set('user3Token', json.data.signup.accessToken);",
+                  "const setCookie = pm.response.headers.filter((h) => h.key.toLowerCase() === 'set-cookie').map((h) => h.value).find((v) => v.startsWith('triplink_refresh='));",
+                  "if (setCookie) pm.environment.set('user3Cookie', setCookie.split(';')[0].split('=')[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verification/request — sign-in older than 5 minutes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user3Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user3Email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Before this, the session's lastAuthenticatedAt was moved 6 minutes into the past directly in the disposable database."
+          },
+          "response": [
+            {
+              "name": "verification/request — sign-in older than 5 minutes (live, fault-injected)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user3Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{user3Email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Before this, the session's lastAuthenticatedAt was moved 6 minutes into the past directly in the disposable database."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "100"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Please confirm your identity again to continue.\",\n  \"authCode\": \"REAUTHENTICATION_REQUIRED\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "security/reauthenticate — correct password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user3Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/security/reauthenticate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{oldPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "security/reauthenticate — correct password (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user3Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/security/reauthenticate",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password\": \"{{oldPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — link that will expire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user3Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user3Email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — link that will expire (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user3Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{user3Email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/confirm — expired link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verifyToken6}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken6 first. Then its record (`_id` is the SHA-256 of the token) had expiresAt moved into the past in the authTransactions collection of the disposable database."
+          },
+          "response": [
+            {
+              "name": "verification/confirm — expired link (live, fault-injected)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/confirm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{verifyToken6}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken6 first. Then its record (`_id` is the SHA-256 of the token) had expiresAt moved into the past in the authTransactions collection of the disposable database."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "97"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"This request has expired. Please try again.\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — new link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user3Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user3Email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "verification/request — new link (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user3Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{user3Email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/confirm — new link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verifyToken7}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken7 first."
+          },
+          "response": [
+            {
+              "name": "verification/confirm — new link (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/confirm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{verifyToken7}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #verify= from the email into the environment value verifyToken7 first."
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/forgot — link that will expire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{user3Nick}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/forgot — link that will expire (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/forgot",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"{{user3Nick}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "87"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"If a verified recovery email is available, you will receive a reset link.\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/reset — expired link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken3}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #reset= from the email into the environment value resetToken3 first. Then its record (`_id` is the SHA-256 of the token) had expiresAt moved into the past in the authTransactions collection of the disposable database."
+          },
+          "response": [
+            {
+              "name": "password/reset — expired link (live, fault-injected)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/reset",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{resetToken3}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #reset= from the email into the environment value resetToken3 first. Then its record (`_id` is the SHA-256 of the token) had expiresAt moved into the past in the authTransactions collection of the disposable database."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "97"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"This request has expired. Please try again.\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/forgot — mail server off",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{user3Nick}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The test mail server was stopped before this request."
+          },
+          "response": [
+            {
+              "name": "password/forgot — mail server off (live, fault-injected)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/forgot",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"{{user3Nick}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "The test mail server was stopped before this request."
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "87"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"If a verified recovery email is available, you will receive a reset link.\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "verification/request — mail server off",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user3Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verification/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user3Email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The test mail server was stopped before this request."
+          },
+          "response": [
+            {
+              "name": "verification/request — mail server off (live, fault-injected)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user3Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/email/verification/request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{user3Email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "The test mail server was stopped before this request."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "52"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"statusCode\": 500,\n  \"message\": \"Internal server error\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "GET security — address unchanged after the failure",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user3Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/security"
+          },
+          "response": [
+            {
+              "name": "GET security — address unchanged after the failure (live)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{user3Token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/security"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "409"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"username\": \"pmmail-user3-e22daf\",\n  \"hasPassword\": true,\n  \"recoveryEmail\": \"third-e22daf@triplink.test\",\n  \"emailVerified\": true,\n  \"recoveryCodesRemaining\": 0,\n  \"emailDeliveryAvailable\": true,\n  \"identities\": [],\n  \"events\": [\n    {\n      \"action\": \"RECOVERY_EMAIL_VERIFIED\",\n      \"createdAt\": \"2026-12-22T15:05:15.294Z\"\n    },\n    {\n      \"action\": \"REAUTHENTICATED\",\n      \"createdAt\": \"2026-12-22T15:05:13.899Z\"\n    },\n    {\n      \"action\": \"SIGNED_IN\",\n      \"createdAt\": \"2026-12-22T15:05:12.867Z\"\n    }\n  ]\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/forgot — mail server on again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{user3Nick}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "password/forgot — mail server on again (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/forgot",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"{{user3Nick}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "87"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"If a verified recovery email is available, you will receive a reset link.\"\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "password/reset — link sent after the mail server returned",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-TripLink-Auth",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken4}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Copy the 43 characters after #reset= from the email into the environment value resetToken4 first."
+          },
+          "response": [
+            {
+              "name": "password/reset — link sent after the mail server returned (live)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "X-TripLink-Auth",
+                    "value": "1"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/password/reset",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{resetToken4}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Copy the 43 characters after #reset= from the email into the environment value resetToken4 first."
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "16"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}"
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    }
+  ]
+}
