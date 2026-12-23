@@ -526,6 +526,78 @@ describe('Booking lifecycle and availability (e2e)', () => {
 		}
 	});
 
+	describe('open bookings after a resubmitted tour was edited', () => {
+		type Departure = { startDate: string; endDate: string; availableSeats: number };
+		const day = 86400000;
+		const move = (date: string, days: number) => new Date(Date.parse(date) + days * day).toISOString();
+		const unavailable = 'This departure does not have enough seats left or can no longer be booked.';
+
+		// Books a departure, resubmits the tour, saves other departures and publishes the tour again.
+		async function bookAndEdit(change: (booked: Departure) => Departure[]) {
+			const tour = await createTour(2);
+			const booking = await createBooking(tour, 1);
+			expect((await updateTour({ tourId: tour.id, tourStatus: 'PENDING' })).errors).toBeUndefined();
+			const tourAvailableDates = change({
+				startDate: tour.startDate.toISOString(),
+				endDate: tour.endDate.toISOString(),
+				availableSeats: 2,
+			});
+			const edited = await updateTour({
+				tourId: tour.id,
+				tourTitle: 'A corrected title',
+				tourAvailableDates,
+				tourAvailableSeats: tourAvailableDates.reduce((total, date) => total + date.availableSeats, 0),
+			});
+			expect(edited.errors).toBeUndefined();
+			expect((await adminUpdate({ tourId: tour.id, tourStatus: 'ACTIVE' })).errors).toBeUndefined();
+			const departures = async () =>
+				(await connection.collection<StoredTour>('tours').findOne({ _id: new Types.ObjectId(tour.id) }))!
+					.tourAvailableDates;
+			const ids = (await departures()).map((date) => date._id.toHexString());
+			expect(new Set(ids).size).toBe(ids.length);
+			return { tour, booking, ids, seats: async () => (await departures()).map((date) => date.availableSeats) };
+		}
+
+		it.each<[string, (booked: Departure) => Departure[], number, number[]]>([
+			['the same dates', (booked) => [booked], 0, [1]],
+			['another number of seats', (booked) => [{ ...booked, availableSeats: 5 }], 0, [4]],
+			[
+				'an earlier departure in front',
+				(booked) => [
+					{ startDate: move(booked.startDate, -2), endDate: move(booked.endDate, -2), availableSeats: 3 },
+					booked,
+				],
+				1,
+				[3, 1],
+			],
+			['two departures with the same dates', (booked) => [booked, booked], 0, [1, 2]],
+		])('can be confirmed, cancelled and booked again with %s (regression)', async (_name, change, index, seats) => {
+			const { tour, booking, ids, seats: stored } = await bookAndEdit(change);
+			expect(ids.indexOf(tour.dateId)).toBe(index);
+			await createBooking(tour, 1);
+			expect((await bookingAction('confirmBooking', booking._id, agent.token)).errors).toBeUndefined();
+			expect(await stored()).toEqual(seats);
+			expect((await cancel(booking._id, user.token)).errors).toBeUndefined();
+			expect(await stored()).toEqual(seats.map((count, i) => (i === index ? count + 1 : count)));
+		});
+
+		it.each<[string, (booked: Departure) => Departure[]]>([
+			['the start has moved', (booked) => [{ ...booked, startDate: move(booked.startDate, -1) }]],
+			['the end has moved', (booked) => [{ ...booked, endDate: move(booked.endDate, 1) }]],
+			[
+				'the departure was replaced',
+				(booked) => [{ ...booked, startDate: move(booked.startDate, 7), endDate: move(booked.endDate, 7) }],
+			],
+		])('cannot be confirmed for a date that was not booked: %s', async (_name, change) => {
+			const { tour, booking, ids, seats } = await bookAndEdit(change);
+			expect(ids).not.toContain(tour.dateId);
+			const confirmed = await bookingAction('confirmBooking', booking._id, agent.token);
+			expect(confirmed.errors?.[0].message).toBe(unavailable);
+			expect(await seats()).toEqual([2]);
+			expect((await cancel(booking._id, user.token)).errors).toBeUndefined();
+		});
+	});
+
 	it('permits coherent availability edits before publication', async () => {
 		for (const status of ['DRAFT', 'PENDING']) {
 			const tour = await createTour(2, status);

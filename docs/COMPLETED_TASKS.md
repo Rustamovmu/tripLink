@@ -1830,9 +1830,24 @@ API and frontend fix, tests and documentation. No change to the GraphQL schema, 
 - **Unchanged:** drafts can be incomplete, a waiting tour can be returned to draft or cancelled, and an incomplete waiting tour from before can be completed.
 - **Not covered:** saving the form without a change still renews `updatedAt`, because the form always sends all fields.
 - **Order when deploying:** any.
-- **Found, not fixed:** saving a tour gives its departures new IDs, even when the dates stay the same. If an active tour with an open booking is resubmitted, edited in the form and published again, the agent can no longer confirm this booking: "This departure does not have enough seats left or can no longer be booked." Reproduced in a temporary copy with a disposable database.
+- **Found, fixed later that day** ([see below](#departures-keep-their-ids-when-a-tour-is-edited--2026-12-24)): saving a tour gives its departures new IDs, even when the dates stay the same. If an active tour with an open booking is resubmitted, edited in the form and published again, the agent can no longer confirm this booking: "This departure does not have enough seats left or can no longer be booked." Reproduced in a temporary copy with a disposable database.
 - Backend files: `apps/trip-link/src/components/tour/tour.service.ts`, `apps/trip-link/test/tour.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Frontend files (`tripLInk-next`): `libs/components/triplink/TourManagement.tsx`, `public/locales/{en,kr,uz}/common.json` (one new text each) and `tests/tour-approval.test.cjs`.
 - Validation: unit 189/19, API 286/19 (two new tests) and batch 17/3; 300 frontend tests (three new). All five new tests failed before the change, and the tests caught all 11 deliberate mistakes. Type checks and non-fixing lint in both repositories, the translation check and a production build of temporary copies passed. The [live check](postman/README.md#empty-tour-updates-and-incomplete-waiting-tours) passed all 90 checks.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Departures keep their IDs when a tour is edited — 2026-12-24
+
+API fix, tests and documentation. No change to the GraphQL schema, the database schema, the roles or the frontend. Nestar has no departures, so it had no example for this.
+
+- **Before:** the tour form sends all departures without their IDs, so every save gave them new ones. If an active tour with an open booking was resubmitted, edited and published again, the agent could no longer confirm the booking, although seats were free. A traveler who still had the old tour page open could not book either.
+- **API:** when `updateTour` saves departures, one with the same start and end keeps its ID. The number of seats and the order do not matter. If two departures have the same dates, each ID is used only once.
+- **Moved departures stay new on purpose:** the traveler booked the old date and has not agreed to the new one. Such a booking still cannot be confirmed. The agent can reject it, and the traveler can cancel it.
+- **Not covered:** a departure that is removed, saved and added again later gets a new ID.
+- **Existing data:** the development database had no affected bookings. All 20 open bookings still found their departure, so nothing had to be repaired.
+- **Order when deploying:** the API can be deployed alone.
+- Backend files: `apps/trip-link/src/components/tour/tour.service.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: unit 189/19, API 293/19 (seven new tests) and batch 17/3; the 300 frontend tests also passed, without a change there. The four tests for kept departures failed before the change. The three tests for moved and replaced departures passed before as well; they make sure that the API does not keep too much. The tests caught all six deliberate mistakes. Type check, non-fixing lint and a production build of temporary copies passed. The [live check](postman/README.md#departures-keep-their-ids) passed all 24 checks, and the same script showed the error with the previous API.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary APIs, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.

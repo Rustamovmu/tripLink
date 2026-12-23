@@ -12,11 +12,12 @@ import {
 	AgentToursInquiry,
 	AllToursInquiry,
 	FavoriteToursInquiry,
+	TourDateInput,
 	TourInput,
 	ToursInquiry,
 	VisitedToursInquiry,
 } from '../../libs/dto/tour/tour.input';
-import { FavoriteToggleResult, Tour, Tours } from '../../libs/dto/tour/tour';
+import { FavoriteToggleResult, Tour, TourDate, Tours } from '../../libs/dto/tour/tour';
 import { TourAdminUpdate, TourUpdate } from '../../libs/dto/tour/tour.update';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { BookingStatus } from '../../libs/enums/booking.enum';
@@ -152,6 +153,9 @@ export class TourService {
 
 		const update: Partial<Omit<TourUpdate, 'tourId'>> & { tourFeatured?: boolean } =
 			this.normalizeTourUpdate(requestedFields);
+		if (update.tourAvailableDates) {
+			update.tourAvailableDates = this.keepDepartureIds(update.tourAvailableDates, existingTour.tourAvailableDates);
+		}
 		if (update.tourStatus === TourStatus.CANCELLED) update.tourFeatured = false;
 		const mergedTour = { ...existingTour, ...update } as TourInput & { tourStatus: TourStatus };
 		const requirePublishable = [TourStatus.PENDING, TourStatus.ACTIVE, TourStatus.SOLD_OUT].includes(
@@ -501,6 +505,18 @@ export class TourService {
 			normalized.tourExcludedServices = input.tourExcludedServices.map((value) => value.trim());
 		}
 		return normalized;
+	}
+
+	// Bookings remember the ID of their departure. With the same start and end it is still the departure that was booked.
+	// With other dates it is a new one, because the traveler has not agreed to them.
+	private keepDepartureIds(dates: TourDateInput[], existing: TourDate[]): TourDateInput[] {
+		const known = [...existing];
+		return dates.map((date) => {
+			const index = known.findIndex(
+				({ startDate, endDate }) => +startDate === +date.startDate && +endDate === +date.endDate,
+			);
+			return index < 0 ? date : { ...date, _id: known.splice(index, 1)[0]._id };
+		});
 	}
 
 	private validateAgentStatusTransition(currentStatus: TourStatus, requestedStatus?: TourStatus): void {

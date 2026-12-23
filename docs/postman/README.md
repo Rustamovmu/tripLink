@@ -863,3 +863,44 @@ The tour form was checked in the same run with a production build of a temporary
 | A new tour without photos, departures and itinerary | Saved as a draft. |
 
 The agent roles, the tours and their statuses were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Departures keep their IDs
+
+Later on 2026-12-24 `updateTour` was corrected: a departure with the same start and end keeps its ID, so open bookings survive an edit. The Variables are the same as before. `TourDateInput` still has no `_id`; a request that contains one returns HTTP 400 with `BAD_USER_INPUT`.
+
+These requests were sent to the real API with a disposable database (`tl_departure_9282b3e5d02dcd0559e11bd8`), by script and not in Postman. For every row, a USER booked the only departure of an `ACTIVE` tour, the AGENT resubmitted the tour and sent this edit, the ADMIN published the tour, and the AGENT sent `confirmBooking`:
+
+```json
+{
+  "input": {
+    "tourId": "<PENDING tour ID>",
+    "tourTitle": "A corrected title",
+    "tourAvailableSeats": 8,
+    "tourAvailableDates": [
+      { "startDate": "2035-05-01T00:00:00.000Z", "endDate": "2035-05-03T00:00:00.000Z", "availableSeats": 8 }
+    ]
+  }
+}
+```
+
+| Departures in the edit | Live result |
+| --- | --- |
+| The same dates | The ID is kept. `confirmBooking` returns `CONFIRMED`. |
+| The same dates with 5 instead of 8 seats | The same |
+| The same dates and one more departure | The same |
+| The start moved by a day | The departure has a new ID. `confirmBooking` returns `BAD_REQUEST` "This departure does not have enough seats left or can no longer be booked." `rejectBooking` works. |
+| Another departure instead | The same as for a moved start |
+
+The whole path was also checked in the same run with a production build of a temporary copy of the frontend in headless Chrome, in English at 390px and 1100px. All 24 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| A traveler books the first of two departures, and the agent resubmits the tour and corrects its title in the form | "Saved". Both departures keep their IDs. |
+| The admin publishes the tour, and a second traveler books on a page that was open the whole time | The booking is created. |
+| The agent confirms the first booking | "Saved". One seat is taken from the booked departure. |
+
+The same script with the previous API (`tl_departure_5ba39285cd9a7682ab25cef3`) showed the error: both departures got new IDs, the second traveler saw "This record is unavailable.", and the agent could not confirm any booking after an edit.
+
+The first two versions of the script had mistakes: one waited in the wrong way for the booking form, and one typed into the title of an itinerary day instead of the tour title. The results above are from the corrected script.
+
+The roles and the tours were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
