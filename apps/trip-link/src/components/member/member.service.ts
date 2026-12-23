@@ -230,7 +230,7 @@ export class MemberService {
 				passwordChange.currentPassword,
 				currentPasswordHash,
 			);
-			if (!currentPasswordMatches) throw new UnauthorizedException(Message.INCORRECT_CURRENT_PASSWORD);
+			if (!currentPasswordMatches) throw new BadRequestException(Message.INCORRECT_CURRENT_PASSWORD);
 
 			const reusesCurrentPassword = await this.authService.comparePasswords(
 				passwordChange.newPassword,

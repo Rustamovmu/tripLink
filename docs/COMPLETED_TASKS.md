@@ -1600,3 +1600,19 @@ Backend security change, tests and documentation. No schema, permission or front
 - Validation: the two new tests failed before the change, and they caught six deliberate mistakes in the code. They also cover a normal password change, which had no integration test. Afterwards the type check, non-fixing lint, 188 unit tests, 269 API integration tests and 17 batch integration tests passed. The [live check](postman/README.md#current-password-checks--live-run-2026-12-23) passed all 13 checks.
 - Not tested: the two pages in a browser after this change.
 - Cleanup: the temporary API stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
+
+## Messages for wrong passwords and taken usernames — 2026-12-23
+
+Backend error code, frontend messages, tests and documentation. No schema or permission change. Nestar has no current-password check.
+
+- **Before:** after a wrong current password the profile page said "Please login again." and the security page said "Something went wrong!". A wrong password on the sign-in page also said "Please login again.", and a taken username said "This record changed. Refresh and try again."
+- **Cause:** the API returned `UNAUTHENTICATED` for a wrong current password, although the member was still signed in. The frontend chose the text from the error code alone, and the API messages had no translations.
+- **API change:** `updateMember` returns `BAD_REQUEST` for a wrong current password. The message "Current password is incorrect!" and HTTP 200 are unchanged. A failed sign-in is still `UNAUTHENTICATED`, and so is an ended session.
+- **Frontend change:** `errorMessage()` shows the API message for a failed sign-in and for a taken username, email or phone. Five messages have English, Korean and Uzbek texts: wrong current password, unchanged password, very common password, failed sign-in and taken account.
+- **Release both together:** with only one of the two changes, the profile page still shows a wrong message for a wrong current password.
+- **Found, not fixed:** the sign-up, profile and security forms show messages at the top, outside the visible area after the button is pressed. The member has to scroll up to see them.
+- Backend files: `apps/trip-link/src/components/member/member.service.ts`, `apps/trip-link/test/account-security.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `libs/triplink/errors.ts`, `public/locales/{en,kr,uz}/common.json` and the new `tests/form-errors.test.cjs`.
+- Validation: the two changed API tests and nine of the ten new frontend tests failed before the change; the tenth protects texts that must stay the same. Afterwards all 171 frontend tests, 188 unit tests, 269 API integration tests and 17 batch integration tests passed, and so did both type checks, non-fixing lint in both repositories and the translation check. The [live check](postman/README.md#current-password-checks-run-messages-in-the-forms) passed all 79 checks.
+- Not tested: other browsers and real phones, a taken email address in a browser, and the password reset page's new common-password text.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.

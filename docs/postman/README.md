@@ -480,7 +480,7 @@ Since 2026-12-23 a session can check the current password at most ten times in e
 
 | Situation | Live result |
 | --- | --- |
-| Five wrong password changes in one session | HTTP 200 with `UNAUTHENTICATED` "Current password is incorrect!" each time. |
+| Five wrong password changes in one session | HTTP 200 with `UNAUTHENTICATED` "Current password is incorrect!" each time. The code is `BAD_REQUEST` since later that day ([results](#current-password-checks-run-messages-in-the-forms)). |
 | Five wrong identity checks in the same session | 400 each time. |
 | Then the right password, in both places | Password change: HTTP 200 with `AUTH_RATE_LIMITED`. Identity check: 429 `AUTH_RATE_LIMITED`. |
 | The same session at the limit | Still signed in, and other profile changes work. |
@@ -506,8 +506,28 @@ To test it in Postman:
    {"input":{"passwordChange":{"currentPassword":"not the right password","newPassword":"A different travel passphrase!"}}}
    ```
 
-3. Send it ten times. Expect HTTP 200 with `Current password is incorrect!` and code `UNAUTHENTICATED` each time.
+3. Send it ten times. Expect HTTP 200 with `Current password is incorrect!` and code `BAD_REQUEST` each time.
 4. Put the right password in `currentPassword` and send it again. Expect HTTP 200 with `Too many authentication requests. Please try again later.` and code `AUTH_RATE_LIMITED`. The password does not change.
 5. Send `POST {{baseUrl}}/auth/security/reauthenticate` with the same token, `Origin: {{origin}}`, `X-TripLink-Auth: 1` and body `{"password": "<the right password>"}`. Expect 429 `AUTH_RATE_LIMITED`.
 6. Sign in again, set `userToken` to the new access token and repeat step 4. Expect a new `accessToken`: the password has changed.
 7. Clean up: stop the API, and verify the exact database name before dropping it.
+
+### Current-password checks run: messages in the forms
+
+Later on 2026-12-23 the code for a wrong current password changed from `UNAUTHENTICATED` to `BAD_REQUEST`, because the member is still signed in. The message and HTTP 200 stayed the same. The frontend forms got their own messages for five mistakes in the same task.
+
+This was checked with the real API, database `tl_pmmsgs_14cca0e92c3f51b61d50d594` and a production build of a temporary copy of `tripLInk-next` in headless Chrome. All 79 checks passed. The page checks were repeated in English, Korean and Uzbek at 390px and 1100px.
+
+| Situation | Live result |
+| --- | --- |
+| Steps 3 to 6 above, sent by a script | Ten wrong passwords: HTTP 200 with `BAD_REQUEST`. Then `AUTH_RATE_LIMITED` for the password change and 429 for the identity check. After a new sign-in the password changes. |
+| `updateMember` with an invalid token | Still `UNAUTHENTICATED`. |
+| Profile and security pages: wrong current password, unchanged password, very common password | Each mistake has its own message. |
+| Security page, then the right password | The password is saved and the member stays signed in. Only the new password signs in. |
+| Sign-in page, wrong password | "Invalid nickname or password!", no longer "Please login again." |
+| Sign-up and profile pages, taken username | "Nickname, email, or phone is already in use!" |
+| Sign-up page, very common password | "Use a stronger password with 12–1024 characters. Spaces and passphrases are welcome." |
+
+**Found, not fixed:** the sign-up, profile and security forms show the message at the top. With the pressed button in the middle of the screen, the message was outside the visible area at both sizes, so the member has to scroll up to see it. The sign-in form does not have this problem.
+
+The servers and Chrome were stopped, and the database was dropped after an exact-name check.

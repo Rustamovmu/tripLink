@@ -435,7 +435,7 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			const b = { ...a, token: wire(await signIn(a.nick, password)).data.login.accessToken };
 			for (let n = 0; n < 5; n++) {
 				expect(wire(await changePassword(a, 'wrong')).errors).toEqual([
-					{ message: 'Current password is incorrect!', extensions: { code: 'UNAUTHENTICATED' } },
+					{ message: 'Current password is incorrect!', extensions: { code: 'BAD_REQUEST' } },
 				]);
 				expect((await api(a, 'security/reauthenticate', { password: 'wrong' })).status).toBe(400);
 			}
@@ -475,10 +475,7 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 
 			const replies = await Promise.all(Array.from({ length: 12 }, () => changePassword(a, 'wrong')));
 			const codes = replies.map((reply) => wire(reply).errors?.[0].extensions?.code).sort();
-			expect(codes).toEqual([
-				...Array<string>(3).fill('AUTH_RATE_LIMITED'),
-				...Array<string>(9).fill('UNAUTHENTICATED'),
-			]);
+			expect(codes).toEqual([...Array<string>(3).fill('AUTH_RATE_LIMITED'), ...Array<string>(9).fill('BAD_REQUEST')]);
 		} finally {
 			clock.mockRestore();
 		}
