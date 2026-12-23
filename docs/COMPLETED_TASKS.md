@@ -1886,3 +1886,20 @@ One new API message, one frontend rule with translations, tests and documentatio
 - Validation: unit 189/19, API 296/19 (one new test) and batch 17/3; 302 frontend tests (one new, one with new cases). The new and extended tests failed before the change, and the API test caught all three deliberate mistakes. Type checks and non-fixing lint in both repositories, the translation check and a production build of temporary copies passed. The [live check](postman/README.md#bookings-of-a-departure-that-no-longer-exists) passed all 40 checks, three times in a row.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Travelers see in My bookings that their departure no longer exists — 2026-12-24
+
+Frontend change with translations, tests and documentation. In the backend, only a test and the documentation changed. Nestar has no bookings, so it had no example for this.
+
+- **Before:** when an agent moved or removed a departure, "My bookings" still showed an open booking with the old date as if nothing had happened. The agent could no longer confirm it, but the traveler did not know that.
+- **Frontend:** the booking shows "The booked departure was moved or removed, so the agent can no longer confirm this booking. You can cancel it below." above the reason and the cancel button, in English, Korean and Uzbek.
+- **When it appears:** only for travelers, and only while the booking is `PENDING`, unpaid and before its departure date, so it can still be cancelled. It does not depend on the tour status, because a moved or removed departure never gets its ID back. A booking without tour data does not show it.
+- **API:** no change. `getMyBookings` already sends the booked `tourDateId` and the current departures of the tour. A new test makes sure that it keeps doing so.
+- **Limits:** the hint appears when the list is loaded, not while the page stays open. There is no notification. The agent still learns it only after pressing "Confirm and reserve seats".
+- **Order when deploying:** the frontend can be deployed alone.
+- **Found, not fixed:** `getMyBookings` sends the current content of the tour even while the agent is editing it or it waits for approval. In the live check, a traveler saw the new title of a tour that no admin had approved yet.
+- Frontend files (`tripLInk-next`): `libs/triplink/rules.ts`, `libs/components/triplink/Bookings.tsx`, `public/locales/{en,kr,uz}/common.json` (one new text each) and the tests `booking-messages` and `migration`.
+- Backend files: `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: 306 frontend tests (four new) and all 60 tests of the booking suite (two new). Three of the new frontend tests failed before the change; the fourth makes sure that agents and admins do not get the hint. The two new API tests passed before as well, because the API was not changed. The frontend tests caught all six deliberate mistakes. The other API suites and the unit and batch tests were not rerun, because no backend code changed. Type checks and non-fixing lint in both repositories, the translation check and a production build of temporary copies passed. The [live check](postman/README.md#hint-in-my-bookings-for-a-missing-departure) passed all 27 checks.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.

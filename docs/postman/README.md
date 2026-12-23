@@ -985,3 +985,39 @@ The tour page was checked in the same run with a production build of a temporary
 The first three runs of the script each had one window that stopped. The script signed in with a direct request while the first page was still checking the sign-in. That check had no cookie yet, and its answer removed the new one. The website runs both one after the other, so visitors are not affected. The results above are from the corrected script.
 
 The roles and the tours were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
+
+#### Hint in My bookings for a missing departure
+
+Later on 2026-12-24 `tripLInk-next` got a hint for travelers whose booked departure was moved or removed. The API was not changed. The list already contains what the page needs: the departure is gone when `tourDateId` is not among the IDs in `tourData.tourAvailableDates`.
+
+These requests were sent to the real API with a disposable database (`tl_hint_b03c4bd63779932cf39be364`), by script and not in Postman. The USER booked the only departure of an `ACTIVE` tour, the AGENT resubmitted the tour and saved the departures again, and the USER sent:
+
+```graphql
+query MyBookings($input: MyBookingsInquiry!) {
+  getMyBookings(input: $input) {
+    list { _id tourDateId bookingStatus tourData { tourStatus tourAvailableDates { _id } } }
+  }
+}
+```
+
+```json
+{ "input": { "page": 1, "limit": 20, "search": { "bookingStatus": "PENDING" } } }
+```
+
+| Situation | Live result |
+| --- | --- |
+| The start moved by a day, or another departure instead, and the tour is published again | The booking is `PENDING`. Its `tourDateId` is not in the list of departures. |
+| The start moved, and the tour still waits for approval | The same |
+| The same dates | The `tourDateId` is in the list. |
+| With the token of the AGENT | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| Without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+
+The page was checked in the same run with a production build of a temporary copy of the frontend in headless Chrome: English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px. All 27 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| The traveler opens "My bookings" with two bookings of the same tour. The departure of one of them has moved. | Only this booking shows "The booked departure was moved or removed, so the agent can no longer confirm this booking. You can cancel it below.", translated, above the reason and the button. |
+| The traveler opens the page before the departure moves | No hint. It appears when the page is loaded again. |
+| The traveler enters a reason and presses "Cancel unpaid booking" | "Saved". The booking is `CANCELLED`, and the hint is gone. The other booking stays `PENDING`. |
+
+The roles and the tours were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.

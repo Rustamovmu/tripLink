@@ -647,6 +647,43 @@ describe('Booking lifecycle and availability (e2e)', () => {
 			expect(await count()).toBe(2);
 		});
 
+		it.each([
+			['still exists', true],
+			['was moved', false],
+		])('sends the traveler what is needed to see that the booked departure %s', async (_name, exists) => {
+			const { tour, booking } = await bookAndEdit((booked) => [
+				exists ? booked : { ...booked, startDate: move(booked.startDate, -1) },
+			]);
+			type Row = { _id: string; tourDateId: string; tourData: { tourAvailableDates: Array<{ _id: string }> } };
+			for (const status of ['ACTIVE', 'PENDING', 'DRAFT', 'CANCELLED']) {
+				await setStatus(tour, status);
+				const result = await graphql<{ getMyBookings: { list: Row[] } }>(
+					`
+						query MyBookings($input: MyBookingsInquiry!) {
+							getMyBookings(input: $input) {
+								list {
+									_id
+									tourDateId
+									tourData {
+										tourAvailableDates {
+											_id
+										}
+									}
+								}
+							}
+						}
+					`,
+					{ input: { page: 1, limit: 100, search: {} } },
+					user.token,
+				);
+				expect(result.errors).toBeUndefined();
+				const row = result.data!.getMyBookings.list.find((one) => one._id === booking._id)!;
+				expect(row.tourDateId).toBe(tour.dateId);
+				expect(row.tourData.tourAvailableDates).toHaveLength(1);
+				expect(row.tourData.tourAvailableDates[0]._id === row.tourDateId).toBe(exists);
+			}
+		});
+
 		it('keeps the seats text while the booked departure still exists', async () => {
 			const tour = await createTour(2);
 			const booking = await createBooking(tour, 1);
