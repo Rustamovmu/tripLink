@@ -1627,9 +1627,25 @@ Frontend change, tests and documentation. No API, schema or permission change. N
 - **Other pages:** `useAction()` in `Common.tsx` scrolls only with `{ reveal: true }`, which these forms set (the security page has its own code). Lists such as followers, my tours and the admin pages work as before, with one message at the top.
 - **Saving and uploading:** on the profile, tour and article forms, saving is disabled during an upload and uploading is disabled during a save, as before.
 - **Also fixed:** on the security page "Unable to load account security" stayed visible after a successful Retry.
-- **Found, not fixed:** a rejected image (a file with an image name but other content) and an article title that is too short show only "Something went wrong!". After an image upload the form says "Saved" before the form itself is saved. An old sign-in message stays when switching to "Register".
+- **Found, not fixed:** a rejected image (a file with an image name but other content) and an article title that is too short show only "Something went wrong!" (fixed later that day, see [the next entry](#clear-messages-for-rejected-images-and-article-titles--2026-12-23)). After an image upload the form says "Saved" before the form itself is saved. An old sign-in message stays when switching to "Register".
 - Frontend files (`tripLInk-next`): `libs/components/triplink/Common.tsx`, `Join.tsx`, `Members.tsx`, `SecuritySettings.tsx`, `TourManagement.tsx` and `Community.tsx` in the same folder, `scss/triplink.scss` and `tests/form-errors.test.cjs`.
 - Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Validation: the new tests failed before the change, except the one that protects lists from scrolling, and together they caught 20 deliberate mistakes in the code. Afterwards all 178 frontend tests, the type check, non-fixing lint, the translation check and a production build of a temporary copy passed. The [live check](postman/README.md#form-messages-next-to-the-pressed-button) passed all 240 checks. Backend tests were not run again, because no backend code changed.
 - Not tested: other browsers, real phones and on-screen keyboards; the email and connected-account sections in a browser (automated tests only); short forms such as booking and account recovery.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
+
+## Clear messages for rejected images and article titles — 2026-12-23
+
+Frontend change, tests and documentation. No API, schema or permission change: the same files and titles are refused as before. Nestar has no equivalent; it shows errors in pop-ups and only checks that an article title and text are not empty.
+
+- **Before:** the API named the problem, but the frontend had no translation for its text. The photo buttons and the article form showed "Something went wrong!". "Insert image" in the article editor showed the English API text in every language, or "Failed to fetch" when the server could not be reached.
+- **Images:** a file that is not a real JPEG or PNG, or whose name has the wrong ending (such as a PNG or WebP picture named `.jpg`), now gets its own message in English, Korean and Uzbek. If one of several tour images is refused, none of them is stored, as before.
+- **Titles:** an article title with fewer than 3 or more than 50 characters gets its own message. The usual cause is a short title with spaces: the browser counts the spaces, but the API removes them first.
+- **Other upload problems:** `uploadImages()` now uses `errorMessage()` like all other requests. An unreachable server gives "Unable to reach the server. Please retry.", an ended session "Please login again." and a blocked account "You do not have permission for this action."
+- **Missed in the previous task:** messages below the article editor (missing text, refused image) did not scroll into view. They do now, also when the same mistake is repeated.
+- **Found, not fixed:** a username of only spaces on the sign-up form and a one-letter full name followed by a space on the profile form still show "Something went wrong!".
+- Frontend files (`tripLInk-next`): `libs/triplink/errors.ts`, `libs/uploads/index.ts`, `libs/components/triplink/Community.tsx`, `public/locales/{en,kr,uz}/common.json` and `tests/form-errors.test.cjs`.
+- Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: the eight new tests failed before the change, and they caught all eleven deliberate mistakes in the code. Afterwards all 186 frontend tests, the type check, non-fixing lint, the translation check and a production build of a temporary copy passed. The [live check](postman/README.md#clear-messages-for-rejected-images-and-article-titles) passed all 213 checks. Backend tests were not run again, because no backend code changed.
+- Not tested: other browsers, real phones, and an ended session or a blocked account during an upload in a browser (automated tests only).
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files and test images deleted. The temporary API stored its uploads in a temporary folder, so `uploads/` was not used.

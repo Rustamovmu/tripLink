@@ -548,3 +548,21 @@ This was checked with the real API, database `tl_pmplace_06173c47156f1db5539914e
 | Valid tour draft at 1100px | The draft is still saved. |
 
 Only rejected files were uploaded, so `uploads/` did not change. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Clear messages for rejected images and article titles
+
+Later on 2026-12-23 `tripLInk-next` got its own texts for a refused image and a wrong article title. The API did not change: it still answers HTTP 200 with `BAD_REQUEST` and "Please provide jpg, jpeg or png images!" or "articleTitle must be longer than or equal to 3 characters".
+
+This was checked with the real API, database `tl_imgmsg_18a20653cecd051a83193828` and a production build of a temporary copy of the frontend in headless Chrome. All 213 checks passed, in English, Korean and Uzbek at 390px and 1100px.
+
+| Situation | Live result |
+| --- | --- |
+| Text file named `.jpg`, PNG named `.jpg` and WebP named `.jpg` on the profile, tour and article forms | "A selected file is not a real JPEG or PNG image, or its name has the wrong ending. Choose another file." |
+| Good and refused tour image together | The same message, and no image is stored. |
+| "Insert image" in the article editor, refused file | The same message below the editor. The page scrolls to it. |
+| Server unreachable during an upload | "Unable to reach the server. Please retry." |
+| Article title "ab" with spaces | "The title needs 3–50 characters. Spaces at the start and end do not count." |
+| Article without text, Enter pressed in the title, twice | "Write at least 3 characters of article text." is scrolled into view both times. |
+| Good images and a valid article | The images are stored and shown, and the article is saved. |
+
+The servers and Chrome were stopped, the database was dropped after an exact-name check, and the test images were deleted with their temporary folder.
