@@ -406,10 +406,11 @@ describe('Booking lifecycle and availability (e2e)', () => {
 		await expectSeats(large, 10, 0, 'ACTIVE');
 	});
 
-	it('rejects date and seat edits on published tours but permits descriptive edits', async () => {
+	it('rejects date, seat and text edits on published tours', async () => {
 		for (const status of ['ACTIVE', 'SOLD_OUT']) {
 			const tour = await createTour(status === 'ACTIVE' ? 2 : 0, status);
-			for (const availability of [
+			for (const change of [
+				{ tourDescription: 'Updated public description' },
 				{ tourAvailableSeats: 2 },
 				{
 					tourAvailableDates: [
@@ -417,11 +418,9 @@ describe('Booking lifecycle and availability (e2e)', () => {
 					],
 				},
 			]) {
-				const result = await updateTour({ tourId: tour.id, ...availability });
+				const result = await updateTour({ tourId: tour.id, ...change });
 				expect(result.errors?.[0].extensions?.code).toBe('FORBIDDEN');
 			}
-			const edited = await updateTour({ tourId: tour.id, tourDescription: 'Updated public description' });
-			expect(edited.errors).toBeUndefined();
 			await expectSeats(tour, status === 'ACTIVE' ? 2 : 0, 0, status);
 			const stored = await connection.collection<StoredTour>('tours').findOne({ _id: new Types.ObjectId(tour.id) });
 			expect(stored?.tourAvailableDates[0]._id.toHexString()).toBe(tour.dateId);

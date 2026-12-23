@@ -765,3 +765,70 @@ For comparison, the same script ran with the previous frontend and the new API (
 In the first run the script did not recognize the question before a removal, although it was open. After this was corrected in the script, all checks were run again.
 
 The admin roles and six test entries for each run were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
+
+#### Tour approval
+
+Later on 2026-12-24 `updateTourByAdmin` got one optional input field, `expectedUpdatedAt`: the `updatedAt` that the admin saw. The change is refused when the tour has changed since then. Requests without this field, such as the saved examples in the older collections, work as before. In addition, `updateTour` no longer changes the content of published tours.
+
+These requests were sent to the real API with a disposable database (`tl_approval_c740740da3703368296419fc`), by script and not in Postman. They used the tokens of an ADMIN, an AGENT and a USER and tours of this agent.
+
+Approval by the ADMIN:
+
+```graphql
+mutation UpdateTourByAdmin($input: TourAdminUpdate!) {
+  updateTourByAdmin(input: $input) { _id tourTitle tourPrice tourStatus tourFeatured updatedAt }
+}
+```
+
+```json
+{ "input": { "tourId": "<PENDING tour ID>", "tourStatus": "ACTIVE", "expectedUpdatedAt": "<updatedAt from getAllToursByAdmin>" } }
+```
+
+| Request | Live result |
+| --- | --- |
+| The agent changes the price of the waiting tour, then the admin approves with the time from before | HTTP 200, `CONFLICT` "This tour has changed. Check the current version and try again." Nothing is saved. |
+| Approval with the current time | HTTP 200, `ACTIVE` with the new price |
+| Approval without a time | HTTP 200, `ACTIVE` |
+| `tourStatus: DRAFT` with an outdated time | HTTP 200, `CONFLICT`. Nothing is saved. |
+| Only the time | HTTP 200, `BAD_REQUEST` "Provide at least one field to update!" |
+| `expectedUpdatedAt: null` | HTTP 200, `BAD_REQUEST` "Bad Request" |
+| `expectedUpdatedAt: "yesterday"` | HTTP 400, `BAD_USER_INPUT` |
+| The token of an AGENT or a USER, or no token | HTTP 200, `FORBIDDEN` or `UNAUTHENTICATED` |
+| A tour that does not exist | HTTP 200, `NOT_FOUND` "No data found!" |
+
+Changes by the AGENT:
+
+```graphql
+mutation UpdateTour($input: TourUpdate!) {
+  updateTour(input: $input) { _id tourTitle tourPrice tourStatus updatedAt }
+}
+```
+
+| Variables | Live result |
+| --- | --- |
+| `{ "input": { "tourId": "<ACTIVE tour ID>", "tourTitle": "New title" } }` | HTTP 200, `FORBIDDEN` "Published tours cannot be edited. Only their status can be changed." Nothing is saved. |
+| The same with `"tourStatus": "ACTIVE"` or `"CANCELLED"` | The same refusal |
+| A new `tourDescription` for a `SOLD_OUT` tour | The same refusal |
+| A new title and `"tourStatus": "PENDING"` for an `ACTIVE` tour | HTTP 200, `PENDING` with the new title |
+| Only `"tourStatus": "CANCELLED"` for an `ACTIVE` tour | HTTP 200, `CANCELLED` |
+| Only the `tourId` | HTTP 200. Nothing changes except `updatedAt`. This was so before and is noted as a finding. |
+
+The website was checked with one database per language (the one above for English, `tl_approval_32ad3c40210bb2c6820b7b53` for Korean and `tl_approval_0b7114e0f87d73c9e8cd8db8` for Uzbek) and a production build of a temporary copy of the frontend in headless Chrome. An admin and an agent were signed in at the same time. All 198 checks passed, in three languages at 390px and 1100px.
+
+| Action | Live result |
+| --- | --- |
+| The admin looks at the list | A waiting tour has "View tour", but no "Publish". The buttons of the other tours are as before. |
+| "View tour" | The whole tour opens at its beginning, with photos. The decisions are next to it, on phones below it. There is no booking form. |
+| "Publish" | "Saved" on the card, and the tour is public. |
+| The agent changes title and price while the tour is open, then the admin presses "Publish" | Not published. The current version appears, and the reason is at the buttons. A second "Publish" publishes this version. |
+| The agent returns the tour to draft, then the admin presses "Publish" (list filtered by "Pending") | Not published. The tour leaves the list, and the reason is above the list. |
+| The agent changes the tour, then the admin presses "Draft" | "Saved". |
+| The agent saves an edit after the approval | "This tour is published, so it can no longer be edited." The typed text stays, and the published tour is unchanged. |
+| The admin publishes and the agent saves at the same moment | The approval was first in all six runs, and the save was refused. The other order is covered by an automated API test. |
+| "Resubmit for approval", "Feature", "Cancelled" and "Back to tours" | As before. |
+
+For comparison, the same script ran with the previous frontend and the new API (`tl_approval_34eee105c44d0f7020b4ac56`). The list showed neither description nor price, and the version that the admin had not seen was published. The public tour page of both frontends was compared with the same active and the same sold-out tour at both widths: the HTML, the position of every element and the pictures were equal.
+
+The first run found a real error: the page crashed when the tour view closed (see [the log](../COMPLETED_TASKS.md#tour-approval-only-the-version-that-the-admin-saw--2026-12-24)). It also had two mistakes in the script: it waited in the wrong way for the tour form, and it took the Korean "No reviews yet" for the review section. After the corrections, all checks were run again.
+
+The roles, the tours and their statuses were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.

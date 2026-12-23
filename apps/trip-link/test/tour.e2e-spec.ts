@@ -22,6 +22,7 @@ type Row = {
 	tourStatus: string;
 	tourFeatured: boolean;
 	tourDiscountPrice?: number;
+	updatedAt: string;
 	agentData?: { memberNick: string } | null;
 };
 type Page = { list: Row[]; metaCounter: Array<{ total: number }> };
@@ -34,9 +35,10 @@ type Response = {
 		getAgentTours?: Page;
 		getAllToursByAdmin?: Page;
 	} | null;
-	errors?: Array<{ extensions?: { code?: string } }>;
+	errors?: Array<{ message?: string; extensions?: { code?: string } }>;
 };
-const fields = '_id agentId tourTitle tourSlug tourStatus tourFeatured tourDiscountPrice agentData { memberNick }';
+const fields =
+	'_id agentId tourTitle tourSlug tourStatus tourFeatured tourDiscountPrice updatedAt agentData { memberNick }';
 jest.setTimeout(45000);
 
 describe('Tour CRUD, search and publication (real GraphQL e2e)', () => {
@@ -160,6 +162,123 @@ describe('Tour CRUD, search and publication (real GraphQL e2e)', () => {
 		expect((await moderate(id, { tourStatus: 'ACTIVE', tourFeatured: true })).errors).toBeUndefined();
 		expect((await list('getTours')).data?.getTours?.list.map((row) => row._id)).toEqual([id]);
 		expect((await list('getAgentTours', {}, otherAgent.token)).data?.getAgentTours?.list).toEqual([]);
+	});
+
+	describe('approval of the version that the admin saw', () => {
+		const changed = {
+			tourTitle: 'Changed after the admin looked',
+			tourDescription: 'A description that the admin has never seen.',
+			tourPrice: 999,
+			tourImages: ['uploads/tour/unseen.png'],
+		};
+		const outdated = {
+			message: 'This tour has changed. Check the current version and try again.',
+			extensions: { code: 'CONFLICT' },
+		};
+		const seen = async (id: string) =>
+			(await list('getAllToursByAdmin', {}, admin.token)).data!.getAllToursByAdmin!.list.find((row) => row._id === id)!
+				.updatedAt;
+		const approve = (id: string, expectedUpdatedAt: string) =>
+			moderate(id, { tourStatus: 'ACTIVE', tourFeatured: true, expectedUpdatedAt });
+
+		it.each([
+			['new content', changed],
+			['its return to draft', { tourStatus: 'DRAFT' }],
+		])('is refused after %s and changes nothing', async (_name, patch) => {
+			const id = await seed({ tourStatus: TourStatus.PENDING });
+			const before = await seen(id);
+			expect((await edit(id, patch)).errors).toBeUndefined();
+			const stored = await snapshot();
+			expect((await approve(id, before)).errors).toEqual([expect.objectContaining(outdated)]);
+			expect(await snapshot()).toEqual(stored);
+			expect((await list('getTours')).data?.getTours?.list).toEqual([]);
+		});
+
+		it('publishes the current version, and requests without the time still work', async () => {
+			const id = await seed({ tourStatus: TourStatus.PENDING });
+			await edit(id, changed);
+			const response = await approve(id, await seen(id));
+			expect(response.errors).toBeUndefined();
+			expect(response.data?.updateTourByAdmin).toMatchObject({ tourStatus: 'ACTIVE', tourTitle: changed.tourTitle });
+			for (const tourStatus of ['ACTIVE', 'DRAFT', 'CANCELLED']) {
+				const other = await seed({ tourStatus: TourStatus.PENDING });
+				await edit(other, changed);
+				expect((await moderate(other, { tourStatus })).data?.updateTourByAdmin?.tourStatus).toBe(tourStatus);
+			}
+		});
+
+		it('is refused when the change arrives between the check and the save of the approval', async () => {
+			const id = await seed({ tourStatus: TourStatus.PENDING });
+			const before = await seen(id);
+			const tours = app!.get<Model<unknown>>(getModelToken('Tour'));
+			const save = tours.findOneAndUpdate.bind(tours) as (...values: unknown[]) => {
+				lean: () => { exec: () => unknown };
+			};
+			const saveAfterTheChange = (...values: unknown[]) => ({
+				lean: () => ({
+					exec: async () => {
+						expect((await edit(id, changed)).errors).toBeUndefined();
+						return save(...values)
+							.lean()
+							.exec();
+					},
+				}),
+			});
+			const spy = jest.spyOn(tours, 'findOneAndUpdate').mockImplementationOnce(saveAfterTheChange as never);
+			try {
+				expect((await approve(id, before)).errors).toEqual([expect.objectContaining(outdated)]);
+			} finally {
+				spy.mockRestore();
+			}
+			const tour = await db()
+				.collection('tours')
+				.findOne({ _id: new Types.ObjectId(id) });
+			expect(tour).toMatchObject({ tourStatus: 'PENDING', tourPrice: 999 });
+		});
+
+		it('rejects an empty or invalid time and a request with nothing else to change', async () => {
+			const id = await seed({ tourStatus: TourStatus.PENDING });
+			const before = await snapshot();
+			for (const [patch, code] of [
+				[{ tourStatus: 'ACTIVE', expectedUpdatedAt: null }, 'BAD_REQUEST'],
+				[{ tourStatus: 'ACTIVE', expectedUpdatedAt: 'yesterday' }, 'BAD_USER_INPUT'],
+				[{ expectedUpdatedAt: await seen(id) }, 'BAD_REQUEST'],
+			] as const)
+				expect((await moderate(id, patch)).errors?.[0].extensions?.code).toBe(code);
+			expect(await snapshot()).toEqual(before);
+		});
+	});
+
+	it('allows only status changes by the agent after publication', async () => {
+		const locked = {
+			message: 'Published tours cannot be edited. Only their status can be changed.',
+			extensions: { code: 'FORBIDDEN' },
+		};
+		const soldOut = {
+			tourAvailableSeats: 0,
+			tourAvailableDates: [{ ...input().tourAvailableDates[0], availableSeats: 0 }],
+		};
+		for (const [tourStatus, stock] of [
+			['ACTIVE', {}],
+			['SOLD_OUT', soldOut],
+		] as const) {
+			const id = await seed({ tourStatus, ...stock });
+			const before = await snapshot();
+			for (const patch of [
+				{ tourTitle: 'A new title' },
+				{ tourPrice: 999 },
+				{ tourImages: ['uploads/tour/unseen.png'] },
+				{ ...input(), ...stock, tourTitle: 'The whole form' },
+				{ tourTitle: 'A new title', tourStatus },
+				{ tourTitle: 'A new title', tourStatus: 'CANCELLED' },
+			])
+				expect((await edit(id, patch)).errors).toEqual([expect.objectContaining(locked)]);
+			expect(await snapshot()).toEqual(before);
+			expect((await edit(id, { tourStatus: 'CANCELLED' })).data?.updateTour?.tourStatus).toBe('CANCELLED');
+		}
+		const id = await seed({ tourStatus: TourStatus.ACTIVE });
+		const resubmitted = await edit(id, { tourTitle: 'A new title', tourPrice: 999, tourStatus: 'PENDING' });
+		expect(resubmitted.data?.updateTour).toMatchObject({ tourTitle: 'A new title', tourStatus: 'PENDING' });
 	});
 
 	it('features and unfeatures an active tour without supplying or changing status (regression)', async () => {

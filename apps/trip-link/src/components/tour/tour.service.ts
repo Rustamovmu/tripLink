@@ -133,6 +133,14 @@ export class TourService {
 		const requestedFields: Partial<TourUpdate> = { ...input };
 		delete requestedFields.tourId;
 		if (Object.keys(requestedFields).length === 0) throw new BadRequestException(Message.NO_UPDATE_FIELDS);
+		// An admin approved this content. New content needs a new approval, so it can only come with a resubmission.
+		if (
+			PUBLIC_TOUR_STATUSES.includes(existingTour.tourStatus) &&
+			requestedFields.tourStatus !== TourStatus.PENDING &&
+			Object.entries(requestedFields).some(([field, value]) => field !== 'tourStatus' && value !== undefined)
+		) {
+			throw new ForbiddenException(Message.TOUR_PUBLISHED);
+		}
 		const changesAvailability =
 			requestedFields.tourAvailableDates !== undefined || requestedFields.tourAvailableSeats !== undefined;
 		if (changesAvailability && ![TourStatus.DRAFT, TourStatus.PENDING].includes(existingTour.tourStatus)) {
@@ -244,7 +252,7 @@ export class TourService {
 
 		// Transformed DTOs include omitted class fields with undefined values.
 		// Only supplied fields may override the stored tour during partial updates.
-		const update: Partial<Omit<TourAdminUpdate, 'tourId'>> = {};
+		const update: Partial<Omit<TourAdminUpdate, 'tourId' | 'expectedUpdatedAt'>> = {};
 		if (input.tourStatus !== undefined) update.tourStatus = input.tourStatus;
 		if (input.tourFeatured !== undefined) update.tourFeatured = input.tourFeatured;
 		if (Object.keys(update).length === 0) throw new BadRequestException(Message.NO_UPDATE_FIELDS);
@@ -254,6 +262,10 @@ export class TourService {
 			const result = await session.withTransaction(async (): Promise<Tour> => {
 				const existingTour = await this.tourModel.findById(input.tourId).session(session).lean().exec();
 				if (!existingTour) throw new NotFoundException(Message.NO_DATA_FOUND);
+				// If the tour changes between this check and the save, the transaction starts again and checks the new version.
+				if (input.expectedUpdatedAt !== undefined && +existingTour.updatedAt !== +input.expectedUpdatedAt) {
+					throw new ConflictException(Message.TOUR_CHANGED);
+				}
 				this.validateAdminStatusTransition(existingTour.tourStatus, update.tourStatus);
 				if (update.tourStatus && update.tourStatus !== TourStatus.ACTIVE) update.tourFeatured = false;
 
