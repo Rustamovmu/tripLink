@@ -371,7 +371,7 @@ To test it in Postman:
 2. Sign in as any ACTIVE disposable member (USER, AGENT or ADMIN) less than 5 minutes before the request, and set `user3Token` to the access token and `user3Email` to a new `.test` address.
 3. Stop the mail server and send `POST {{baseUrl}}/auth/email/verification/request` with `Origin: {{origin}}`, `X-TripLink-Auth: 1`, `Authorization: Bearer {{user3Token}}` and body `{"email": "{{user3Email}}"}`. This is a REST request, so there are no GraphQL Variables. Expect the 503 above.
 4. Start the mail server and send it again. Expect 201 `{"success": true}` and one email.
-5. Failed sends count towards the limit of five requests per 15 minutes. Clean up as in the re-running steps.
+5. Failed sends count towards the limit of five requests per 15 minutes, and towards the limit of three verification emails per member. Clean up as in the re-running steps.
 
 ### Email links run: forgot-password timing
 
@@ -428,6 +428,34 @@ To test it in Postman:
 5. Expected rejections: 403 without `X-TripLink-Auth` or with an `Origin` that is not allowed, 400 for an empty identifier, and 429 for the sixth request from one IP address in a window.
 6. Clean up as in the re-running steps.
 
+### Email links run: limits on verification emails
+
+Since 2026-12-23 a member can send at most three verification emails in each 15-minute clock window, and an address can receive at most six from all members together. The limit per IP address is unchanged ([rule and reasons](../account-security.md#gh-sessions-and-security)). It was checked the same day with the real API, the temporary mail server and database `tl_pmverify_a403202bfd0a9a71a1b80cfd`. All 18 checks passed.
+
+| Situation | Live result |
+| --- | --- |
+| Member A sends to three addresses, two of them with a `+tag` | 201 three times, and three emails. |
+| A's fourth request | 429 `AUTH_RATE_LIMITED`, and no email. |
+| B sends three times and C once to the address that A had used with tags | 201 every time. That mailbox got six emails in total. A's refused request had not counted. |
+| D sends to that address | 429, and no email. |
+| D sends to another address | 201, and an email. |
+| A's first link, while A is over the limit | It verified the address. A reset email then arrived there. |
+| Two members send six requests from one IP address, each within the member and address limits | Five times 201, then 429. |
+| Stored counters | Only a hash, numbers and a date. |
+| API log | No username, address, link, password or IP address. |
+
+The IP addresses were simulated with the `X-Forwarded-For` header, so this API ran with `AUTH_TRUST_PROXY_HOPS=1`. The main Postman test below (steps 1–5) does not need that.
+
+To test it in Postman:
+
+1. Start your own API, a temporary mail server and a disposable database as in [the re-running steps](#re-running-the-email-links-collection-in-postman), then run only folder 0. It signs up USER and USER2. Continue within 5 minutes of that sign-up, because the endpoint needs a recent sign-in, and stay inside one 15-minute clock window.
+2. With `Authorization: Bearer {{device1Token}}`, `Origin: {{origin}}` and `X-TripLink-Auth: 1`, send `POST {{baseUrl}}/auth/email/verification/request` four times with body `{"email": "{{userEmail}}"}`. Any role may do this. It is a REST request, so there are no GraphQL Variables.
+3. Expect 201 `{"success": true}` and an email three times, then 429 `{"message":"Too many authentication requests. Please try again later.","authCode":"AUTH_RATE_LIMITED"}` and no email.
+4. Send it once with `{{user2Token}}` instead. Expect 201 and an email, because USER2 has their own limit.
+5. Other rejections: 401 without a token, 403 without `X-TripLink-Auth` or with an `Origin` that is not allowed, 400 for something that is not an email address, and 429 for the sixth request from one IP address in a window. A sign-in older than 5 minutes gets 403 `REAUTHENTICATION_REQUIRED`. Test that one in a new window, because steps 2–4 use all five requests of the IP address.
+6. The address limit cannot be reached from one computer in the setup above, because the IP limit of five comes first. To test it, start the API with `AUTH_TRUST_PROXY_HOPS=1` and send a different `X-Forwarded-For` header with each request. In a new window, with recent sign-ins, send one address three times as USER, three times as USER2 and once as a third member (folder 4 has a sign-up for USER3). Expect 429 for the last request. Never do this on a public server.
+7. Clean up as in the re-running steps.
+
 ### Email links run: not covered
 
 Real mail providers, spam filtering, delivery delays, production HTTPS, other browsers and physical phones. Phone size was tested in headless Chrome at 390px.
@@ -437,8 +465,8 @@ Real mail providers, spam filtering, delivery delays, production HTTPS, other br
 1. Run a local mail server that stores messages without forwarding them, on port 587 with STARTTLS or 465 with TLS. The API accepts only these ports and checks the certificate, so start the API with `NODE_EXTRA_CA_CERTS` pointing to the test certificate.
 2. Start your own API as in step 1 of [the marketplace instructions](#re-running-the-marketplace-collection-in-postman), with `SMTP_ENABLED=true`, the matching `SMTP_*` values and `EMAIL_FROM`.
 3. Import the collection, select a disposable environment, and set `baseUrl`, `origin` and fresh usernames and `.test` addresses.
-4. Run folders 0–3 in order inside one 15-minute clock window. After each email, copy the token into the variable named in the next request's description.
-5. Run folder 4 in the next window, or on another disposable database. Follow the descriptions for the database changes and for stopping the mail server. Start it again before "password/forgot — mail server on again". Send each `password/forgot` request in this folder only once: together they use all three reset emails that USER3 can get in one window, and the failed one counts too.
+4. Run folders 0–3 in order inside one 15-minute clock window. After each email, copy the token into the variable named in the next request's description. Send each verification request only once: in folder 1, USER uses all three verification emails that one member can send in a window.
+5. Run folder 4 in the next window, or on another disposable database. Follow the descriptions for the database changes and for stopping the mail server. Start it again before "password/forgot — mail server on again". Send each `password/forgot` request in this folder only once: together they use all three reset emails that USER3 can get in one window, and the failed one counts too. Send each verification request in this folder only once as well: USER3 uses all three of their verification emails, and the failed one counts. The request with the old sign-in is refused with 403 and does not count towards this limit.
 6. Clean up: stop the servers, verify the exact database name before dropping it, and delete the stored emails, the certificate and the environment values.
 
 ### Email links run: cleanup

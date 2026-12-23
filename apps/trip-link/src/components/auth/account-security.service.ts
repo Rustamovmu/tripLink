@@ -202,6 +202,11 @@ export class AccountSecurityService {
 				'Email delivery is not configured. Use recovery codes to protect your account.',
 			);
 		const normalized = email.trim().toLowerCase();
+		// The member is checked first, so that a request over that limit does not use up the address's limit.
+		await this.limits.consume('verify-member', actor.sub, 3, 15 * 60000);
+		// 6, not 3: otherwise one member could use up an address's limit and keep its owner from verifying it.
+		// name+tag@ counts as name@, because both usually reach the same mailbox.
+		await this.limits.consume('verify-address', normalized.replace(/\+[^@]*@/, '@'), 6, 15 * 60000);
 		const record = await this.records.security.findOne({ memberId: actor.sub }).lean().exec();
 		// Keep the existing verified address usable until the new address is actually verified.
 		const raw = await this.records.create(

@@ -185,6 +185,12 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			.set(headers)
 			.set(ip ? { 'X-Forwarded-For': ip } : {})
 			.send({ identifier });
+	const verifyRequest = (actor: Actor, email: string, ip: string) =>
+		actor.client
+			.post('/auth/email/verification/request')
+			.set(headers)
+			.set({ Authorization: 'Bearer ' + actor.token, 'X-Forwarded-For': ip })
+			.send({ email });
 	/** Waits up to 20 s for work that the API finishes after its reply. The caller then checks the result. */
 	async function until(done: () => boolean) {
 		// Not Date.now(), because some tests hold the clock.
@@ -694,6 +700,106 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			service.mail = undefined;
 			clock.mockRestore();
 			warn.mockRestore();
+		}
+	});
+	it('sends at most three verification emails per member and window, whatever address or IP address is used (mock SMTP)', async () => {
+		const service = app.get<AccountSecurityService>(AccountSecurityService) as unknown as {
+			mail?: { sendMail: jest.Mock<Promise<unknown>, [{ to: string }]> };
+		};
+		const sendMail = jest.fn<Promise<unknown>, [{ to: string }]>().mockResolvedValue({});
+		const server = app.getHttpAdapter().getInstance() as { set(name: string, value: unknown): unknown };
+		const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+		// 11 minutes into a window, so that sign-ins are still recent (5 minutes) when the next one starts. An hour ahead
+		// keeps the counters from expiring. Held before signup, so that the new sessions count from the same time.
+		const next = Math.ceil(Date.now() / 900000) * 900000 + 4500000;
+		const now = next - 4 * 60000;
+		const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+		let ip = 0;
+		const send = (actor: Actor, email: string) => verifyRequest(actor, email, `203.0.113.${++ip}`);
+		const links = () => db.collection('authTransactions').countDocuments({ kind: 'VERIFY' });
+		server.set('trust proxy', 1);
+		service.mail = { sendMail };
+		try {
+			const actor = await signup();
+			const other = await signup();
+			const signedInAt = (time: number) =>
+				db
+					.collection('refreshSessions')
+					.updateOne({ _id: new Types.ObjectId(actor.sid) }, { $set: { lastAuthenticatedAt: new Date(time) } });
+			await signedInAt(now - 6 * 60000);
+			const stale = await send(actor, 'stale@example.com');
+			expect([stale.status, wire(stale).authCode]).toEqual([403, 'REAUTHENTICATION_REQUIRED']);
+			await signedInAt(now);
+
+			for (const email of ['one@example.com', 'two@example.com']) expect((await send(actor, email)).status).toBe(201);
+			sendMail.mockRejectedValueOnce(new Error('Mail server down'));
+			expect((await send(actor, 'three@example.com')).status).toBe(503);
+			// The failed email counts too.
+			const stored = await links();
+			const refused = await send(actor, 'four@example.com');
+			expect([refused.status, refused.body]).toEqual([
+				429,
+				{ message: 'Too many authentication requests. Please try again later.', authCode: 'AUTH_RATE_LIMITED' },
+			]);
+			expect(sendMail).toHaveBeenCalledTimes(3);
+			expect(await links()).toBe(stored);
+
+			expect((await send(other, 'five@example.com')).status).toBe(201);
+			expect(sendMail).toHaveBeenCalledTimes(4);
+
+			clock.mockReturnValue(next - 1);
+			expect((await send(actor, 'four@example.com')).status).toBe(429);
+			clock.mockReturnValue(next);
+			expect((await send(actor, 'four@example.com')).status).toBe(201);
+		} finally {
+			server.set('trust proxy', false);
+			service.mail = undefined;
+			clock.mockRestore();
+			warn.mockRestore();
+		}
+	});
+	it('sends at most six verification emails per address and window, from all members together (mock SMTP)', async () => {
+		const service = app.get<AccountSecurityService>(AccountSecurityService) as unknown as {
+			mail?: { sendMail: jest.Mock<Promise<unknown>, [{ to: string }]> };
+		};
+		const sendMail = jest.fn<Promise<unknown>, [{ to: string }]>().mockResolvedValue({});
+		const server = app.getHttpAdapter().getInstance() as { set(name: string, value: unknown): unknown };
+		const next = Math.ceil(Date.now() / 900000) * 900000 + 4500000;
+		const clock = jest.spyOn(Date, 'now').mockReturnValue(next - 4 * 60000);
+		let ip = 0;
+		const send = async (actor: Actor, email: string) => (await verifyRequest(actor, email, `203.0.113.${++ip}`)).status;
+		const links = () => db.collection('authTransactions').countDocuments({ kind: 'VERIFY' });
+		server.set('trust proxy', 1);
+		service.mail = { sendMail };
+		try {
+			const a = await signup();
+			const b = await signup();
+			const c = await signup();
+			for (const email of ['Shared+one@example.com', 'shared+two@example.com', 'shared@example.com'])
+				expect(await send(a, email)).toBe(201);
+			expect(await send(a, 'shared@example.com')).toBe(429);
+			// All three pass only if the request refused above did not use up the address's limit.
+			for (let n = 0; n < 3; n++) expect(await send(b, 'shared@example.com')).toBe(201);
+
+			const stored = await links();
+			clock.mockReturnValue(next - 1);
+			expect(await send(c, 'shared@example.com')).toBe(429);
+			expect(sendMail).toHaveBeenCalledTimes(6);
+			expect(await links()).toBe(stored);
+			expect(await send(c, 'free@example.com')).toBe(201);
+			clock.mockReturnValue(next);
+			expect(await send(c, 'shared@example.com')).toBe(201);
+			expect(sendMail.mock.calls.map(([mail]) => mail.to)).toEqual([
+				'shared+one@example.com',
+				'shared+two@example.com',
+				...Array<string>(4).fill('shared@example.com'),
+				'free@example.com',
+				'shared@example.com',
+			]);
+		} finally {
+			server.set('trust proxy', false);
+			service.mail = undefined;
+			clock.mockRestore();
 		}
 	});
 	it('expires one-time recovery credentials even before MongoDB TTL cleanup', async () => {

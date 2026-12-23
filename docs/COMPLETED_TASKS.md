@@ -1568,3 +1568,19 @@ Backend security change, tests and documentation. The request, reply text and st
 - Not changed: verification emails are still limited only per IP address, and a signed-in member can send them to any address.
 - Not tested: a real mail provider. Response time was not measured again.
 - Cleanup: the temporary API and mail server stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
+
+## Limits on verification emails — 2026-12-23
+
+Backend security change, tests and documentation. No schema, permission or frontend change. Nestar has no emails or request limiter.
+
+- **Before:** `POST /auth/email/verification/request` was limited only per IP address, to five requests every 15 minutes. A signed-in member of any role could send emails to any address, even a stranger's, and more IP addresses meant more emails.
+- **Rule:** in each 15-minute window (starting at :00, :15, :30 and :45) a member can send at most three verification emails, to any addresses together, and an address can receive at most six, from all members together. For the address limit `name+tag@host` counts as `name@host`, but the email still goes to the address as typed (in lower case). The IP limit is unchanged.
+- **Counting:** the new checks run after the recent sign-in check, so a request refused for an old sign-in does not count towards them. The member is checked first, so a request over the member limit does not use up the address limit. Failed sends count.
+- **What the member sees:** over any of these limits, 429 `AUTH_RATE_LIMITED` "Too many authentication requests. Please try again later." No link or email is created. The security page already shows this message in English, Korean and Uzbek.
+- **No lockout by one member:** the address limit is six and not three, so one member cannot use it up and keep the owner from verifying the address. An attacker needs at least two accounts and two IP addresses for that. A link lasts 30 minutes, longer than a window, so a link that already arrived still works.
+- **Trade-offs:** an attacker with several accounts and IP addresses can still send one person 24 emails an hour, and can keep that person from verifying the address while the attack lasts (recovery codes still work). Other spellings of one mailbox, such as extra dots in a Gmail address, count as separate addresses.
+- **Code:** `requestEmail()` in `account-security.service.ts` calls the request limiter twice more, for the member and for the address.
+- Files: `apps/trip-link/src/components/auth/account-security.service.ts`, `apps/trip-link/test/account-security.e2e-spec.ts`, `docs/account-security.md`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: the two new tests failed before the change, and each of seven deliberate mistakes in the code was caught by at least one of them. Afterwards the type check, non-fixing lint, 188 unit tests, 267 API integration tests and 17 batch integration tests passed. The [live check](postman/README.md#email-links-run-limits-on-verification-emails) with real emails passed all 18 checks.
+- Not tested: a real mail provider, and the security page in a browser after this change.
+- Cleanup: the temporary API and mail server stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
