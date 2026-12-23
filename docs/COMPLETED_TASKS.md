@@ -1730,13 +1730,29 @@ Frontend change, tests and documentation. No API, schema or permission change. N
 - **After a refusal:** the current data is loaded again and the reason stays visible.
 - **How it works:** actions in `useCardActions()` accept a success text, which can depend on the answer of the API, and `whole`, which scrolls the whole card into view before its message. `useMessage()` is one place for the messages of several actions. `useExistingPage()` goes back to the last page that still exists.
 - **Scrolling:** the Uzbek header is 110px high on screens from 1200px, higher than in the other languages. Messages therefore stop 120px below the top of the screen (before: 104px).
-- **Found, not fixed:**
+- **Found, not fixed** (the second point was fixed later that day, see [the next entry](#text-fields-that-grow-with-their-text--2026-12-24)):
   - "Save member" always sends the role and status, so it can undo a change that another admin made in the meantime.
-  - In the Help Center window, the text of "Content" covers a part of "Title", because the theme gives every text field a height of 48px. A longer text covers more: at 320px, three sentences covered the middle of "Title", so it could not be pressed there.
+  - In the Help Center window, the text of "Content" covers a part of "Title", because the theme gives every text field a height of 48px. A longer text covers more: at 320px, three sentences covered the middle of "Title", so it could not be pressed there. With about 1,000 characters this also happened at 1100px. Comments, reviews, booking reasons, the shared chat and the AI assistant had the same problem.
   - The member page `/member` has no side margins.
   - If the connection breaks exactly between an action and the reload after it, follower lists, the agents page, profiles and the favorite button say "Unable to reach the server. Please retry.", although the action was saved. After "Retry" the button shows the right state. The lists for bookings, tours, reviews, articles and comments work the same way; admin members and the Help Center say "Saved".
 - Frontend files (`tripLInk-next`): `libs/components/triplink/Common.tsx`, `Members.tsx`, `Profiles.tsx`, `AdminMembers.tsx`, `Community.tsx` and `TourManagement.tsx`, `libs/components/admin/cs/HelpCenterManager.tsx`, `scss/triplink.scss`, `public/locales/{en,kr,uz}/common.json` (four new texts each), the new `tests/member-messages.test.cjs`, and the tests `admin-members`, `booking-messages`, `community-messages`, `form-errors`, `navigation-memory` and `helpers/message-page.cjs`.
 - Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Validation: 37 of the 38 new or changed frontend tests fail with the old components, and so do two older tests with added checks; the other one guards against a mistake made during this work. The tests caught all 85 deliberate mistakes. All 282 frontend tests, the type check, non-fixing lint, the translation check and a production build of a temporary copy passed. The [live check](postman/README.md#visible-messages-for-members-profiles-and-the-help-center) passed all 4,395 checks. Backend tests were not run again, because no backend code changed.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary APIs, frontends and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Text fields that grow with their text — 2026-12-24
+
+Frontend change, tests and documentation. No API, schema or permission change. Nestar's theme has the same fixed height of 48px, but Nestar has no MUI fields with several lines and no working Help Center form.
+
+- **Before:** the theme gave every outlined text field a height of 48px, also fields with several lines. Longer text spilled out above and below the field. It covered the label and the fields or buttons next to it, and the beginning of a long text could be hidden. An earlier fix covered only the workspace forms (profile, tours, articles, agent bookings).
+- **Help Center:** "Content" shows 6 to 12 lines and then scrolls inside, so "Title" and "Save" stay free. Without the limit, a text with 10,000 characters would make the window about 7,300px high on a phone.
+- **Comments, reviews and the reasons for cancelling or refunding a booking:** the field grows with the whole text.
+- **Shared chat and AI assistant:** the field grows up to 4 lines and then scrolls inside. After sending a chat message it has one line again.
+- **Unchanged:** fields with one line are still 48px high, and the workspace forms have the same heights as before.
+- **How it works:** `multiline` in `MuiOutlinedInput` of the theme sets an automatic height with a minimum of 48px. New fields with several lines need no style of their own. Set `maxRows` when a button below the field must stay near.
+- Frontend files (`tripLInk-next`): `scss/MaterialTheme/index.ts`, `libs/components/admin/cs/HelpCenterManager.tsx`, `scss/triplink.scss` (the part of the earlier fix that is no longer needed was removed), and the new `tests/multiline-fields.test.cjs`.
+- Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: both new tests failed before the change and caught all six deliberate mistakes. All 284 frontend tests, the type check, non-fixing lint, the translation check and a production build of a temporary copy passed. The [live check](postman/README.md#text-fields-that-grow-with-their-text) passed all 232 checks in English and all 232 in Uzbek. Backend tests were not run again, because no backend code changed.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary APIs, frontends and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.

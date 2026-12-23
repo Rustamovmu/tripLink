@@ -670,3 +670,26 @@ This was checked with the real API, one database per language (`tl_membmsg_4296a
 The first run at 1440px found one mistake: in Uzbek the header is higher there and covered the edge of a message at the top. The distance was corrected, and all widths were checked again.
 
 Roles, members, follows, tours, articles, comments, Help Center entries and the changes "in another session" were set directly in the disposable databases. The sign-up limit was also reset there between runs. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
+
+#### Text fields that grow with their text
+
+Later on 2026-12-24 `tripLInk-next` got text fields that grow with their text. Before, long text spilled out of fields with several lines and covered the fields and buttons next to them. The API did not change.
+
+This was checked with the real API, one database per language (`tl_fields_5e84bf68d945fb1306689752` for English and `tl_fields_509dfc2eaf3c402ad3fbe1e3` for Uzbek) and a production build of a temporary copy of the frontend in headless Chrome. All 232 checks per language passed, as traveler, agent and admin, at 320px, 390px and 1100px. In every field the text stayed inside its box and covered nothing, and the page was never wider than the screen.
+
+| Action | Live result |
+| --- | --- |
+| Admin creates a FAQ with 1,000 characters | "Content" is 301px high on a phone (12 lines) and 255px at 1100px. "Title", the choices and "Save" are free. Without a connection, the reason is completely visible above the buttons. |
+| Admin edits FAQs with 150, 1,000 and 10,000 characters | "Content" shows 6 to 12 lines. The end of the text can be reached and changed. The full text is stored. |
+| Admin edits the FAQ with 10,000 characters at 320 × 568px | "Title" and "Save" can be reached by scrolling the window, and the entry is stored. |
+| Admin refunds a booking with a reason of 500 characters | At 390px the field grows from 48px to 301px. The reason is stored. |
+| Traveler posts a comment with 100 characters | At 390px the field grows from 48px to 117px. After posting it is 48px again. |
+| Traveler cancels a booking with a reason of 500 characters | At 390px the field grows from 48px to 347px. The reason is stored. |
+| Traveler writes or edits a review with 2,000 characters | The whole text is visible: 1,313px at 390px, 531px at 1100px. The review is stored. |
+| Traveler sends 900 characters in the shared chat | The field grows from 48px to 108px (4 lines) and then scrolls. "Send" stays free. After sending it is 48px again. |
+| Traveler types 700 characters for the AI assistant | The field grows to 104px (4 lines) and then scrolls. Nothing was sent to the AI. |
+| Agent opens the rejection reason, the profile and the tour form | The same heights as with the old frontend. |
+
+The first Uzbek run reported one failure at 320px, and the mistake was in the script: the hint of the AI assistant needs two lines there, so the empty field is 64px high. The expectation was corrected, and 320px was checked again. For comparison, the same script ran with the old frontend in its own database (`tl_fields_0bbc7b520a091e45ecef5280`) and reported 95 failures.
+
+Roles, the tour, bookings, one review, the article and three FAQs were set directly in the disposable databases, and the sign-up limit was reset there between runs. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
