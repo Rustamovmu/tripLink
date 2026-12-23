@@ -728,3 +728,40 @@ For comparison, the same script ran with the previous frontend and the new API (
 At 390px the first run could not press the fields, because the script always clicked their middle, which is outside the screen there. It now clicks a visible part, as a person does.
 
 The admin roles, five test members, the starting role and status of the sixth one and the deletion date were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
+
+#### Outdated edits of Help Center entries
+
+Later on 2026-12-24 `updateHelpEntry` got one optional input field, `expectedUpdatedAt`: the `updatedAt` that the admin saw. The edit is refused when the entry has changed since then. Requests without this field, such as the saved examples in the older collections, work as before.
+
+These requests were sent to the real API with a disposable database (`tl_helpedit_2f8cbd9adc454a8e361f3710`), by script and not in Postman. They used the token of an ADMIN and a new FAQ draft. The operation and the Variables are in [Help Center](../help-center.md#publish-edit-unpublish):
+
+| Request, in this order | Live result |
+| --- | --- |
+| A new title, with the time of the created entry | HTTP 200, the title is saved and `updatedAt` is new |
+| A new text and `noticeStatus: ACTIVE`, with the same time (outdated) | HTTP 200, `CONFLICT` "This entry has changed. Load the current version and try again." Nothing is saved. |
+| A new text, with the current time | HTTP 200, the text is saved |
+| `noticeStatus: ACTIVE`, without a time | HTTP 200, the entry is published |
+| Only the time | HTTP 200, `BAD_REQUEST` "At least one update field is required" |
+| `expectedUpdatedAt: null` | HTTP 200, `BAD_REQUEST` "expectedUpdatedAt must be a Date instance" |
+| `expectedUpdatedAt: "yesterday"` | HTTP 400, `BAD_USER_INPUT` |
+| The token of a USER, or no token | HTTP 200, `FORBIDDEN` or `UNAUTHENTICATED` |
+| An edit after the entry was deleted | HTTP 200, `NOT_FOUND` "Help entry not found" |
+
+The website was checked with one database per language (the one above for English, `tl_helpedit_85475277f879d358e69d61d8` for Korean and `tl_helpedit_a11d184a5edb2708b888827e` for Uzbek) and a production build of a temporary copy of the frontend in headless Chrome. Two admins were signed in at the same time. All 324 checks passed: FAQs and notices, in three languages at 390px and 1100px.
+
+| Action | Live result |
+| --- | --- |
+| Admin B saves a new title and text, then admin A saves an entry that was already open | The version of B stays. The window of A stays open with the typed text, and the reason is above the buttons. The list behind shows the version of B. |
+| A presses "Save" again | Refused again. |
+| A closes the window, opens the entry again and saves | The window shows the version of B. "Saved". |
+| Admin B takes the entry offline while A edits it | The save of A is refused, and the entry stays offline. |
+| Both admins save at the same moment | One sees "Saved", the other one the reason. The first save stays, and the other window keeps its text. |
+| Admin B deletes the entry while A edits it | "This record is unavailable." The typed text stays, and the entry leaves the list. |
+| The same with a text of 10,000 characters | The reason is completely visible above the buttons, and both texts are unchanged. |
+| "Publish", "Unpublish", "Delete permanently" and new entries | As before, with "Saved". |
+
+For comparison, the same script ran with the previous frontend and the new API (`tl_helpedit_b86ce2cb1b67bf9f759d60af`). Saving still worked, but the text of admin B was lost without a message, and an entry that B had taken offline was published again.
+
+In the first run the script did not recognize the question before a removal, although it was open. After this was corrected in the script, all checks were run again.
+
+The admin roles and six test entries for each run were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.

@@ -4,7 +4,7 @@ TripLink adapts Nestar's categorized FAQ accordion and dated notices presentatio
 
 ## Contract and rollout
 
-The existing `notices` collection stores FAQs and notices. Existing FAQ/TERMS/INQUIRY enum values are preserved; this feature accepts FAQ and NOTICE only. HOLD is draft; ACTIVE is published. Creation defaults to HOLD and assigns the current admin as author. Any current ACTIVE admin can edit/publish/unpublish/delete an entry; its kind and author cannot be changed. Removal physically deletes the record. Legacy DELETE records and TERMS/INQUIRY are excluded from both Help Center lists.
+The existing `notices` collection stores FAQs and notices. Existing FAQ/TERMS/INQUIRY enum values are preserved; this feature accepts FAQ and NOTICE only. HOLD is draft; ACTIVE is published. Creation defaults to HOLD and assigns the current admin as author. Any current ACTIVE admin can edit/publish/unpublish/delete an entry; its kind and author cannot be changed. Since 2026-12-24 an edit can send `expectedUpdatedAt`, the `updatedAt` that the admin saw; if the entry has changed since then, nothing is saved and the API returns `CONFLICT`. The website sends it with every edit from the editing window. Removal physically deletes the record. Legacy DELETE records and TERMS/INQUIRY are excluded from both Help Center lists.
 
 FAQ topics are TOURS, BOOKINGS, PAYMENTS, ACCOUNTS, AGENTS, COMMUNITY and OTHER. A FAQ requires a topic; a notice rejects one. Title and content are trimmed plain text (3–150 and 3–10,000 characters). Text search is literal, case-insensitive, across title/content. FAQ-only/topic-filtered lists order by createdAt then _id ascending; notices and mixed-kind lists order descending. Page starts at 1; limit is 1–100. Empty metaCounter can be []; use metaCounter[0]?.total ?? 0.
 
@@ -124,6 +124,20 @@ Edit Variables:
 ```json
 {"input":{"entryId":"{{helpEntryId}}","noticeTitle":"Edited disposable FAQ","noticeContent":"Edited plain text answer.\nSeats are reserved on confirmation.","faqTopic":"BOOKINGS"}}
 ```
+
+Edit Variables that do not overwrite the change of another admin (since 2026-12-24). Take `updatedAt` from the admin list or from the last answer and save it as helpEntryUpdatedAt:
+
+```json
+{"input":{"entryId":"{{helpEntryId}}","noticeContent":"Edited again.","expectedUpdatedAt":"{{helpEntryUpdatedAt}}"}}
+```
+
+The first request succeeds and returns a new updatedAt. Send the same request again without changing helpEntryUpdatedAt: expect HTTP 200 with `CONFLICT` and nothing saved:
+
+```json
+{"errors":[{"message":"This entry has changed. Load the current version and try again.","extensions":{"code":"CONFLICT"}}],"data":null}
+```
+
+With the new updatedAt the request succeeds again. The field is optional: without it the edit is saved without this check. `null` or only entryId and expectedUpdatedAt -> BAD_REQUEST; a value that is not a date -> HTTP 400 with BAD_USER_INPUT; a deleted entry -> NOT_FOUND. These answers were [recorded from the real API](postman/README.md#outdated-edits-of-help-center-entries).
 
 Unpublish Variables:
 

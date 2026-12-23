@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { HelpCenterService } from './help-center.service';
 import { NoticeCategory, NoticeStatus, FaqTopic } from '../../libs/enums/notice.enum';
 
@@ -9,6 +9,7 @@ describe('Help Center business rules', () => {
 		create: jest.fn(),
 		findOne: jest.fn(() => ({ lean: () => ({ exec }) })),
 		findOneAndUpdate: jest.fn(() => ({ lean: () => ({ exec }) })),
+		exists: jest.fn(),
 	};
 	const service = new HelpCenterService(model as unknown as ConstructorParameters<typeof HelpCenterService>[0]);
 	const input = { noticeCategory: NoticeCategory.FAQ, noticeTitle: 'A question', noticeContent: 'An answer' };
@@ -28,10 +29,14 @@ describe('Help Center business rules', () => {
 		).rejects.toBeInstanceOf(BadRequestException);
 		expect(model.findOneAndUpdate).not.toHaveBeenCalled();
 	});
-	it('reports a concurrent hard deletion rather than returning a null success', async () => {
+	it.each([
+		['hard deletion', null, NotFoundException],
+		['change', { _id: id }, ConflictException],
+	])('reports a concurrent %s rather than returning a null success', async (_name, remaining, error) => {
 		exec.mockResolvedValueOnce({ ...input, faqTopic: FaqTopic.TOURS }).mockResolvedValueOnce(null);
-		await expect(service.update({ entryId: id, noticeTitle: 'Changed question' })).rejects.toBeInstanceOf(
-			NotFoundException,
-		);
+		model.exists.mockResolvedValueOnce(remaining);
+		await expect(
+			service.update({ entryId: id, noticeTitle: 'Changed question', expectedUpdatedAt: new Date() }),
+		).rejects.toBeInstanceOf(error);
 	});
 });

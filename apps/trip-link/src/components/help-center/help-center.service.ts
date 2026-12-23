@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { HelpEntry, HelpEntries } from '../../libs/dto/help-center/help-center';
@@ -104,13 +104,24 @@ export class HelpCenterService {
 		if (!Object.keys(updates).length) throw new BadRequestException('At least one update field is required');
 		const updated = await this.notices
 			.findOneAndUpdate(
-				{ ...this.managedMatch(), _id: input.entryId, noticeCategory: entry.noticeCategory },
+				{
+					...this.managedMatch(),
+					_id: input.entryId,
+					noticeCategory: entry.noticeCategory,
+					// Only admins change entries, so another time means another edit. As a part of the update itself it also
+					// works for two edits at the same moment.
+					...(input.expectedUpdatedAt !== undefined ? { updatedAt: input.expectedUpdatedAt } : {}),
+				},
 				{ $set: updates },
 				{ returnDocument: 'after', runValidators: true },
 			)
 			.lean<HelpEntry>()
 			.exec();
-		if (!updated) throw new NotFoundException('Help entry not found');
+		if (!updated) {
+			if (await this.notices.exists({ ...this.managedMatch(), _id: input.entryId }))
+				throw new ConflictException('This entry has changed. Load the current version and try again.');
+			throw new NotFoundException('Help entry not found');
+		}
 		return updated;
 	}
 	async remove(entryId: string): Promise<boolean> {

@@ -18,10 +18,11 @@ type Entry = {
 	noticeContent: string;
 	noticeStatus: string;
 	faqTopic: string | null;
+	updatedAt: string;
 };
 type Result = {
 	data?: Record<string, Entry & { list: Entry[]; metaCounter: { total: number }[] }> | null;
-	errors?: { extensions: { code: string } }[];
+	errors?: { message: string; extensions: { code: string } }[];
 };
 const fields = '_id memberId noticeTitle noticeContent noticeCategory noticeStatus faqTopic createdAt updatedAt';
 const createQuery = `mutation($input: HelpEntryInput!) { createHelpEntry(input: $input) { ${fields} } }`;
@@ -139,6 +140,80 @@ describe('Help Center API (disposable MongoDB)', () => {
 		).toBe('Revised booking question');
 		await call(updateQuery, { input: { entryId: entry._id, noticeStatus: 'HOLD' } }, actors.ADMIN.token);
 		expect((await call(listQuery, inquiry())).data?.getHelpEntries.list).toEqual([]);
+	});
+	describe('edits of an entry that another admin changed', () => {
+		const changed = 'This entry has changed. Load the current version and try again.';
+		const update = (entry: Entry, patch: Record<string, unknown>) =>
+			call(updateQuery, { input: { entryId: entry._id, ...patch } }, actors.ADMIN.token);
+		const refusal = async (pending: Promise<Result>) => {
+			const error = (await pending).errors?.[0];
+			return [error?.extensions.code, error?.message];
+		};
+		const record = (entry: Entry) => connection.collection('notices').findOne({ _id: new Types.ObjectId(entry._id) });
+
+		it('refuses an outdated edit and keeps the text and the status of the other admin', async () => {
+			for (const patch of [
+				{ noticeTitle: 'A better question' },
+				{ noticeContent: 'A better answer' },
+				{ faqTopic: 'TOURS' },
+				{ noticeStatus: 'HOLD' },
+			]) {
+				const opened = await fixture({ noticeStatus: 'ACTIVE' });
+				const saved = await update(opened, { ...patch, expectedUpdatedAt: opened.updatedAt });
+				expect(saved.errors).toBeUndefined();
+				const before = await record(opened);
+				expect(before).toMatchObject(patch);
+
+				const late = {
+					noticeTitle: 'An outdated question',
+					noticeContent: 'An outdated answer',
+					faqTopic: 'OTHER',
+					noticeStatus: 'ACTIVE',
+				};
+				expect(await refusal(update(opened, { ...late, expectedUpdatedAt: opened.updatedAt }))).toEqual([
+					'CONFLICT',
+					changed,
+				]);
+				expect(await record(opened)).toEqual(before);
+
+				const current = saved.data!.updateHelpEntry.updatedAt;
+				expect((await update(opened, { ...late, expectedUpdatedAt: current })).errors).toBeUndefined();
+				expect(await record(opened)).toMatchObject(late);
+			}
+		});
+		it('accepts only the first of two edits at the same moment', async () => {
+			for (let round = 0; round < 5; round++) {
+				const entry = await fixture();
+				const texts = ['The first answer', 'The second answer'];
+				const results = await Promise.all(
+					texts.map((noticeContent) => update(entry, { noticeContent, expectedUpdatedAt: entry.updatedAt })),
+				);
+				expect(results.map((result) => result.errors?.[0].message).sort()).toEqual([changed, undefined]);
+				expect((await record(entry))?.noticeContent).toBe(texts[results.findIndex((result) => !result.errors)]);
+			}
+		});
+		it('accepts edits without the expected time and reports a deleted entry as before', async () => {
+			const entry = await fixture();
+			await update(entry, { noticeTitle: 'A better question' });
+			expect((await update(entry, { noticeTitle: 'The last question' })).errors).toBeUndefined();
+			expect((await record(entry))?.noticeTitle).toBe('The last question');
+			await call(removeQuery, { entryId: entry._id }, actors.ADMIN.token);
+			expect(await refusal(update(entry, { noticeTitle: 'Too late', expectedUpdatedAt: entry.updatedAt }))).toEqual([
+				'NOT_FOUND',
+				'Help entry not found',
+			]);
+		});
+		it('rejects an empty or invalid expected time and does not count it as a change', async () => {
+			const entry = await fixture();
+			const before = await record(entry);
+			for (const [patch, code] of [
+				[{ noticeTitle: 'A better question', expectedUpdatedAt: null }, 'BAD_REQUEST'],
+				[{ noticeTitle: 'A better question', expectedUpdatedAt: 'yesterday' }, 'BAD_USER_INPUT'],
+				[{ expectedUpdatedAt: entry.updatedAt }, 'BAD_REQUEST'],
+			] as const)
+				expect((await refusal(update(entry, patch)))[0]).toBe(code);
+			expect(await record(entry)).toEqual(before);
+		});
 	});
 	it('physically deletes active and draft records and rejects repeat deletion', async () => {
 		for (const noticeStatus of ['HOLD', 'ACTIVE']) {
