@@ -593,3 +593,24 @@ This was checked with the real API, database `tl_errtext_116519f8c1a4526b18af3a2
 The live check also found that the `/auth` REST endpoints send refused fields as a list: `{"message":["email must be an email"],"error":"Bad Request","statusCode":400}`. The frontend now reads both forms.
 
 Role changes, the blocked status, tour publication and past departure dates were set directly in the disposable database. No email was sent. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Visible messages for bookings and tour lists
+
+Later on 2026-12-24 `tripLInk-next` got visible messages for booking and tour actions. The API did not change.
+
+This was checked with the real API, database `tl_bookmsg_b9570227a716c98f8f56f3a4` and a production build of a temporary copy of the frontend in headless Chrome. All 459 checks passed, in English, Korean and Uzbek at 390px and 1100px. A second run in Uzbek with every card button at the bottom edge of the screen (database `tl_bookmsg_db5b3129cde1c13a767161b1`) passed all 156 checks. The page had to scroll for 17 of its 40 messages.
+
+| Action | Live result |
+| --- | --- |
+| Agent confirms, rejects or completes a booking; traveler pays, cancels or reviews; admin expires or refunds | "Saved" on the same card. The card stays on the page while the list reloads. |
+| Agent confirms with too few seats | "This departure does not have enough seats left or can no longer be booked." below the button. The booking stays `PENDING`. |
+| Agent confirms after the traveler cancelled; traveler cancels a booking that was cancelled in another window | "This record changed. Refresh and try again." The card now shows "Cancelled" and no longer has the button. |
+| Agent confirms a booking, or submits a tour for approval, in a filtered list | The card leaves the list, and "Saved" appears above it. Changing the filter removes the message. |
+| Cancel in the question before a payment, refund or tour status change | No message, and nothing changes in the database. |
+| Server unreachable during a payment | "Unable to reach the server. Please retry." on the card. The list stays. |
+| Traveler books two seats after someone else took them | The message appears above "Request booking", and the page shows the one seat that is left. |
+| Traveler books that seat | One message with the booking code. |
+| Traveler books again after the tour sold out | "This record is unavailable.", and the page says that the tour is not available for booking. |
+| Admin completes a tour too early or with an open booking, or features a tour | The reason or "Saved" on that tour. |
+
+Role changes, published tours, past dates and some paid or completed bookings were set directly in the disposable database. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
