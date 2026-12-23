@@ -528,6 +528,23 @@ This was checked with the real API, database `tl_pmmsgs_14cca0e92c3f51b61d50d594
 | Sign-up and profile pages, taken username | "Nickname, email, or phone is already in use!" |
 | Sign-up page, very common password | "Use a stronger password with 12–1024 characters. Spaces and passphrases are welcome." |
 
-**Found, not fixed:** the sign-up, profile and security forms show the message at the top. With the pressed button in the middle of the screen, the message was outside the visible area at both sizes, so the member has to scroll up to see it. The sign-in form does not have this problem.
+**Found, and fixed [later that day](#form-messages-next-to-the-pressed-button):** the sign-up, profile and security forms showed the message at the top. With the pressed button in the middle of the screen, the message was outside the visible area at both sizes, so the member had to scroll up to see it. The sign-in form did not have this problem.
 
 The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Form messages next to the pressed button
+
+Later on 2026-12-23 `tripLInk-next` was changed so that each form message appears directly above the pressed button. The page scrolls only if the message is not fully visible. The API did not change.
+
+This was checked with the real API, database `tl_pmplace_06173c47156f1db5539914ef` and a production build of a temporary copy of the frontend in headless Chrome. All 240 checks passed: English at 390px and 1100px, Korean and Uzbek at 390px, all with a screen height of 844px.
+
+| Situation | Live result |
+| --- | --- |
+| Sign-in, sign-up, profile, security, tour and article forms, with the button near the top, middle and bottom of the screen | One message, fully visible and not covered by the header or the chat buttons. |
+| Enter pressed in a field further up | The page scrolls to the message. |
+| Button in the middle of the screen | The message appears and the page does not move. |
+| Rejected image on the profile, tour and article forms | The message is above the upload button. |
+| Security page: identity, password, other devices, recovery codes | Each message is in the section that was used. |
+| Valid tour draft at 1100px | The draft is still saved. |
+
+Only rejected files were uploaded, so `uploads/` did not change. The servers and Chrome were stopped, and the database was dropped after an exact-name check.

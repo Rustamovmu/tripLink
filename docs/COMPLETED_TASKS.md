@@ -1610,9 +1610,26 @@ Backend error code, frontend messages, tests and documentation. No schema or per
 - **API change:** `updateMember` returns `BAD_REQUEST` for a wrong current password. The message "Current password is incorrect!" and HTTP 200 are unchanged. A failed sign-in is still `UNAUTHENTICATED`, and so is an ended session.
 - **Frontend change:** `errorMessage()` shows the API message for a failed sign-in and for a taken username, email or phone. Five messages have English, Korean and Uzbek texts: wrong current password, unchanged password, very common password, failed sign-in and taken account.
 - **Release both together:** with only one of the two changes, the profile page still shows a wrong message for a wrong current password.
-- **Found, not fixed:** the sign-up, profile and security forms show messages at the top, outside the visible area after the button is pressed. The member has to scroll up to see them.
+- **Found, not fixed:** the sign-up, profile and security forms show messages at the top, outside the visible area after the button is pressed. The member has to scroll up to see them. Fixed later that day, see [the next entry](#form-messages-next-to-the-pressed-button--2026-12-23).
 - Backend files: `apps/trip-link/src/components/member/member.service.ts`, `apps/trip-link/test/account-security.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Frontend files (`tripLInk-next`): `libs/triplink/errors.ts`, `public/locales/{en,kr,uz}/common.json` and the new `tests/form-errors.test.cjs`.
 - Validation: the two changed API tests and nine of the ten new frontend tests failed before the change; the tenth protects texts that must stay the same. Afterwards all 171 frontend tests, 188 unit tests, 269 API integration tests and 17 batch integration tests passed, and so did both type checks, non-fixing lint in both repositories and the translation check. The [live check](postman/README.md#current-password-checks-run-messages-in-the-forms) passed all 79 checks.
 - Not tested: other browsers and real phones, a taken email address in a browser, and the password reset page's new common-password text.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
+
+## Form messages next to the pressed button — 2026-12-23
+
+Frontend change, tests and documentation. No API, schema or permission change. Nestar shows form results in pop-ups, not in the page.
+
+- **Before:** the long forms showed their message at the top. After pressing a button further down, the member did not see whether it worked.
+- **Placement:** on the sign-in, sign-up, profile, security, tour and article forms the message is now directly above the pressed button. On the security page each section shows its own messages. Photo uploads on the profile, tour and article forms have a separate message above the upload button.
+- **Scroll:** if the new message is not fully visible, the page scrolls just enough to show it, clear of the fixed header and the chat buttons. If it is already visible, the page does not move. The first plan had only the placement. Tests then showed that the message could still be hidden when the button was at the edge of the screen, or when the member pressed Enter in a field further up.
+- **Other pages:** `useAction()` in `Common.tsx` scrolls only with `{ reveal: true }`, which these forms set (the security page has its own code). Lists such as followers, my tours and the admin pages work as before, with one message at the top.
+- **Saving and uploading:** on the profile, tour and article forms, saving is disabled during an upload and uploading is disabled during a save, as before.
+- **Also fixed:** on the security page "Unable to load account security" stayed visible after a successful Retry.
+- **Found, not fixed:** a rejected image (a file with an image name but other content) and an article title that is too short show only "Something went wrong!". After an image upload the form says "Saved" before the form itself is saved. An old sign-in message stays when switching to "Register".
+- Frontend files (`tripLInk-next`): `libs/components/triplink/Common.tsx`, `Join.tsx`, `Members.tsx`, `SecuritySettings.tsx`, `TourManagement.tsx` and `Community.tsx` in the same folder, `scss/triplink.scss` and `tests/form-errors.test.cjs`.
+- Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: the new tests failed before the change, except the one that protects lists from scrolling, and together they caught 20 deliberate mistakes in the code. Afterwards all 178 frontend tests, the type check, non-fixing lint, the translation check and a production build of a temporary copy passed. The [live check](postman/README.md#form-messages-next-to-the-pressed-button) passed all 240 checks. Backend tests were not run again, because no backend code changed.
+- Not tested: other browsers, real phones and on-screen keyboards; the email and connected-account sections in a browser (automated tests only); short forms such as booking and account recovery.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
