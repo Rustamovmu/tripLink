@@ -947,3 +947,41 @@ The agent's booking page was checked in the same run with a production build of 
 | The agent enters a reason and presses "Reject" on the first booking | The booking is `REJECTED`, and the message and the confirm button are gone. |
 
 The roles and the tours were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Bookings of a departure that no longer exists
+
+Later on 2026-12-24 `createBooking` got its own message for a departure that was moved or removed while the traveler had the tour page open. It is HTTP 200 with `NOT_FOUND` "This departure was moved or removed. Check the current dates." The operation, its Variables and the error code are the same as before; the text was "No data found!".
+
+These requests were sent to the real API with a disposable database (`tl_traveler_c29068fd8149ec114429f610`), by script and not in Postman. For every row, the AGENT resubmitted an `ACTIVE` tour with one departure and saved the departures again. Unless the row says otherwise, the ADMIN then published the tour. After that, the USER sent this request with the departure ID from before the edit:
+
+```graphql
+mutation CreateBooking($input: BookingInput!) {
+  createBooking(input: $input) { _id bookingStatus }
+}
+```
+
+```json
+{ "input": { "tourId": "<tour ID>", "tourDateId": "<departure ID from before the edit>", "numberOfPeople": 2 } }
+```
+
+| Situation | Live result |
+| --- | --- |
+| The start moved by a day, the end moved by a day, or another departure instead | `NOT_FOUND` "This departure was moved or removed. Check the current dates." |
+| After the moved start, with the current departure ID | `PENDING` |
+| The start moved, and the tour still waits for approval | `NOT_FOUND` "No data found!" |
+| A tour that does not exist | The same |
+| The same dates | `PENDING` |
+| The same dates with only one seat | `BAD_REQUEST` "This departure does not have enough seats left or can no longer be booked." |
+| With the token of the AGENT | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| Without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+
+The tour page was checked in the same run with a production build of a temporary copy of the frontend in headless Chrome: English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px. All 40 checks passed, three times in a row.
+
+| Action | Live result |
+| --- | --- |
+| The traveler chooses a departure. The agent moves it, or removes it so that only another one is left, and the tour is published again. The traveler presses "Request booking". | The new message, translated, directly above the button. Nothing is saved. The page shows the current dates, and the old one is no longer chosen. |
+| The traveler chooses a current date and presses "Request booking" again | The booking is created for the new date, and the message is gone. |
+
+The first three runs of the script each had one window that stopped. The script signed in with a direct request while the first page was still checking the sign-in. That check had no cookie yet, and its answer removed the new one. The website runs both one after the other, so visitors are not affected. The results above are from the corrected script.
+
+The roles and the tours were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.

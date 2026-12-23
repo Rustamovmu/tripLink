@@ -625,6 +625,28 @@ describe('Booking lifecycle and availability (e2e)', () => {
 			expect((await confirm(agent.token)).errors?.[0].extensions?.code).toBe('CONFLICT');
 		});
 
+		it('tells a traveler with an old page that the departure was moved or removed', async () => {
+			const { tour, ids } = await bookAndEdit((booked) => [{ ...booked, startDate: move(booked.startDate, -1) }]);
+			const missing = (message: string) => [{ message, extensions: { code: 'NOT_FOUND' } }];
+			const moved = missing('This departure was moved or removed. Check the current dates.');
+			const hidden = missing('No data found!');
+			const book = (tourDateId: string, tourId = tour.id) =>
+				inputAction('createBooking', 'BookingInput', { tourId, tourDateId, numberOfPeople: 1 }, user.token);
+			const count = () => connection.collection('bookings').countDocuments({ tourId: new Types.ObjectId(tour.id) });
+			expect((await book(tour.dateId)).errors).toEqual(moved);
+			expect(await count()).toBe(1);
+			expect((await book(ids[0])).errors).toBeUndefined();
+			expect(await count()).toBe(2);
+			// A tour that is not active says nothing about its departures.
+			for (const status of ['DRAFT', 'PENDING', 'SOLD_OUT', 'COMPLETED', 'CANCELLED']) {
+				await setStatus(tour, status);
+				expect((await book(tour.dateId)).errors).toEqual(hidden);
+				expect((await book(ids[0])).errors).toEqual(hidden);
+			}
+			expect((await book(ids[0], new Types.ObjectId().toHexString())).errors).toEqual(hidden);
+			expect(await count()).toBe(2);
+		});
+
 		it('keeps the seats text while the booked departure still exists', async () => {
 			const tour = await createTour(2);
 			const booking = await createBooking(tour, 1);

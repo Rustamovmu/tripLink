@@ -1869,3 +1869,20 @@ One new API message with its translations, tests and documentation. No change to
 - **One failed run before that:** in the first full API run, the chat test for the last 50 messages exceeded its limit of 30 seconds. The chat was not changed. Its suite passed alone, and in the second full run all 295 tests passed. The test sends 55 messages one after another and took 16.8 seconds there, so it can fail again when the shared test cluster is slow.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## A clear message when a traveler books a departure that no longer exists — 2026-12-24
+
+One new API message, one frontend rule with translations, tests and documentation. No change to the GraphQL schema, the database schema or the roles. Nestar has no bookings, so it had no example for this.
+
+- **Before:** if a departure was moved or removed while a traveler had the tour page open, `createBooking` answered "No data found!" and the page showed "This record is unavailable." That sounded as if the whole tour was gone, although the form had already loaded the current dates.
+- **API:** if the tour is active but does not have the departure, `createBooking` answers `NOT_FOUND` "This departure was moved or removed. Check the current dates." The error code is the same as before.
+- **Unchanged:** a tour that is not active or does not exist still answers "No data found!", so nothing is said about the departures of hidden tours. Missing seats and a departure that has started keep their own text.
+- **Frontend:** `NOT_FOUND` normally shows one general text. This message is now shown instead, in English, Korean and Uzbek. The form already loaded the current dates after a refusal.
+- **Order when deploying:** any. Until both parts are deployed, travelers see the old text.
+- **Not covered:** travelers who have already booked are not told that their departure was moved.
+- **Found, not fixed:** (1) the "Request booking" button on the tour page stays green when it is turned off, because the style of the booking box also applies to disabled buttons. (2) The tour page has no side margins at a width of 1100px.
+- Backend files: `apps/trip-link/src/libs/enums/common.enum.ts`, `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `libs/triplink/errors.ts`, `public/locales/{en,kr,uz}/common.json` (one new text each) and the tests `booking-messages` and `form-errors`.
+- Validation: unit 189/19, API 296/19 (one new test) and batch 17/3; 302 frontend tests (one new, one with new cases). The new and extended tests failed before the change, and the API test caught all three deliberate mistakes. Type checks and non-fixing lint in both repositories, the translation check and a production build of temporary copies passed. The [live check](postman/README.md#bookings-of-a-departure-that-no-longer-exists) passed all 40 checks, three times in a row.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.

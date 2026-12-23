@@ -77,7 +77,7 @@ export class BookingService {
 				const selectedTourDate = tour.tourAvailableDates.find(
 					(tourDate) => tourDate._id.toHexString() === input.tourDateId,
 				);
-				if (!selectedTourDate) throw new NotFoundException(Message.NO_DATA_FOUND);
+				if (!selectedTourDate) throw new NotFoundException(Message.DEPARTURE_GONE);
 				if (
 					selectedTourDate.startDate.getTime() <= Date.now() ||
 					input.numberOfPeople > selectedTourDate.availableSeats ||
