@@ -566,3 +566,30 @@ This was checked with the real API, database `tl_imgmsg_18a20653cecd051a83193828
 | Good images and a valid article | The images are stored and shown, and the article is saved. |
 
 The servers and Chrome were stopped, the database was dropped after an exact-name check, and the test images were deleted with their temporary folder.
+
+#### Clear texts for the remaining API errors
+
+On 2026-12-24 the API got one new message, and `tripLInk-next` got its own texts for the API errors that still showed "Something went wrong!".
+
+`createBooking` and `confirmBooking` now answer HTTP 200 with `BAD_REQUEST` "This departure does not have enough seats left or can no longer be booked." when seats are missing or the departure has started. A group larger than the tour allows still gets "Not Allowed Request!".
+
+This was checked with the real API, database `tl_errtext_116519f8c1a4526b18af3a2f` and a production build of a temporary copy of the frontend in headless Chrome. All 151 checks passed, in English, Korean and Uzbek at 390px and 1100px.
+
+| Situation | Live result |
+| --- | --- |
+| Traveler books two seats while the agent confirms someone else's booking and leaves one | "This departure does not have enough seats left or can no longer be booked." Nothing is saved. One seat can still be booked. |
+| Agent confirms a second request for two people with one seat left | The same message. The request stays `PENDING`. |
+| `name@gmail` at sign-up and as recovery email | "Enter a full email address, such as name@example.com." |
+| One-letter full name with a space, at sign-up and on the profile | "The full name needs 2–100 characters. Spaces at the start and end do not count." |
+| Username of only spaces on the profile | "Choose a username with 3–30 letters, numbers, underscores, periods or hyphens." |
+| 21 favorite destinations | "Use up to 20 destinations with up to 100 characters each." |
+| Itinerary day with the title "A" | "Each itinerary day needs a title with 2–120 characters and a description with 5–2,000 characters." |
+| 21 languages on a tour | "A list is too long. …" with the limits |
+| Blocked member signs in | "This account is not available." |
+| Admin completes a tour too early, or with an open booking | "Cannot complete a tour before all departures have ended." or "Cannot complete a tour with unsettled bookings." |
+| Server unreachable on the security and recovery pages | "Unable to reach the server. Please retry." On the security page the member stays signed in and the next try works. |
+| Correct booking, profile, tour and sign-up after these errors | Saved. |
+
+The live check also found that the `/auth` REST endpoints send refused fields as a list: `{"message":["email must be an email"],"error":"Bad Request","statusCode":400}`. The frontend now reads both forms.
+
+Role changes, the blocked status, tour publication and past departure dates were set directly in the disposable database. No email was sent. The servers and Chrome were stopped, and the database was dropped after an exact-name check.

@@ -78,16 +78,14 @@ export class BookingService {
 					(tourDate) => tourDate._id.toHexString() === input.tourDateId,
 				);
 				if (!selectedTourDate) throw new NotFoundException(Message.NO_DATA_FOUND);
-				if (selectedTourDate.startDate.getTime() <= Date.now()) {
-					throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
-				}
 				if (
+					selectedTourDate.startDate.getTime() <= Date.now() ||
 					input.numberOfPeople > selectedTourDate.availableSeats ||
-					input.numberOfPeople > tour.tourAvailableSeats ||
-					input.numberOfPeople > tour.tourMaxGroupSize
+					input.numberOfPeople > tour.tourAvailableSeats
 				) {
-					throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
+					throw new BadRequestException(Message.BOOKING_SEATS_UNAVAILABLE);
 				}
+				if (input.numberOfPeople > tour.tourMaxGroupSize) throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
 
 				const unitPrice = tour.tourDiscountPrice ?? tour.tourPrice;
 				const totalPrice = Number((unitPrice * input.numberOfPeople).toFixed(2));
@@ -196,7 +194,7 @@ export class BookingService {
 					)
 					.lean<TourDocumentShape>()
 					.exec();
-				if (!updatedTour) throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
+				if (!updatedTour) throw new BadRequestException(Message.BOOKING_SEATS_UNAVAILABLE);
 
 				if (updatedTour.tourAvailableSeats === 0) {
 					await this.tourModel

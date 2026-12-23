@@ -350,6 +350,62 @@ describe('Booking lifecycle and availability (e2e)', () => {
 		expect(statuses.map((booking) => booking.bookingStatus).sort()).toEqual(['CONFIRMED', 'PENDING']);
 	});
 
+	it('names missing seats and departed dates when a booking cannot be created or confirmed', async () => {
+		const seatsError = {
+			message: 'This departure does not have enough seats left or can no longer be booked.',
+			extensions: { code: 'BAD_REQUEST' },
+		};
+		const book = (tour: Fixture, people: number) =>
+			inputAction(
+				'createBooking',
+				'BookingInput',
+				{ tourId: tour.id, tourDateId: tour.dateId, numberOfPeople: people },
+				user.token,
+			);
+		// Two pending requests for two people each, but only three seats.
+		const tour = await createTour(3);
+		const first = await createBooking(tour, 2);
+		const second = await createBooking(tour, 2);
+		expect((await bookingAction('confirmBooking', first._id, agent.token)).errors).toBeUndefined();
+		expect((await bookingAction('confirmBooking', second._id, agent.token)).errors).toEqual([seatsError]);
+		expect((await storedBooking(second._id))?.bookingStatus).toBe('PENDING');
+		expect((await book(tour, 2)).errors).toEqual([seatsError]);
+		await expectSeats(tour, 1, 1, 'ACTIVE');
+
+		// The other departure of the tour has seats, the selected one has too few.
+		const split = await createTour(10);
+		const { startDate, endDate } = split;
+		await connection.collection('tours').updateOne(
+			{ _id: new Types.ObjectId(split.id) },
+			{
+				$set: {
+					tourAvailableDates: [
+						{ _id: new Types.ObjectId(split.dateId), startDate, endDate, availableSeats: 1 },
+						{ _id: new Types.ObjectId(), startDate, endDate, availableSeats: 9 },
+					],
+				},
+			},
+		);
+		expect((await book(split, 2)).errors).toEqual([seatsError]);
+
+		// Seats are left, but the group is larger than the tour allows.
+		const large = await createTour(10);
+		expect((await book(large, 6)).errors).toEqual([
+			{ message: 'Not Allowed Request!', extensions: { code: 'BAD_REQUEST' } },
+		]);
+
+		const pending = await createBooking(large, 1);
+		await connection
+			.collection('tours')
+			.updateOne(
+				{ _id: new Types.ObjectId(large.id) },
+				{ $set: { 'tourAvailableDates.0.startDate': new Date(Date.now() - 60000) } },
+			);
+		expect((await book(large, 1)).errors).toEqual([seatsError]);
+		expect((await bookingAction('confirmBooking', pending._id, agent.token)).errors).toEqual([seatsError]);
+		await expectSeats(large, 10, 0, 'ACTIVE');
+	});
+
 	it('rejects date and seat edits on published tours but permits descriptive edits', async () => {
 		for (const status of ['ACTIVE', 'SOLD_OUT']) {
 			const tour = await createTour(status === 'ACTIVE' ? 2 : 0, status);

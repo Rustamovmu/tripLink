@@ -20,6 +20,7 @@ export enum Message {
 	ONLY_SPECIFIC_ROLES_ALLOWED = 'Allowed only for members with specific roles!',
 	NOT_ALLOWED_REQUEST = 'Not Allowed Request!',
 	BOOKING_ACTION_UNAVAILABLE = 'This action is not available for the booking in its current state!',
+	BOOKING_SEATS_UNAVAILABLE = 'This departure does not have enough seats left or can no longer be booked.',
 	PROVIDE_ALLOWED_FORMAT = 'Please provide jpg, jpeg or png images!',
 	SELF_SUBSCRIPTION_DENIED = 'Self subscription is denied!',
 	USED_MEMBER_NICK_OR_PHONE = 'Already used member nick or phone!',
