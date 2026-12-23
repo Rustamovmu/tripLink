@@ -811,7 +811,7 @@ mutation UpdateTour($input: TourUpdate!) {
 | A new `tourDescription` for a `SOLD_OUT` tour | The same refusal |
 | A new title and `"tourStatus": "PENDING"` for an `ACTIVE` tour | HTTP 200, `PENDING` with the new title |
 | Only `"tourStatus": "CANCELLED"` for an `ACTIVE` tour | HTTP 200, `CANCELLED` |
-| Only the `tourId` | HTTP 200. Nothing changes except `updatedAt`. This was so before and is noted as a finding. |
+| Only the `tourId` | HTTP 200. Nothing changes except `updatedAt`. This was so before and was fixed later that day, see [the next section](#empty-tour-updates-and-incomplete-waiting-tours). |
 
 The website was checked with one database per language (the one above for English, `tl_approval_32ad3c40210bb2c6820b7b53` for Korean and `tl_approval_0b7114e0f87d73c9e8cd8db8` for Uzbek) and a production build of a temporary copy of the frontend in headless Chrome. An admin and an agent were signed in at the same time. All 198 checks passed, in three languages at 390px and 1100px.
 
@@ -832,3 +832,34 @@ For comparison, the same script ran with the previous frontend and the new API (
 The first run found a real error: the page crashed when the tour view closed (see [the log](../COMPLETED_TASKS.md#tour-approval-only-the-version-that-the-admin-saw--2026-12-24)). It also had two mistakes in the script: it waited in the wrong way for the tour form, and it took the Korean "No reviews yet" for the review section. After the corrections, all checks were run again.
 
 The roles, the tours and their statuses were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
+
+#### Empty tour updates and incomplete waiting tours
+
+Later on 2026-12-24 `updateTour` was corrected: it refuses requests without any change, and a waiting tour keeps its required content also when the request does not contain the status. The operation is the same as in [the section above](#tour-approval).
+
+These requests were sent to the real API with a disposable database (`tl_empty_96cacd627daf5ce3f951c9fa`), by script and not in Postman. They used the tokens of two AGENTs and a USER. Nothing was saved after any refusal, and `updatedAt` stayed the same.
+
+| Variables, sent by the owner | Live result |
+| --- | --- |
+| `{ "input": { "tourId": "<tour ID>" } }` for a `DRAFT`, `PENDING` or `ACTIVE` tour | HTTP 200, `BAD_REQUEST` "Provide at least one field to update!" |
+| The same for a `CANCELLED` tour | HTTP 200, `FORBIDDEN` "Not Allowed Request!" |
+| The same for a missing tour, or with the token of another agent | HTTP 200, `NOT_FOUND` "No data found!" |
+| The same with the token of a USER, or without a token | HTTP 200, `FORBIDDEN` or `UNAUTHENTICATED` |
+| `{ "input": { "tourId": "<PENDING tour ID>", "tourImages": [] } }` | HTTP 200, `BAD_REQUEST` "Bad Request" |
+| The same with `"tourAvailableDates": [], "tourAvailableSeats": 0` or `"tourItinerary": []` | The same refusal |
+| A new `tourTitle` for a `PENDING` tour | HTTP 200, the title is saved |
+| `"tourStatus": "DRAFT"` and `"tourImages": []` together for a `PENDING` tour | HTTP 200, `DRAFT` without photos |
+| `"tourImages": []` for a `DRAFT` tour | HTTP 200, saved |
+| `"tourStatus": "PENDING"` for a draft without photos | HTTP 200, `BAD_REQUEST` "Bad Request" |
+
+The tour form was checked in the same run with a production build of a temporary copy of the frontend in headless Chrome. Six agents worked at the same time: English, Korean and Uzbek, at 390px and 1100px. All 90 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| Remove all photos, all departures or the whole itinerary of a waiting tour and save | "A tour that is waiting for approval needs photos, departures and an itinerary. Return it to draft if you want to remove them." The text is completely visible above the button, and nothing is saved. |
+| "Return to draft", then remove everything and save | "Saved". |
+| A new title and one of two photos removed, for a waiting tour | "Saved". |
+| The tour was submitted elsewhere while its draft was open, then all photos are removed | The API refuses it: "Some details are missing or not valid. Check them and try again." |
+| A new tour without photos, departures and itinerary | Saved as a draft. |
+
+The agent roles, the tours and their statuses were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.

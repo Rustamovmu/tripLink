@@ -281,6 +281,38 @@ describe('Tour CRUD, search and publication (real GraphQL e2e)', () => {
 		expect(resubmitted.data?.updateTour).toMatchObject({ tourTitle: 'A new title', tourStatus: 'PENDING' });
 	});
 
+	it('rejects an update without any change and saves nothing, not even a new time (regression)', async () => {
+		const empty = { message: 'Provide at least one field to update!', extensions: { code: 'BAD_REQUEST' } };
+		for (const tourStatus of [TourStatus.DRAFT, TourStatus.PENDING, TourStatus.ACTIVE]) {
+			const id = await seed({ tourStatus });
+			const before = await snapshot();
+			expect((await edit(id, {})).errors).toEqual([expect.objectContaining(empty)]);
+			expect((await edit(id, {}, otherAgent.token)).errors?.[0].extensions?.code).toBe('NOT_FOUND');
+			expect(await snapshot()).toEqual(before);
+		}
+	});
+
+	it('keeps the required content of a waiting tour, also when the status is not sent (regression)', async () => {
+		const removals = [
+			{ tourImages: [] },
+			{ tourAvailableDates: [], tourAvailableSeats: 0 },
+			{ tourItinerary: [] },
+			{ ...input(), tourImages: [] },
+		];
+		const waiting = await seed({ tourStatus: TourStatus.PENDING });
+		const before = await snapshot();
+		for (const patch of removals) expect((await edit(waiting, patch)).errors?.[0].extensions?.code).toBe('BAD_REQUEST');
+		expect(await snapshot()).toEqual(before);
+		expect((await edit(waiting, { tourTitle: 'A better title' })).data?.updateTour?.tourTitle).toBe('A better title');
+		// A tour that lost its content before this rule can be completed or returned to draft.
+		const incomplete = { tourStatus: TourStatus.PENDING, tourImages: [] };
+		const completed = await edit(await seed(incomplete), { tourImages: input().tourImages });
+		expect(completed.errors).toBeUndefined();
+		const draft = await seed(incomplete);
+		expect((await edit(draft, { tourStatus: 'DRAFT' })).data?.updateTour?.tourStatus).toBe('DRAFT');
+		for (const patch of removals) expect((await edit(draft, patch)).errors).toBeUndefined();
+	});
+
 	it('features and unfeatures an active tour without supplying or changing status (regression)', async () => {
 		const id = await seed({ tourStatus: TourStatus.ACTIVE, tourFeatured: false });
 		for (const tourFeatured of [true, false]) {

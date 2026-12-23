@@ -130,14 +130,16 @@ export class TourService {
 			throw new ForbiddenException(Message.NOT_ALLOWED_REQUEST);
 		}
 
-		const requestedFields: Partial<TourUpdate> = { ...input };
-		delete requestedFields.tourId;
+		// Transformed DTOs include omitted class fields with undefined values. Only supplied fields are changes.
+		const requestedFields: Partial<Omit<TourUpdate, 'tourId'>> = Object.fromEntries(
+			Object.entries(input).filter(([field, value]) => field !== 'tourId' && value !== undefined),
+		);
 		if (Object.keys(requestedFields).length === 0) throw new BadRequestException(Message.NO_UPDATE_FIELDS);
 		// An admin approved this content. New content needs a new approval, so it can only come with a resubmission.
 		if (
 			PUBLIC_TOUR_STATUSES.includes(existingTour.tourStatus) &&
 			requestedFields.tourStatus !== TourStatus.PENDING &&
-			Object.entries(requestedFields).some(([field, value]) => field !== 'tourStatus' && value !== undefined)
+			Object.keys(requestedFields).some((field) => field !== 'tourStatus')
 		) {
 			throw new ForbiddenException(Message.TOUR_PUBLISHED);
 		}

@@ -1818,3 +1818,21 @@ API and frontend change, tests and documentation. One new optional input field a
 - **Error found by the live check:** in the first version, the page crashed when the tour view closed. `scrollIntoView` returns a promise in current Chrome, and the effect passed it on to React. The simulated browser of the tests returns nothing there. The new tests now behave like Chrome; they failed with the same error before the correction.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary APIs, frontends and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Empty tour updates and incomplete waiting tours — 2026-12-24
+
+API and frontend fix, tests and documentation. No change to the GraphQL schema, the database schema or the roles. Nestar's `updateProperty` has no such check, so it had no example for this.
+
+- **Before:** `updateTour` with only a `tourId` was accepted and changed only `updatedAt`. After that, the approval of an admin could be refused although the tour looked the same. An agent could also remove all photos, departures or the itinerary of a tour that was waiting for approval. The tour did not become public, but the admin saw only a general message when publishing it.
+- **Cause of both:** the transformed input always contains the field `tourStatus`, with the value `undefined` when it was not sent. The check for empty updates counted this field, and the check for the required content took it for the new status.
+- **API:** only fields that were really sent count as changes. An empty update returns `BAD_REQUEST` "Provide at least one field to update!" A `PENDING` tour keeps at least one photo, one departure and one itinerary day; otherwise the API returns `BAD_REQUEST` "Bad Request" and saves nothing.
+- **Frontend:** the tour form checks this before it sends anything: "A tour that is waiting for approval needs photos, departures and an itinerary. Return it to draft if you want to remove them."
+- **Unchanged:** drafts can be incomplete, a waiting tour can be returned to draft or cancelled, and an incomplete waiting tour from before can be completed.
+- **Not covered:** saving the form without a change still renews `updatedAt`, because the form always sends all fields.
+- **Order when deploying:** any.
+- **Found, not fixed:** saving a tour gives its departures new IDs, even when the dates stay the same. If an active tour with an open booking is resubmitted, edited in the form and published again, the agent can no longer confirm this booking: "This departure does not have enough seats left or can no longer be booked." Reproduced in a temporary copy with a disposable database.
+- Backend files: `apps/trip-link/src/components/tour/tour.service.ts`, `apps/trip-link/test/tour.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `libs/components/triplink/TourManagement.tsx`, `public/locales/{en,kr,uz}/common.json` (one new text each) and `tests/tour-approval.test.cjs`.
+- Validation: unit 189/19, API 286/19 (two new tests) and batch 17/3; 300 frontend tests (three new). All five new tests failed before the change, and the tests caught all 11 deliberate mistakes. Type checks and non-fixing lint in both repositories, the translation check and a production build of temporary copies passed. The [live check](postman/README.md#empty-tour-updates-and-incomplete-waiting-tours) passed all 90 checks.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
