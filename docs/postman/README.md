@@ -614,3 +614,29 @@ This was checked with the real API, database `tl_bookmsg_b9570227a716c98f8f56f3a
 | Admin completes a tour too early or with an open booking, or features a tour | The reason or "Saved" on that tour. |
 
 Role changes, published tours, past dates and some paid or completed bookings were set directly in the disposable database. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Visible messages for reviews, articles and comments
+
+Later on 2026-12-24 `tripLInk-next` got visible messages for reviews, articles and comments. The API did not change.
+
+This was checked with the real API, database `tl_commsg_ce3954615d9380d0d3a28ea3` and a production build of a temporary copy of the frontend in headless Chrome. All 765 checks passed, as traveler, agent and admin, in English, Korean and Uzbek at 390px and 1100px. The pressed button was at the top, in the middle or at the bottom of the screen. The page had to scroll for 90 of the 152 messages.
+
+| Action | Live result |
+| --- | --- |
+| Traveler saves a review; admin hides a review or shows it again | "Saved" below the buttons of that review. |
+| Traveler removes a review | "Saved" on that review. It now says "Deleted" and has no buttons. |
+| Traveler saves a review that an admin just hid; admin hides a review that the traveler just removed | "This record is unavailable." The card shows the current status and has no buttons. |
+| Cancel in the question before a removal, payment, refund or tour status change | No message, an older message goes away, and nothing changes in the database. |
+| Traveler posts a comment, also from page 2 | "Saved" directly below "Post comment". Page 1 opens with the new comment. |
+| Traveler edits a comment right after posting | One message, on that comment. |
+| Traveler deletes a comment, or one that an admin just removed | The comment leaves the list. "Saved" or "This record is unavailable." appears above the list. |
+| Agent saves an edited article or tour draft | The form closes, and "Saved" appears on that card. |
+| Agent deletes an article, or one that was just deleted in another session | The article leaves the list, and the message appears above it. Changing the category removes the message. |
+| Admin deletes a comment, then removes it permanently | "Saved" on the comment, which now says "Deleted"; then "Saved" above the comments. |
+| Admin deletes an article, then removes it permanently from the "Deleted" list | "Saved" above the list both times. The permanent removal also closes the comments of that article. |
+| Server unreachable while saving a review or comment, deleting an article, or liking a story | "Unable to reach the server. Please retry." below the button. The list and the typed text stay. |
+| Like after the connection is back | The like is saved without a message. |
+
+Earlier runs of this script failed on mistakes in the script, not in the website. One is useful to know: Chrome's offline switch can react late, so that a request right after switching the connection on still fails. The script now waits until a plain request succeeds.
+
+Role changes, published tours, past dates, paid or completed bookings, some creation dates and twelve comments were set directly in the disposable database. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.

@@ -1679,9 +1679,35 @@ Frontend change, tests and documentation. No API, schema or permission change. N
 - **Text:** the English status "CONFIRMED" is now "Confirmed".
 - **How it works:** `useCardActions()` in `Common.tsx` runs the actions of a list of cards and shows the message in the right place. `reloadIfRefused()` loads the data again after a refusal.
 - **Translation check:** `scripts/audit-translations.cjs` compares English and Korean texts with the last commit. It therefore reports "existing translation changed CONFIRMED", and one test fails, until this change is committed.
-- **Found, not fixed:** reviews, articles and comments also show "Saved" after Cancel in the question before a removal. Reviews, articles, comments, members and the Help Center still show messages at the top of a card or list.
+- **Found, not fixed:** reviews, articles and comments also show "Saved" after Cancel in the question before a removal. Reviews, articles, comments, members and the Help Center still show messages at the top of a card or list. Reviews, articles and comments were fixed later that day, see the next entry.
 - Frontend files (`tripLInk-next`): `libs/components/triplink/Common.tsx`, `Bookings.tsx` and `TourManagement.tsx`, `public/locales/en/common.json`, the new `tests/booking-messages.test.cjs`, and `tests/tour-resubmission.test.cjs` (it now expects a reload after a refusal).
 - Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Validation: the 21 new tests failed before the change and caught all 27 deliberate mistakes. The type check, non-fixing lint and a production build of a temporary copy passed. In a temporary Git copy with the change committed, all 215 frontend tests and the translation check passed. The [live check](postman/README.md#visible-messages-for-bookings-and-tour-lists) passed all 459 checks, and a second run with the buttons at the bottom edge of the screen passed all 156. Backend tests were not run again, because no backend code changed.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Visible messages for reviews, articles and comments — 2026-12-24
+
+Frontend change, tests and documentation. No API, schema or permission change. Nestar shows its messages in pop-ups, asks before it removes an article or comment, and has no booking reviews; TripLink keeps its messages on the page.
+
+- **Before:** pressing Cancel in the question before removing a review, article or comment showed "Saved", although nothing was sent. Other messages appeared at the top of the card (reviews, comments) or list (articles), often outside the visible page. Removing a comment and saving an edited article or tour draft showed no message at all. Posting a comment and then editing another one could show two "Saved" messages at once. After a refusal the page kept the old card and its buttons.
+- **Cards and lists:** reviews, articles and comments now use `useCardActions()`, as bookings and tours already did. The message appears below the buttons of the card that was used, or above the list when that card is gone, and the page scrolls just enough to show it.
+- **Comments:** the form and the list show one message at a time. After posting, it appears directly below "Post comment", also when the comment was posted from another page of comments.
+- **Edited articles and tour drafts:** the form closes, and "Saved" appears on that card.
+- **Questions:** Cancel sends nothing and shows no message. An older message goes away too, because it would look like the answer. This also applies to payments, refunds and tour status changes.
+- **After a refusal:** the list is loaded again. A record that was hidden or removed in the meantime shows its current status or disappears, and the reason stays visible.
+- **Likes:** when a like fails, the page scrolls to the message below the button, in the community list and on the article page. A successful like still shows no message.
+- **Text:** the English status "DELETE" is now "Deleted".
+- **How it works:** `ask(question, work)` in `useCardActions()` shows the question and runs the action only after OK.
+- **Translation check:** `scripts/audit-translations.cjs` compares English and Korean texts with the last commit. It therefore reports "existing translation changed DELETE", and one test fails, until this change is committed.
+- **Found, not fixed:**
+  - After an edited article or tour draft is saved, the page scrolls only as far as the message, so the title of that card can be above the visible part.
+  - "Moderate comments" in the admin article list opens the comments below the whole list, so it can look as if nothing happened.
+  - Deleting a comment asks no question first.
+  - Publishing an article or creating a tour opens the list without a message.
+  - Member lists, admin members, the Help Center and profile buttons still show messages at the top.
+- Frontend files (`tripLInk-next`): `libs/components/triplink/Reviews.tsx`, `Community.tsx`, `Common.tsx`, `Bookings.tsx` and `TourManagement.tsx`, `public/locales/en/common.json`, the new `tests/community-messages.test.cjs` and `tests/helpers/message-page.cjs` (shared by both message test files), `tests/booking-messages.test.cjs`, and `tests/profile-connections.test.cjs` (its stand-in for `Common.tsx` now has `useCardActions`).
+- Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: the 29 new tests for reviews, articles and comments failed before the change, and so did four booking and tour tests (one new, three with added checks). The tests caught all 41 deliberate mistakes. The type check, non-fixing lint and a production build of a temporary copy passed. In a temporary Git copy with the change committed, all 245 frontend tests and the translation check passed. The [live check](postman/README.md#visible-messages-for-reviews-articles-and-comments) passed all 765 checks. Backend tests were not run again, because no backend code changed.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
