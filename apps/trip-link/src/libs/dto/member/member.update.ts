@@ -93,6 +93,17 @@ export class MemberAdminUpdate {
 	@Field(() => MemberStatus, { nullable: true })
 	memberStatus?: MemberStatus;
 
+	// The role and status that the admin saw. The edit is refused when the member has others by now.
+	@ValidateIf((_object, value) => value !== undefined)
+	@IsEnum(MemberType)
+	@Field(() => MemberType, { nullable: true })
+	expectedMemberType?: MemberType;
+
+	@ValidateIf((_object, value) => value !== undefined)
+	@IsEnum(MemberStatus)
+	@Field(() => MemberStatus, { nullable: true })
+	expectedMemberStatus?: MemberStatus;
+
 	@ValidateIf((_object, value) => value !== undefined)
 	@IsString()
 	@Length(1, 254)

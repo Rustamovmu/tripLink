@@ -28,6 +28,7 @@ export enum Message {
 	INVALID_AUTH_CONTACT = 'Provide the contact required by the selected authentication type!',
 	UNSUPPORTED_AUTH_TYPE = 'This authentication type is not supported yet!',
 	NO_UPDATE_FIELDS = 'Provide at least one field to update!',
+	MEMBER_CHANGED = 'The role or status of this member has changed. Check the current values and save again.',
 	INCORRECT_CURRENT_PASSWORD = 'Current password is incorrect!',
 	NEW_PASSWORD_MUST_DIFFER = 'New password must differ from the current password!',
 }

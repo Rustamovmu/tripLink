@@ -1730,7 +1730,7 @@ Frontend change, tests and documentation. No API, schema or permission change. N
 - **After a refusal:** the current data is loaded again and the reason stays visible.
 - **How it works:** actions in `useCardActions()` accept a success text, which can depend on the answer of the API, and `whole`, which scrolls the whole card into view before its message. `useMessage()` is one place for the messages of several actions. `useExistingPage()` goes back to the last page that still exists.
 - **Scrolling:** the Uzbek header is 110px high on screens from 1200px, higher than in the other languages. Messages therefore stop 120px below the top of the screen (before: 104px).
-- **Found, not fixed** (the second point was fixed later that day, see [the next entry](#text-fields-that-grow-with-their-text--2026-12-24)):
+- **Found, not fixed** (the first two points were fixed later that day, see [outdated member edits](#outdated-member-edits-by-admins--2026-12-24) and [text fields](#text-fields-that-grow-with-their-text--2026-12-24)):
   - "Save member" always sends the role and status, so it can undo a change that another admin made in the meantime.
   - In the Help Center window, the text of "Content" covers a part of "Title", because the theme gives every text field a height of 48px. A longer text covers more: at 320px, three sentences covered the middle of "Title", so it could not be pressed there. With about 1,000 characters this also happened at 1100px. Comments, reviews, booking reasons, the shared chat and the AI assistant had the same problem.
   - The member page `/member` has no side margins.
@@ -1754,5 +1754,26 @@ Frontend change, tests and documentation. No API, schema or permission change. N
 - Frontend files (`tripLInk-next`): `scss/MaterialTheme/index.ts`, `libs/components/admin/cs/HelpCenterManager.tsx`, `scss/triplink.scss` (the part of the earlier fix that is no longer needed was removed), and the new `tests/multiline-fields.test.cjs`.
 - Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Validation: both new tests failed before the change and caught all six deliberate mistakes. All 284 frontend tests, the type check, non-fixing lint, the translation check and a production build of a temporary copy passed. The [live check](postman/README.md#text-fields-that-grow-with-their-text) passed all 232 checks in English and all 232 in Uzbek. Backend tests were not run again, because no backend code changed.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary APIs, frontends and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Outdated member edits by admins — 2026-12-24
+
+API and frontend change, tests and documentation. Two new optional input fields and one new error message. No database schema or permission change. Nestar's `updateMemberByAdmin` overwrites without any check, so it had no example for this.
+
+- **Before:** "Save member" always sent the role and the status that the page showed. If another admin had blocked the member in the meantime, saving a new role unblocked them without any message. With two saves at the same moment, the last one won. Renaming a deleted member stored a new deletion date.
+- **API:** `MemberAdminUpdate` accepts `expectedMemberType` and `expectedMemberStatus`, the values that the admin saw. If the member has others by now, `updateMemberByAdmin` changes nothing and returns `CONFLICT` "The role or status of this member has changed. Check the current values and save again." A missing member is still `NOT_FOUND`.
+- **Older requests:** both fields are optional. Requests without them work as before, but without this protection.
+- **Frontend:** "Save member" sends only what the admin changed. With a new role or status it also sends both expected values. After a refusal the current values are loaded, and the reason is below the button, or above the table when the member left the filtered table.
+- **How it works:** the expected values are part of the filter of `findOneAndUpdate`. The check and the save are one database step, so nothing can happen between them.
+- **Why not `updatedAt`:** bookings, reviews and profile edits also change it. Saves would be refused for no reason, and a member could avoid being blocked by editing the profile again and again. Only admins can change the role and the status.
+- **Not compared:** nicknames. If two admins rename the same member, the last one wins.
+- **Order when deploying:** the API first, then the frontend. An older API refuses the new fields.
+- **Found, not fixed:**
+  - On a phone the member editor is as wide as the table (840px). While "Save member" is visible, the current role and status are outside the screen, so the admin has to swipe sideways to read them.
+  - `yarn validate:contracts` in `tripLInk-next` stops at the start, because TypeScript 6 refuses the setting `moduleResolution: 'node'` in `scripts/validate-contracts.cjs`. A corrected temporary copy found no error in the 63 requests of the frontend.
+- Backend files: `apps/trip-link/src/libs/dto/member/member.update.ts`, `apps/trip-link/src/components/member/member.service.ts`, `apps/trip-link/src/libs/enums/common.enum.ts`, `apps/trip-link/test/auth.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `libs/components/triplink/AdminMembers.tsx`, `libs/types/triplink/index.ts`, `libs/triplink/errors.ts`, `public/locales/{en,kr,uz}/common.json` (one new text each), and the tests `admin-members`, `member-messages` and `form-errors`.
+- Validation: unit 188/19, API 274/19 (four new tests) and batch 17/3; 286 frontend tests (two new, three changed). With only the two input fields added, the tests for an outdated edit and for two saves at the same moment failed; the five frontend tests failed before the change. The tests caught all 17 deliberate mistakes. Type checks and non-fixing lint in both repositories, the translation check and a production build of temporary copies passed. The [live check](postman/README.md#outdated-member-edits-by-admins) passed all 144 checks.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary APIs, frontends and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.

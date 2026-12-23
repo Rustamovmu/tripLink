@@ -693,3 +693,38 @@ This was checked with the real API, one database per language (`tl_fields_5e84bf
 The first Uzbek run reported one failure at 320px, and the mistake was in the script: the hint of the AI assistant needs two lines there, so the empty field is 64px high. The expectation was corrected, and 320px was checked again. For comparison, the same script ran with the old frontend in its own database (`tl_fields_0bbc7b520a091e45ecef5280`) and reported 95 failures.
 
 Roles, the tour, bookings, one review, the article and three FAQs were set directly in the disposable databases, and the sign-up limit was reset there between runs. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
+
+#### Outdated member edits by admins
+
+Later on 2026-12-24 `updateMemberByAdmin` got two optional input fields, `expectedMemberType` and `expectedMemberStatus`: the role and status that the admin saw. The edit is refused when the member has others by now. Requests without these fields, such as the saved examples in the older collections, work as before.
+
+These requests were sent to the real API with a disposable database (`tl_outdated_d438595975c12e262a9ea2f8`), by script and not in Postman. They used the token of an ADMIN and a member who was `USER` and `ACTIVE` at the start:
+
+| Request, in this order | Live result |
+| --- | --- |
+| `memberStatus: BLOCK`, expected `USER` and `ACTIVE` | HTTP 200, the member is `USER` and `BLOCK` |
+| `memberType: AGENT`, expected `USER` and `ACTIVE` (outdated) | HTTP 200, `CONFLICT` "The role or status of this member has changed. Check the current values and save again." Nothing is saved. |
+| `memberType: AGENT`, expected `USER` and `BLOCK` | HTTP 200, the member is `AGENT` and `BLOCK` |
+| `memberType: USER` and `memberStatus: ACTIVE`, no expected values | HTTP 200, the member is `USER` and `ACTIVE` |
+| Only the expected values | HTTP 200, `BAD_REQUEST` "Provide at least one field to update!" |
+| A member ID that does not exist | HTTP 200, `NOT_FOUND` "No data found!" |
+| `expectedMemberStatus: GONE` | HTTP 400, `BAD_USER_INPUT` |
+| The token of a USER, or no token | HTTP 200, `FORBIDDEN` or `UNAUTHENTICATED` |
+
+The website was checked with one database per language (the one above for English, `tl_outdated_69820c91bb6b837466336e36` for Korean and `tl_outdated_f19472a8e2de45491dcc9ec9` for Uzbek) and a production build of a temporary copy of the frontend in headless Chrome. Two admins were signed in at the same time. All 144 checks passed, in three languages at 390px and 1100px.
+
+| Action | Live result |
+| --- | --- |
+| Admin B blocks a member, then admin A saves a new role in an editor that was already open | A sees the reason below "Save member", and the editor and the table show the block. The member stays blocked. After A saves again, the member has the new role and is still blocked. |
+| Both admins save a different status at the same moment | One sees "Saved", the other one the reason. The first save stays, and both see its status. |
+| Admin A changes only the nickname while admin B blocks the member | "Saved". The member has the new nickname and stays blocked. |
+| The member edits the own profile while the editor is open | "Saved". Both changes stay. |
+| Admin renames a deleted member or changes the role | "Saved". The deletion date stays. After the status is `ACTIVE` again, there is no deletion date. |
+| The table shows only active members, and the member is blocked in the meantime | The member leaves the table, and the reason is above it. |
+| Admin opens the own account | Role and status are locked. The nickname can be changed. |
+
+For comparison, the same script ran with the previous frontend and the new API (`tl_outdated_fcc2462d7362997be30b64fa`). Saving still worked, but the blocked member was unblocked without a message, both simultaneous saves said "Saved", and a new nickname changed the deletion date.
+
+At 390px the first run could not press the fields, because the script always clicked their middle, which is outside the screen there. It now clicks a visible part, as a person does.
+
+The admin roles, five test members, the starting role and status of the sixth one and the deletion date were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.

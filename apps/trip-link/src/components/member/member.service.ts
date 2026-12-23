@@ -719,15 +719,28 @@ export class MemberService {
 			updateOperation.$unset = { deletedAt: 1 };
 		}
 
+		// Part of the update itself, so that another admin cannot change the member between a check and the save.
+		const expected: Pick<MemberAdminUpdateFields, 'memberType' | 'memberStatus'> = {};
+		if (input.expectedMemberType !== undefined) expected.memberType = input.expectedMemberType;
+		if (input.expectedMemberStatus !== undefined) expected.memberStatus = input.expectedMemberStatus;
+
 		try {
 			const updatedMember = await this.memberModel
-				.findOneAndUpdate({ _id: input.memberId }, updateOperation, { returnDocument: 'after', runValidators: true })
+				.findOneAndUpdate({ _id: input.memberId, ...expected }, updateOperation, {
+					returnDocument: 'after',
+					runValidators: true,
+				})
 				.exec();
 
-			if (!updatedMember) throw new NotFoundException(Message.NO_DATA_FOUND);
+			if (!updatedMember) {
+				if (await this.memberModel.exists({ _id: input.memberId })) {
+					throw new ConflictException(Message.MEMBER_CHANGED);
+				}
+				throw new NotFoundException(Message.NO_DATA_FOUND);
+			}
 			return this.toPublicMember(updatedMember.toObject());
 		} catch (error: unknown) {
-			if (error instanceof NotFoundException) throw error;
+			if (error instanceof NotFoundException || error instanceof ConflictException) throw error;
 			if (this.isDuplicateKeyError(error)) {
 				throw new ConflictException(Message.USED_MEMBER_NICK_EMAIL_OR_PHONE);
 			}

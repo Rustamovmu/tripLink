@@ -315,6 +315,103 @@ describe('Current-account authorization (e2e)', () => {
 		}
 	});
 
+	describe('admin edits of a member that another admin changed', () => {
+		const changed = 'The role or status of this member has changed. Check the current values and save again.';
+		const seen = { expectedMemberType: MemberType.USER, expectedMemberStatus: MemberStatus.ACTIVE };
+		const record = (id: string) => connection.collection('members').findOne({ _id: new Types.ObjectId(id) });
+		const refusal = async (pending: ReturnType<typeof manage>) => {
+			const error = (await pending).errors?.[0];
+			return [error?.extensions?.code, error?.message];
+		};
+
+		it('refuses an outdated edit without changing the member', async () => {
+			const target = await signup(MemberType.USER);
+			expect((await manage(target.id, { memberStatus: MemberStatus.BLOCK, ...seen })).errors).toBeUndefined();
+			const before = await record(target.id);
+
+			for (const edit of [
+				{ memberType: MemberType.AGENT, memberStatus: MemberStatus.ACTIVE, ...seen },
+				{ memberType: MemberType.AGENT, ...seen },
+				{ memberStatus: MemberStatus.SUSPENDED, expectedMemberStatus: MemberStatus.ACTIVE },
+				{ memberStatus: MemberStatus.ACTIVE, expectedMemberType: MemberType.AGENT },
+				{ memberNick: `late-${target.nick.slice(-8)}`, ...seen },
+			])
+				expect(await refusal(manage(target.id, edit, admin.token))).toEqual(['CONFLICT', changed]);
+			expect(await record(target.id)).toEqual(before);
+
+			const current = { expectedMemberType: MemberType.USER, expectedMemberStatus: MemberStatus.BLOCK };
+			expect(
+				(await manage(target.id, { memberType: MemberType.AGENT, ...current }, admin.token)).errors,
+			).toBeUndefined();
+			expect(await record(target.id)).toMatchObject({
+				memberType: MemberType.AGENT,
+				memberStatus: MemberStatus.BLOCK,
+			});
+		});
+
+		it('accepts only the first of two edits at the same moment', async () => {
+			const target = await signup(MemberType.USER);
+			for (let round = 0; round < 5; round++) {
+				const statuses = [MemberStatus.BLOCK, MemberStatus.SUSPENDED];
+				const results = await Promise.all(
+					statuses.map((memberStatus, index) =>
+						manage(target.id, { memberStatus, ...seen }, [admin.token, controller.token][index]),
+					),
+				);
+				const accepted = results.findIndex((result) => !result.errors);
+				expect(results.map((result) => result.errors?.[0].message).sort()).toEqual([changed, undefined]);
+				expect((await record(target.id))?.memberStatus).toBe(statuses[accepted]);
+				expect((await manage(target.id, { memberStatus: MemberStatus.ACTIVE })).errors).toBeUndefined();
+			}
+		});
+
+		it('is not disturbed by changes that the member makes', async () => {
+			const target = await signup(MemberType.USER);
+			const { errors } = await graphql(
+				'mutation Profile($input: MemberUpdate!) { updateMember(input: $input) { member { _id } } }',
+				{ input: { memberNick: `own-${target.nick.slice(-8)}`, memberDesc: 'Changed by the member' } },
+				target.token,
+			);
+			expect(errors).toBeUndefined();
+			expect((await manage(target.id, { memberStatus: MemberStatus.BLOCK, ...seen })).errors).toBeUndefined();
+			expect(await record(target.id)).toMatchObject({
+				memberStatus: MemberStatus.BLOCK,
+				memberDesc: 'Changed by the member',
+			});
+		});
+
+		it('keeps the other rules for edits with expected values', async () => {
+			const target = await signup(MemberType.USER);
+			const missing = new Types.ObjectId().toHexString();
+			expect(await refusal(manage(missing, { memberStatus: MemberStatus.BLOCK, ...seen }))).toEqual([
+				'NOT_FOUND',
+				'No data found!',
+			]);
+			expect(await refusal(manage(target.id, seen))).toEqual(['BAD_REQUEST', 'Provide at least one field to update!']);
+			for (const field of Object.keys(seen))
+				expect(
+					(await refusal(manage(target.id, { memberStatus: MemberStatus.BLOCK, ...seen, [field]: null })))[0],
+				).toBe('BAD_REQUEST');
+			expect(await refusal(manage(target.id, { memberNick: user.nick, ...seen }))).toEqual([
+				'CONFLICT',
+				'Nickname, email, or phone is already in use!',
+			]);
+			expect(
+				(
+					await refusal(manage(controller.id, { memberType: MemberType.USER, expectedMemberType: MemberType.ADMIN }))
+				)[0],
+			).toBe('FORBIDDEN');
+			expect((await refusal(manage(target.id, { memberStatus: MemberStatus.BLOCK, ...seen }, agent.token)))[0]).toBe(
+				'FORBIDDEN',
+			);
+			expect(await record(target.id)).toMatchObject({
+				memberNick: target.nick,
+				memberType: MemberType.USER,
+				memberStatus: MemberStatus.ACTIVE,
+			});
+		});
+	});
+
 	async function signup(role: MemberType): Promise<Actor> {
 		const nick = `${role.toLowerCase()}-${new Types.ObjectId().toHexString().slice(-8)}`;
 		const result = await graphql<{ signup: LoginResult }>(
