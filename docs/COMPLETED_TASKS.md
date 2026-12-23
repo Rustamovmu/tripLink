@@ -1679,7 +1679,7 @@ Frontend change, tests and documentation. No API, schema or permission change. N
 - **Text:** the English status "CONFIRMED" is now "Confirmed".
 - **How it works:** `useCardActions()` in `Common.tsx` runs the actions of a list of cards and shows the message in the right place. `reloadIfRefused()` loads the data again after a refusal.
 - **Translation check:** `scripts/audit-translations.cjs` compares English and Korean texts with the last commit. It therefore reports "existing translation changed CONFIRMED", and one test fails, until this change is committed.
-- **Found, not fixed:** reviews, articles and comments also show "Saved" after Cancel in the question before a removal. Reviews, articles, comments, members and the Help Center still show messages at the top of a card or list. Reviews, articles and comments were fixed later that day, see the next entry.
+- **Found, not fixed:** reviews, articles and comments also show "Saved" after Cancel in the question before a removal. Reviews, articles, comments, members and the Help Center still show messages at the top of a card or list. Reviews, articles and comments were fixed later that day, see the next entry; members and the Help Center too, see [the entry after it](#visible-messages-for-members-profiles-and-the-help-center--2026-12-24).
 - Frontend files (`tripLInk-next`): `libs/components/triplink/Common.tsx`, `Bookings.tsx` and `TourManagement.tsx`, `public/locales/en/common.json`, the new `tests/booking-messages.test.cjs`, and `tests/tour-resubmission.test.cjs` (it now expects a reload after a refusal).
 - Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Validation: the 21 new tests failed before the change and caught all 27 deliberate mistakes. The type check, non-fixing lint and a production build of a temporary copy passed. In a temporary Git copy with the change committed, all 215 frontend tests and the translation check passed. The [live check](postman/README.md#visible-messages-for-bookings-and-tour-lists) passed all 459 checks, and a second run with the buttons at the bottom edge of the screen passed all 156. Backend tests were not run again, because no backend code changed.
@@ -1700,7 +1700,7 @@ Frontend change, tests and documentation. No API, schema or permission change. N
 - **Text:** the English status "DELETE" is now "Deleted".
 - **How it works:** `ask(question, work)` in `useCardActions()` shows the question and runs the action only after OK.
 - **Translation check:** `scripts/audit-translations.cjs` compares English and Korean texts with the last commit. It therefore reports "existing translation changed DELETE", and one test fails, until this change is committed.
-- **Found, not fixed:**
+- **Found, not fixed** (the first two points and the last one were fixed later that day, see [the next entry](#visible-messages-for-members-profiles-and-the-help-center--2026-12-24)):
   - After an edited article or tour draft is saved, the page scrolls only as far as the message, so the title of that card can be above the visible part.
   - "Moderate comments" in the admin article list opens the comments below the whole list, so it can look as if nothing happened.
   - Deleting a comment asks no question first.
@@ -1711,3 +1711,32 @@ Frontend change, tests and documentation. No API, schema or permission change. N
 - Validation: the 29 new tests for reviews, articles and comments failed before the change, and so did four booking and tour tests (one new, three with added checks). The tests caught all 41 deliberate mistakes. The type check, non-fixing lint and a production build of a temporary copy passed. In a temporary Git copy with the change committed, all 245 frontend tests and the translation check passed. The [live check](postman/README.md#visible-messages-for-reviews-articles-and-comments) passed all 765 checks. Backend tests were not run again, because no backend code changed.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Visible messages for members, profiles and the Help Center — 2026-12-24
+
+Frontend change, tests and documentation. No API, schema or permission change. Nestar shows short pop-ups for follows and likes, and only errors for admin members; its Help Center admin pages are placeholders that send nothing. TripLink keeps its messages on the page.
+
+- **Before:** follower lists, the agents page, admin members and the Help Center showed messages above the whole list, often outside the visible page. Follower lists disappeared while they reloaded. "Save member" showed nothing when it worked. The favorite button said "Saved" even after a removal, and "Failed to fetch" in every language when the favorites could not be loaded. The Help Center window could open with an old error and showed new errors twice. After publishing an entry on page 2, page 1 opened.
+- **Follower lists and agents:** the message appears on the card of that person, below the button, and the list stays in place while it reloads. Agents are sorted by followers, so a card can move after a follow; the page scrolls to it. If the card is on another page now, the message appears above the list.
+- **Profiles:** follow and like show only failures, directly below the two buttons and one at a time.
+- **Favorites:** the message below the button is "Added to favorites" or "Removed from favorites". It follows the answer of the API, also when the tour was saved in another window in the meantime. A loading error is translated and has a Retry button.
+- **Admin members:** "Saved" or the reason appears below "Save member", also on a phone, where only a part of the table is visible. "Copy ID" has its message below that member. If the browser refuses the copy, the message says what to do; before, it was "Something went wrong!" in the selected language. "Refresh" without a connection shows the reason once instead of twice.
+- **Help Center:** the window for creating and editing opens without a message and shows errors above its buttons. "Saved" appears on the entry. The page with a new entry opens: the last page for a FAQ (oldest first), the first page for a notice (newest first). Publishing and unpublishing keep the page. The window for deleting closes immediately, and the answer appears on the entry, or above the list when the entry is gone.
+- **Admin articles:** "Moderate comments" opens the comments inside that article instead of below all articles, and the same button ("Close comments") closes them.
+- **Edited articles and tour drafts:** after saving, the title of the card and the message are both visible if the card fits on the screen.
+- **Two bugs fixed:**
+  - "Save member" stayed disabled for members whose nickname has fewer than 3 or more than 20 characters. The form now follows the API: a new nickname needs 3–30 characters, and an older one with another length can stay. The nickname is sent only when the admin changed it.
+  - Unfollowing the last person on page 2 showed "Not following anyone yet." without page buttons, although 12 people were still followed. The list now goes back one page. The Help Center does the same.
+- **After a refusal:** the current data is loaded again and the reason stays visible.
+- **How it works:** actions in `useCardActions()` accept a success text, which can depend on the answer of the API, and `whole`, which scrolls the whole card into view before its message. `useMessage()` is one place for the messages of several actions. `useExistingPage()` goes back to the last page that still exists.
+- **Scrolling:** the Uzbek header is 110px high on screens from 1200px, higher than in the other languages. Messages therefore stop 120px below the top of the screen (before: 104px).
+- **Found, not fixed:**
+  - "Save member" always sends the role and status, so it can undo a change that another admin made in the meantime.
+  - In the Help Center window, the text of "Content" covers a part of "Title", because the theme gives every text field a height of 48px. A longer text covers more: at 320px, three sentences covered the middle of "Title", so it could not be pressed there.
+  - The member page `/member` has no side margins.
+  - If the connection breaks exactly between an action and the reload after it, follower lists, the agents page, profiles and the favorite button say "Unable to reach the server. Please retry.", although the action was saved. After "Retry" the button shows the right state. The lists for bookings, tours, reviews, articles and comments work the same way; admin members and the Help Center say "Saved".
+- Frontend files (`tripLInk-next`): `libs/components/triplink/Common.tsx`, `Members.tsx`, `Profiles.tsx`, `AdminMembers.tsx`, `Community.tsx` and `TourManagement.tsx`, `libs/components/admin/cs/HelpCenterManager.tsx`, `scss/triplink.scss`, `public/locales/{en,kr,uz}/common.json` (four new texts each), the new `tests/member-messages.test.cjs`, and the tests `admin-members`, `booking-messages`, `community-messages`, `form-errors`, `navigation-memory` and `helpers/message-page.cjs`.
+- Backend repository: `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: 37 of the 38 new or changed frontend tests fail with the old components, and so do two older tests with added checks; the other one guards against a mistake made during this work. The tests caught all 85 deliberate mistakes. All 282 frontend tests, the type check, non-fixing lint, the translation check and a production build of a temporary copy passed. The [live check](postman/README.md#visible-messages-for-members-profiles-and-the-help-center) passed all 4,395 checks. Backend tests were not run again, because no backend code changed.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary APIs, frontends and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.

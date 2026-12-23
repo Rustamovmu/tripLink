@@ -640,3 +640,33 @@ This was checked with the real API, database `tl_commsg_ce3954615d9380d0d3a28ea3
 Earlier runs of this script failed on mistakes in the script, not in the website. One is useful to know: Chrome's offline switch can react late, so that a request right after switching the connection on still fails. The script now waits until a plain request succeeds.
 
 Role changes, published tours, past dates, paid or completed bookings, some creation dates and twelve comments were set directly in the disposable database. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
+
+#### Visible messages for members, profiles and the Help Center
+
+Later on 2026-12-24 `tripLInk-next` got visible messages for follower lists, the agents page, profiles, favorites, admin members and the Help Center. The comments in the admin article list now open inside their article. The API did not change.
+
+This was checked with the real API, one database per language (`tl_membmsg_4296a6633f804b3951906594`, `tl_membmsg_e27418459bcda8b62a146cd3` and `tl_membmsg_977b26d81472188f60b0ca29`) and a production build of a temporary copy of the frontend in headless Chrome. All 4,395 checks passed, as traveler, agent and admin, in English, Korean and Uzbek at 320px, 390px, 768px, 1100px and 1440px. The pressed button was at the top, in the middle or at the bottom of the screen. Each of the 735 messages was the only one, in the right language, completely visible and in the right place.
+
+| Action | Live result |
+| --- | --- |
+| Traveler follows or unfollows someone in the follower list | "Member followed" or "Member unfollowed" on that person's card. The list stays in place. |
+| Traveler follows a member who was just blocked | The card leaves the list, and "This record is unavailable." appears above it. |
+| Traveler unfollows the last person on page 2 | Page 1 opens with "Member unfollowed" above the list. The list never looks empty. |
+| Traveler follows or unfollows an agent | "Agent followed" or "Agent unfollowed" on that card. The last agent moves to the top, and the page scrolls to the card. When an agent moves from page 2 to page 1, the message appears above the list. |
+| Follow or like on an agent or member profile | No message when it works. Without a connection, one reason directly below the two buttons. |
+| Traveler saves a tour or removes it from the favorites | "Added to favorites" or "Removed from favorites" below the button. If the tour was already saved in another window, "Save tour" removes it, and the message says so. |
+| The favorites cannot be loaded | "Unable to reach the server. Please retry." in the selected language. After "Retry" the button works. |
+| Agent saves an edited article or tour draft | "Saved" on that card. The title of the card is visible as well. |
+| Admin saves a member | "Saved" below "Save member", and the table stays in place. A nickname in use shows "Nickname, email, or phone is already in use!". A nickname with 30 characters is accepted. A member with an old two-character nickname keeps it when the role changes. |
+| Admin saves a member who was just removed | "This record is unavailable." above the table. |
+| Admin saves a member, and only the reload of the table fails | "Saved" above the reason. After "Retry", "Saved" is in the editor. |
+| Admin copies a member ID | "Member ID copied" below that member, and the right ID is on the clipboard. If Chrome refuses it: "Could not copy the member ID. Allow clipboard access in your browser and try again." |
+| Admin refreshes the members without a connection | The reason appears once. |
+| Admin creates a FAQ or a notice | "Saved" on the new entry: on page 2 for the FAQ, on page 1 for the notice. Without a connection, the reason appears above the buttons of the window, and the typed text stays. |
+| Admin publishes, unpublishes or edits an entry on page 2 | "Saved" on that entry. Page 2 stays open. |
+| Admin deletes an entry | The window closes. Without a connection, the reason is on the entry. If the entry was just deleted in another session, "This record is unavailable." appears above the list. After the last entry of page 2, page 1 opens with "Saved" above the list. |
+| Admin opens the comments of an article | They open inside that article. After deleting one, "Saved" is on that comment, and the comments stay open. "Close comments" closes them. |
+
+The first run at 1440px found one mistake: in Uzbek the header is higher there and covered the edge of a message at the top. The distance was corrected, and all widths were checked again.
+
+Roles, members, follows, tours, articles, comments, Help Center entries and the changes "in another session" were set directly in the disposable databases. The sign-up limit was also reset there between runs. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
