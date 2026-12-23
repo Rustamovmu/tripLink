@@ -19,6 +19,7 @@ import { MemberAuthType, MemberStatus, MemberType } from '../../libs/enums/membe
 import { ReviewStatus } from '../../libs/enums/review.enum';
 import { TourStatus } from '../../libs/enums/tour.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
+import { AuthRateLimitService } from '../auth/auth-rate-limit.service';
 import { SessionMetadata } from '../auth/auth-session.service';
 import { AuthService } from '../auth/auth.service';
 import { normalizeUsername, validateNewPassword, usernameCollation } from '../auth/account-policy';
@@ -93,6 +94,7 @@ export class MemberService {
 		private readonly authService: AuthService,
 		private readonly likeService: LikeService,
 		private readonly viewService: ViewService,
+		private readonly limits: AuthRateLimitService,
 	) {}
 
 	public async signup(
@@ -223,6 +225,7 @@ export class MemberService {
 			if (!member.memberPassword) throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);
 
 			currentPasswordHash = member.memberPassword;
+			await this.limits.passwordCheck(sid);
 			const currentPasswordMatches = await this.authService.comparePasswords(
 				passwordChange.currentPassword,
 				currentPasswordHash,

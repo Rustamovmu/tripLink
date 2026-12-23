@@ -1,6 +1,6 @@
 # Live Postman verification (2026-12-17 to 2026-12-23)
 
-Six live runs, two on 2026-12-17, three on 2026-12-22 and one on 2026-12-23:
+Seven live runs, two on 2026-12-17, three on 2026-12-22 and two on 2026-12-23:
 
 - Auth, signup, sessions and chat: this first section.
 - Marketplace areas (uploads, tours, favorites and follows, bookings and simulated payment, reviews, articles and comments, Help Center, AI assistant): [second section](#marketplace-areas--live-run-2026-12-17).
@@ -8,6 +8,7 @@ Six live runs, two on 2026-12-17, three on 2026-12-22 and one on 2026-12-23:
 - Password reset by recovery code: [fourth section](#password-reset-by-recovery-code--live-run-2026-12-22).
 - Scheduled batch jobs (unpaid booking expiry and popularity ranking): [fifth section](#scheduled-batch-jobs--live-run-2026-12-22).
 - Emailed verification and password reset links: [sixth section](#emailed-verification-and-reset-links--live-run-2026-12-23).
+- Limit on current-password checks: [seventh section](#current-password-checks--live-run-2026-12-23).
 
 ## Auth, signup, sessions and chat
 
@@ -472,3 +473,41 @@ Real mail providers, spam filtering, delivery delays, production HTTPS, other br
 ### Email links run: cleanup
 
 All started processes were stopped, every `tl_pmmail_` database was dropped after an exact-name check, and no `tl_` test database is left on the cluster. The temporary folder was deleted. The repository's `uploads/` had 168 files before and after.
+
+## Current-password checks — live run (2026-12-23)
+
+Since 2026-12-23 a session can check the current password at most ten times in each 15-minute clock window (starting at :00, :15, :30 and :45). The password change (`updateMember`) and the identity check (`/auth/security/reauthenticate`) share this limit ([rule and reasons](../account-security.md#gh-sessions-and-security)). It was checked the same day with the real API and database `tl_pmguess_361360d7bb9f76a9b80f3e9e`. All 13 checks passed. A Node script sent the requests, and no Postman collection was saved.
+
+| Situation | Live result |
+| --- | --- |
+| Five wrong password changes in one session | HTTP 200 with `UNAUTHENTICATED` "Current password is incorrect!" each time. |
+| Five wrong identity checks in the same session | 400 each time. |
+| Then the right password, in both places | Password change: HTTP 200 with `AUTH_RATE_LIMITED`. Identity check: 429 `AUTH_RATE_LIMITED`. |
+| The same session at the limit | Still signed in, and other profile changes work. |
+| The member's other session, same window | It changed the password. That signed the first session out, and only the new password signs in. |
+| A new sign-in, same window | It has its own limit: the identity check gives 201. |
+| 30 wrong password changes at the same moment from 30 IP addresses | Ten were checked and 20 got `AUTH_RATE_LIMITED`. |
+| Stored counters and API log | Counters: a hash, numbers and a date. Log: no username, password, token or IP address. |
+
+The IP addresses were simulated with the `X-Forwarded-For` header, so this API ran with `AUTH_TRUST_PROXY_HOPS=1`. The Postman test below does not need that.
+
+To test it in Postman:
+
+1. Start your own API with a disposable database as in step 1 of [the marketplace instructions](#re-running-the-marketplace-collection-in-postman). Sign up a disposable USER and set `userToken` to its access token. Any role may use this operation. Stay inside one 15-minute clock window.
+2. Send `POST {{baseUrl}}/graphql` with `Authorization: Bearer {{userToken}}` and this operation:
+
+   ```graphql
+   mutation ChangePassword($input: MemberUpdate!) {
+     updateMember(input: $input) { accessToken member { _id memberNick } }
+   }
+   ```
+
+   ```json
+   {"input":{"passwordChange":{"currentPassword":"not the right password","newPassword":"A different travel passphrase!"}}}
+   ```
+
+3. Send it ten times. Expect HTTP 200 with `Current password is incorrect!` and code `UNAUTHENTICATED` each time.
+4. Put the right password in `currentPassword` and send it again. Expect HTTP 200 with `Too many authentication requests. Please try again later.` and code `AUTH_RATE_LIMITED`. The password does not change.
+5. Send `POST {{baseUrl}}/auth/security/reauthenticate` with the same token, `Origin: {{origin}}`, `X-TripLink-Auth: 1` and body `{"password": "<the right password>"}`. Expect 429 `AUTH_RATE_LIMITED`.
+6. Sign in again, set `userToken` to the new access token and repeat step 4. Expect a new `accessToken`: the password has changed.
+7. Clean up: stop the API, and verify the exact database name before dropping it.

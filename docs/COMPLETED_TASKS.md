@@ -1584,3 +1584,19 @@ Backend security change, tests and documentation. No schema, permission or front
 - Validation: the two new tests failed before the change, and each of seven deliberate mistakes in the code was caught by at least one of them. Afterwards the type check, non-fixing lint, 188 unit tests, 267 API integration tests and 17 batch integration tests passed. The [live check](postman/README.md#email-links-run-limits-on-verification-emails) with real emails passed all 18 checks.
 - Not tested: a real mail provider, and the security page in a browser after this change.
 - Cleanup: the temporary API and mail server stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.
+
+## Limit on current-password checks — 2026-12-23
+
+Backend security change, tests and documentation. No schema, permission or frontend change. Nestar has no current-password check or request limiter.
+
+- **Before:** a password change (`updateMember`) had no limit on wrong current passwords, and the identity check (`/auth/security/reauthenticate`) was limited only per IP address. Someone using a stolen session could keep guessing until they found the password.
+- **Rule:** a session can check the current password at most ten times in each 15-minute window (starting at :00, :15, :30 and :45). Both operations share the limit, and right and wrong passwords count. Other profile changes do not count. The IP limit of the identity check is unchanged.
+- **What the member sees:** `AUTH_RATE_LIMITED` "Too many authentication requests. Please try again later.", as HTTP 200 with a GraphQL error for `updateMember` and as HTTP 429 for the identity check. They stay signed in.
+- **Per session, not per member:** someone using a stolen session cannot use up the limit for the owner. The owner can use another session or sign in again.
+- **Trade-offs:** a stolen session still allows 40 guesses an hour. After ten checks even the right password is refused in that session until the next window.
+- **Also found:** one GraphQL request can hold only one wrong guess, because the server stops at the first failed `updateMember`. A test now covers this.
+- **Code:** `passwordCheck()` in the request limiter holds the rule. The password change and the identity check call it just before they check the password.
+- Files: `apps/trip-link/src/components/auth/auth-rate-limit.service.ts`, `apps/trip-link/src/components/auth/account-security.service.ts`, `apps/trip-link/src/components/member/member.service.ts`, `apps/trip-link/test/account-security.e2e-spec.ts`, `docs/account-security.md`, `docs/authentication.md`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: the two new tests failed before the change, and they caught six deliberate mistakes in the code. They also cover a normal password change, which had no integration test. Afterwards the type check, non-fixing lint, 188 unit tests, 269 API integration tests and 17 batch integration tests passed. The [live check](postman/README.md#current-password-checks--live-run-2026-12-23) passed all 13 checks.
+- Not tested: the two pages in a browser after this change.
+- Cleanup: the temporary API stopped, the disposable database dropped after an exact-name check, temporary files deleted, `uploads/` unchanged.

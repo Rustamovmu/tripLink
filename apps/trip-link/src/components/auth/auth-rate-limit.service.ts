@@ -14,6 +14,13 @@ export class AuthRateLimitService {
 				429,
 			);
 	}
+	/**
+	 * Counts one check of a signed-in member's current password. The limit is per session, so that someone using a
+	 * stolen session cannot use it up for the owner's other sessions.
+	 */
+	async passwordCheck(sid: string) {
+		await this.consume('password-check', sid, 10, 15 * 60000);
+	}
 	/** Counts one use and tells whether it is still within the limit. */
 	async allow(scope: string, identifier: string, maximum: number, windowMs: number) {
 		const bucket = Math.floor(Date.now() / windowMs);

@@ -20,7 +20,7 @@ jest.setTimeout(60000);
 type Actor = { client: ReturnType<typeof request.agent>; token: string; id: string; sid: string; nick: string };
 
 interface SecurityResponse {
-	errors?: { message: string }[];
+	errors?: { message: string; extensions?: { code?: string } }[];
 	data: {
 		signup: { accessToken: string; member: { _id: string; memberType: string } };
 		login: { accessToken: string; member: { _id: string; memberType: string } };
@@ -191,6 +191,20 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 			.set(headers)
 			.set({ Authorization: 'Bearer ' + actor.token, 'X-Forwarded-For': ip })
 			.send({ email });
+	const signIn = (nick: string, memberPassword: string) =>
+		gql(
+			request.agent(app.getHttpServer()),
+			'mutation($input:LoginInput!){login(input:$input){accessToken member{_id memberType}}}',
+			{ memberNick: nick, memberPassword },
+		);
+	const newPassword = 'A different travel passphrase!';
+	const changePassword = (actor: Actor, currentPassword: string) =>
+		gql(
+			actor.client,
+			'mutation($input:MemberUpdate!){updateMember(input:$input){accessToken}}',
+			{ passwordChange: { currentPassword, newPassword } },
+			actor.token,
+		);
 	/** Waits up to 20 s for work that the API finishes after its reply. The caller then checks the result. */
 	async function until(done: () => boolean) {
 		// Not Date.now(), because some tests hold the clock.
@@ -407,6 +421,67 @@ describe('Unified account security (real HTTP/MongoDB; mocked provider exchange 
 		expect(wire(await current(a)).errors).toBeUndefined();
 		expect((await api(a, 'security/reauthenticate', { password })).status).toBe(201);
 		expect((await api(a, 'recovery-codes/generate')).status).toBe(201);
+	});
+	it('allows ten current-password checks per session and window, shared by the password change and the identity check', async () => {
+		const limited = {
+			message: 'Too many authentication requests. Please try again later.',
+			extensions: { code: 'AUTH_RATE_LIMITED', authCode: 'AUTH_RATE_LIMITED' },
+		};
+		// Held before sign-in and 4 minutes before the next window, as in the verification email tests.
+		const next = Math.ceil(Date.now() / 900000) * 900000 + 4500000;
+		const clock = jest.spyOn(Date, 'now').mockReturnValue(next - 4 * 60000);
+		try {
+			const a = await signup();
+			const b = { ...a, token: wire(await signIn(a.nick, password)).data.login.accessToken };
+			for (let n = 0; n < 5; n++) {
+				expect(wire(await changePassword(a, 'wrong')).errors).toEqual([
+					{ message: 'Current password is incorrect!', extensions: { code: 'UNAUTHENTICATED' } },
+				]);
+				expect((await api(a, 'security/reauthenticate', { password: 'wrong' })).status).toBe(400);
+			}
+			clock.mockReturnValue(next - 1);
+			expect(wire(await changePassword(a, password)).errors).toEqual([limited]);
+			const refused = await api(a, 'security/reauthenticate', { password });
+			expect([refused.status, refused.body]).toEqual([
+				429,
+				{ message: limited.message, authCode: 'AUTH_RATE_LIMITED' },
+			]);
+
+			// The session still works, and so do other profile changes and the member's other session.
+			const profile = 'mutation($input:MemberUpdate!){updateMember(input:$input){accessToken}}';
+			expect(wire(await gql(a.client, profile, { memberDesc: 'Hello' }, a.token)).errors).toBeUndefined();
+			expect((await api(b, 'security/reauthenticate', { password })).status).toBe(201);
+
+			clock.mockReturnValue(next);
+			expect(wire(await changePassword(a, password)).errors).toBeUndefined();
+			expect(wire(await current(a)).errors).toBeUndefined();
+			expect(wire(await current(b)).errors?.[0].extensions?.code).toBe('UNAUTHENTICATED');
+			expect(wire(await signIn(a.nick, password)).errors).toBeDefined();
+			expect(wire(await signIn(a.nick, newPassword)).errors).toBeUndefined();
+		} finally {
+			clock.mockRestore();
+		}
+	});
+	it('counts every current-password guess, also in parallel requests or several in one request', async () => {
+		const next = Math.ceil(Date.now() / 900000) * 900000 + 4500000;
+		const clock = jest.spyOn(Date, 'now').mockReturnValue(next - 4 * 60000);
+		try {
+			const a = await signup();
+			// GraphQL stops at the first error here, so one request holds only one wrong guess.
+			const field = 'updateMember(input:$input){accessToken}';
+			const several = `mutation($input:MemberUpdate!){a:${field} b:${field} c:${field}}`;
+			const one = await gql(a.client, several, { passwordChange: { currentPassword: 'wrong', newPassword } }, a.token);
+			expect(wire(one).errors).toHaveLength(1);
+
+			const replies = await Promise.all(Array.from({ length: 12 }, () => changePassword(a, 'wrong')));
+			const codes = replies.map((reply) => wire(reply).errors?.[0].extensions?.code).sort();
+			expect(codes).toEqual([
+				...Array<string>(3).fill('AUTH_RATE_LIMITED'),
+				...Array<string>(9).fill('UNAUTHENTICATED'),
+			]);
+		} finally {
+			clock.mockRestore();
+		}
 	});
 	it('stores only recovery hashes, consumes codes once and revokes all existing sessions', async () => {
 		const a = await signup();

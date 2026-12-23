@@ -111,6 +111,7 @@ export class AccountSecurityService {
 		};
 	}
 	async reauthenticate(actor: AuthTokenPayload, password: string) {
+		await this.limits.passwordCheck(actor.sid);
 		const member = await this.members.findById(actor.sub).select('+memberPassword').lean().exec();
 		if (!member?.memberPassword || !(await this.auth.comparePasswords(password, member.memberPassword)))
 			throw new BadRequestException('Unable to confirm your identity. Please try again.');
