@@ -194,7 +194,14 @@ export class BookingService {
 					)
 					.lean<TourDocumentShape>()
 					.exec();
-				if (!updatedTour) throw new BadRequestException(Message.BOOKING_SEATS_UNAVAILABLE);
+				if (!updatedTour) {
+					// A moved or removed departure never gets its ID back, so the agent can only reject the booking.
+					const departure = await this.tourModel
+						.exists({ _id: booking.tourId, 'tourAvailableDates._id': booking.tourDateId })
+						.session(session)
+						.exec();
+					throw new BadRequestException(departure ? Message.BOOKING_SEATS_UNAVAILABLE : Message.BOOKING_DEPARTURE_GONE);
+				}
 
 				if (updatedTour.tourAvailableSeats === 0) {
 					await this.tourModel

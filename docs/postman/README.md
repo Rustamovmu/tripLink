@@ -888,7 +888,7 @@ These requests were sent to the real API with a disposable database (`tl_departu
 | The same dates | The ID is kept. `confirmBooking` returns `CONFIRMED`. |
 | The same dates with 5 instead of 8 seats | The same |
 | The same dates and one more departure | The same |
-| The start moved by a day | The departure has a new ID. `confirmBooking` returns `BAD_REQUEST` "This departure does not have enough seats left or can no longer be booked." `rejectBooking` works. |
+| The start moved by a day | The departure has a new ID. `confirmBooking` returns `BAD_REQUEST` "This departure does not have enough seats left or can no longer be booked." `rejectBooking` works. (Later that day this case got [its own message](#bookings-without-their-departure).) |
 | Another departure instead | The same as for a moved start |
 
 The whole path was also checked in the same run with a production build of a temporary copy of the frontend in headless Chrome, in English at 390px and 1100px. All 24 checks passed.
@@ -904,3 +904,46 @@ The same script with the previous API (`tl_departure_5ba39285cd9a7682ab25cef3`) 
 The first two versions of the script had mistakes: one waited in the wrong way for the booking form, and one typed into the title of an itinerary day instead of the tour title. The results above are from the corrected script.
 
 The roles and the tours were set directly in the disposable databases, and the sign-up limit was reset there. The servers and Chrome were stopped, and every database of these runs was dropped after an exact-name check.
+
+#### Bookings without their departure
+
+Later on 2026-12-24 `confirmBooking` got its own message for a booking whose departure was moved or removed. It is HTTP 200 with `BAD_REQUEST` "The booked departure was moved or removed, so this booking can only be rejected." The operation, its Variables and the error code are the same as before.
+
+These requests were sent to the real API with a disposable database (`tl_gone_837750f7d46841f73d3b45e0`), by script and not in Postman. For every row, a USER booked two places on the only departure of an `ACTIVE` tour, and the AGENT resubmitted the tour and saved the departures again. Unless the row says otherwise, the ADMIN then published the tour. After that, the AGENT sent:
+
+```graphql
+mutation ConfirmBooking($bookingId: String!) {
+  confirmBooking(bookingId: $bookingId) { _id bookingStatus }
+}
+```
+
+```json
+{ "bookingId": "<PENDING booking ID>" }
+```
+
+| Departures after the edit | Live result |
+| --- | --- |
+| The start moved by a day, the end moved by a day, or another departure instead | `BAD_REQUEST` "The booked departure was moved or removed, so this booking can only be rejected." |
+| The start moved, and the tour still waits for approval | The same |
+| The same dates | `CONFIRMED` |
+| The same dates, and the tour still waits for approval | `BAD_REQUEST` "This departure does not have enough seats left or can no longer be booked." |
+| The same dates with only one seat | The same |
+
+For the replaced departure, these requests followed:
+
+| Request | Live result |
+| --- | --- |
+| `confirmBooking` by another AGENT | `NOT_FOUND` "No data found!" |
+| `confirmBooking` by the USER | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| `rejectBooking` by the AGENT, with a reason | `REJECTED` |
+| `confirmBooking` by the AGENT after that | `CONFLICT` "This action is not available for the booking in its current state!" |
+
+The agent's booking page was checked in the same run with a production build of a temporary copy of the frontend in headless Chrome: English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px. In the English window at 1100px the page was already open when the departure moved. All 40 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| The agent presses "Confirm and reserve seats" on the booking whose departure has moved | The new message, translated, on the same card below the buttons. The booking stays `PENDING`, and no seats are taken. |
+| The agent confirms a booking of the other departure, which did not change | "Saved" |
+| The agent enters a reason and presses "Reject" on the first booking | The booking is `REJECTED`, and the message and the confirm button are gone. |
+
+The roles and the tours were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.

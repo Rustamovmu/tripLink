@@ -530,7 +530,11 @@ describe('Booking lifecycle and availability (e2e)', () => {
 		type Departure = { startDate: string; endDate: string; availableSeats: number };
 		const day = 86400000;
 		const move = (date: string, days: number) => new Date(Date.parse(date) + days * day).toISOString();
-		const unavailable = 'This departure does not have enough seats left or can no longer be booked.';
+		const refusal = (message: string) => [{ message, extensions: { code: 'BAD_REQUEST' } }];
+		const gone = refusal('The booked departure was moved or removed, so this booking can only be rejected.');
+		const unavailable = refusal('This departure does not have enough seats left or can no longer be booked.');
+		const setStatus = (tour: Fixture, tourStatus: string) =>
+			connection.collection('tours').updateOne({ _id: new Types.ObjectId(tour.id) }, { $set: { tourStatus } });
 
 		// Books a departure, resubmits the tour, saves other departures and publishes the tour again.
 		async function bookAndEdit(change: (booked: Departure) => Departure[]) {
@@ -588,13 +592,48 @@ describe('Booking lifecycle and availability (e2e)', () => {
 				'the departure was replaced',
 				(booked) => [{ ...booked, startDate: move(booked.startDate, 7), endDate: move(booked.endDate, 7) }],
 			],
-		])('cannot be confirmed for a date that was not booked: %s', async (_name, change) => {
+		])('can only be rejected or cancelled when %s', async (_name, change) => {
 			const { tour, booking, ids, seats } = await bookAndEdit(change);
+			const other = await createBooking({ ...tour, dateId: ids[0] }, 1);
 			expect(ids).not.toContain(tour.dateId);
-			const confirmed = await bookingAction('confirmBooking', booking._id, agent.token);
-			expect(confirmed.errors?.[0].message).toBe(unavailable);
+			expect((await bookingAction('confirmBooking', booking._id, agent.token)).errors).toEqual(gone);
 			expect(await seats()).toEqual([2]);
+			expect((await storedBooking(booking._id))?.bookingStatus).toBe('PENDING');
+			// A booking of the new departure is not affected.
+			expect((await bookingAction('confirmBooking', other._id, agent.token)).errors).toBeUndefined();
 			expect((await cancel(booking._id, user.token)).errors).toBeUndefined();
+		});
+
+		it('names the missing departure whatever the tour status is, and only to the agent of the booking', async () => {
+			const { tour, booking } = await bookAndEdit((booked) => [{ ...booked, endDate: move(booked.endDate, 1) }]);
+			const confirm = (token: string) => bookingAction('confirmBooking', booking._id, token);
+			for (const status of ['DRAFT', 'PENDING', 'SOLD_OUT', 'COMPLETED', 'CANCELLED', 'ACTIVE']) {
+				await setStatus(tour, status);
+				expect((await confirm(agent.token)).errors).toEqual(gone);
+			}
+			expect((await confirm(otherAgent.token)).errors).toEqual([
+				{ message: 'No data found!', extensions: { code: 'NOT_FOUND' } },
+			]);
+			expect((await confirm(user.token)).errors?.[0].extensions?.code).toBe('FORBIDDEN');
+			const rejected = await inputAction(
+				'rejectBooking',
+				'BookingRejectionInput',
+				{ bookingId: booking._id, rejectionReason: 'The departure has moved' },
+				agent.token,
+			);
+			expect(rejected.errors).toBeUndefined();
+			expect((await confirm(agent.token)).errors?.[0].extensions?.code).toBe('CONFLICT');
+		});
+
+		it('keeps the seats text while the booked departure still exists', async () => {
+			const tour = await createTour(2);
+			const booking = await createBooking(tour, 1);
+			for (const status of ['DRAFT', 'PENDING', 'SOLD_OUT', 'COMPLETED', 'CANCELLED']) {
+				await setStatus(tour, status);
+				expect((await bookingAction('confirmBooking', booking._id, agent.token)).errors).toEqual(unavailable);
+			}
+			await setStatus(tour, 'ACTIVE');
+			expect((await bookingAction('confirmBooking', booking._id, agent.token)).errors).toBeUndefined();
 		});
 	});
 

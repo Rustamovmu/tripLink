@@ -1851,3 +1851,21 @@ API fix, tests and documentation. No change to the GraphQL schema, the database 
 - Validation: unit 189/19, API 293/19 (seven new tests) and batch 17/3; the 300 frontend tests also passed, without a change there. The four tests for kept departures failed before the change. The three tests for moved and replaced departures passed before as well; they make sure that the API does not keep too much. The tests caught all six deliberate mistakes. Type check, non-fixing lint and a production build of temporary copies passed. The [live check](postman/README.md#departures-keep-their-ids) passed all 24 checks, and the same script showed the error with the previous API.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary APIs, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## A separate message when the booked departure no longer exists — 2026-12-24
+
+One new API message with its translations, tests and documentation. No change to the GraphQL schema, the database schema or the roles. Nestar has no bookings, so it had no example for this.
+
+- **Before:** when an agent confirmed a booking whose departure was moved or removed, the API answered "This departure does not have enough seats left or can no longer be booked." That is also the answer for missing seats, so the agent could not see that adding seats or waiting would not help.
+- **API:** `confirmBooking` answers `BAD_REQUEST` "The booked departure was moved or removed, so this booking can only be rejected." This does not depend on the tour status, because a moved or removed departure never gets its ID back.
+- **Unchanged:** missing seats, a departure that has started and a tour that is not active keep the old text while the booked departure still exists. A tour that waits for approval can become active again.
+- **How it works:** only after a failed confirmation, the API looks in the same transaction whether the tour still has the booked departure.
+- **Frontend:** the new text in English, Korean and Uzbek. It appears on the card of the booking, below the buttons. No code change was needed.
+- **Not covered:** the agent sees the message only after pressing "Confirm and reserve seats", and the traveler is not told that the departure was moved.
+- **Order when deploying:** the frontend first or together with the API. An older frontend shows the new text in English in every language.
+- Backend files: `apps/trip-link/src/libs/enums/common.enum.ts`, `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `public/locales/{en,kr,uz}/common.json` (one new text each) and the tests `booking-messages` and `form-errors`.
+- Validation: unit 189/19, API 295/19 (two new tests, three changed) and batch 17/3; 301 frontend tests (one new, one with a new case). The new and changed tests for a missing departure failed before the change. The test for the old text passed before as well; it makes sure that the new text does not appear too often. The API tests caught all four deliberate mistakes. Type checks and non-fixing lint in both repositories, the translation check and a production build of temporary copies passed. The [live check](postman/README.md#bookings-without-their-departure) passed all 40 checks.
+- **One failed run before that:** in the first full API run, the chat test for the last 50 messages exceeded its limit of 30 seconds. The chat was not changed. Its suite passed alone, and in the second full run all 295 tests passed. The test sends 55 messages one after another and took 16.8 seconds there, so it can fail again when the shared test cluster is slow.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
