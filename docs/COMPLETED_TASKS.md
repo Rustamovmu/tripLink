@@ -1959,9 +1959,30 @@ Backend and frontend change with translations, tests and documentation. The Grap
 - **Unchanged:** travelers and agents have the same two filters as before. Their inputs refuse the new field.
 - **Limits:** a booking whose tour no longer exists is not found with a tour status. The number of open decisions is not shown.
 - **Order when deploying:** deploy the API first. With the old API, the new filter and the button show an error; the rest of the page works.
-- **Found, not fixed:** an admin can only decide for a refund. If there is none, nobody can close the booking: after the trip, `completeBooking` returns `BAD_REQUEST` "Not Allowed Request!", because the tour is cancelled. The booking stays in this list.
+- **Found, not fixed:** an admin can only decide for a refund. If there is none, nobody can close the booking: after the trip, `completeBooking` returns `BAD_REQUEST` "Not Allowed Request!", because the tour is cancelled. The booking stays in this list. Fixed later that day, see [the next entry](#admins-can-decline-a-refund--2026-12-24).
 - Backend files: `apps/trip-link/src/libs/dto/booking/booking.input.ts`, `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Frontend files (`tripLInk-next`): `apollo/admin/triplink.ts`, `libs/components/triplink/Bookings.tsx`, `public/locales/{en,kr,uz}/common.json` (two new texts each) and the test `booking-messages`.
 - Validation: unit 189/19, API 312/19 (two new tests, one extended), batch 17/3 and 313 frontend tests (two new, one extended). All of them failed before the change. The API tests caught all six deliberate mistakes and the frontend tests all twelve; two of these were missed at first, so a check was added that every filter keeps the choices of the others. Type checks and non-fixing lint in both repositories, the translation check and production builds of temporary copies passed. The [live check](postman/README.md#admin-bookings-by-tour-status) passed all 63 checks.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Admins can decline a refund — 2026-12-24
+
+Backend and frontend change with translations, tests and documentation. The GraphQL schema has one new mutation, one new input type and two new optional booking fields; the database schema has the same two fields. No change to the roles and no migration. Nestar has no bookings, so it had no example for this.
+
+- **Before:** a paid booking whose trip had begun when its tour was cancelled could only be closed with a refund. This also affected trips that ended normally, if the agent cancelled the tour before completing them.
+- **API:** `declineRefundByAdmin` takes the booking and a reason (3–500 characters). It works for a `CONFIRMED`, `PAID` booking of a `CANCELLED` tour after the trip has ended. The booking becomes `COMPLETED` and stays `PAID`. The reason and the time are saved in `refundDeclineReason` and `refundDeclinedAt`.
+- **Refusals:** `BAD_REQUEST` before the trip has ended or if the tour is not cancelled, `CONFLICT` for a booking in another state, `NOT_FOUND` for an unknown booking, `FORBIDDEN` for travelers and agents.
+- **Seats:** the seats and the booking count of the tour do not change, because the trip took place.
+- **Afterwards:** the traveler can write a review. It is not public, because public reviews only show active and sold-out tours. An admin can still refund the booking later; it then stays `COMPLETED`.
+- **Two admins at the same moment:** if the refund is saved first, declining returns `CONFLICT`. If declining is saved first, the refund still succeeds, with the same result as a later refund. If both decline, one is saved and the other gets `CONFLICT`.
+- **How it works:** `completeBooking` of the agent and the new mutation share one function, so their rules cannot drift apart.
+- **Frontend:** the admin sees "Decline refund" next to "Simulate refund" once the trip has ended. Both use the same reason field, and a question comes first. The traveler, agent and admin then see "Refund declined:" with the reason. After a later refund only the refund is shown. The texts exist in English, Korean and Uzbek.
+- **Limits:** there is no notification. A refund cannot be undone.
+- **Order when deploying:** deploy the API first. The new website asks for the new fields, so with the old API the booking lists do not load.
+- **Found, not fixed:** `npm run validate:contracts` in `tripLInk-next` stops with the TypeScript error TS5107 (`moduleResolution=node10` is deprecated). It did so before this change as well.
+- Backend files: `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/src/components/booking/booking.resolver.ts`, `apps/trip-link/src/libs/dto/booking/booking.input.ts`, `apps/trip-link/src/libs/dto/booking/booking.ts`, `apps/trip-link/src/schemas/Booking.model.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `apollo/admin/triplink.ts`, `apollo/user/triplink.ts`, `libs/types/triplink/index.ts`, `libs/triplink/rules.ts`, `libs/components/triplink/Bookings.tsx`, `public/locales/{en,kr,uz}/common.json` (three new texts each), `scripts/contract-fixtures.cjs` and the tests `booking-messages` and `migration`.
+- Validation: unit 189/19, API 318/19 (six new tests), batch 17/3 and 316 frontend tests (three new, two extended). All of the new and extended tests failed before the change. The API tests caught all nine deliberate mistakes and the frontend tests all twelve. Type checks and non-fixing lint in both repositories, the translation check and production builds of temporary copies passed. A temporary copy of the contract check with the TypeScript error silenced found no errors in 64 documents and 23 inputs. The [live check](postman/README.md#declined-refunds) passed all 95 checks.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.

@@ -6,6 +6,7 @@ import {
 	BookingCancellationInput,
 	BookingInput,
 	BookingRejectionInput,
+	BookingRefundDeclineInput,
 	BookingRefundInput,
 	MyBookingsInquiry,
 } from '../../libs/dto/booking/booking.input';
@@ -97,6 +98,13 @@ export class BookingResolver {
 	@Mutation(() => Booking)
 	public refundBookingByAdmin(@Args('input') input: BookingRefundInput): Promise<Booking> {
 		return this.bookingService.refundBookingByAdmin(input);
+	}
+
+	@Roles(MemberType.ADMIN)
+	@UseGuards(RolesGuard)
+	@Mutation(() => Booking)
+	public declineRefundByAdmin(@Args('input') input: BookingRefundDeclineInput): Promise<Booking> {
+		return this.bookingService.declineRefundByAdmin(input);
 	}
 
 	@Roles(MemberType.AGENT)

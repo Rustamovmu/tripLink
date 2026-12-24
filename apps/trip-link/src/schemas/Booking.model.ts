@@ -20,6 +20,8 @@ const BookingSchema = new Schema(
 		refundReference: { type: String, trim: true },
 		refundReason: { type: String, trim: true },
 		refundedAt: { type: Date },
+		refundDeclineReason: { type: String, trim: true },
+		refundDeclinedAt: { type: Date },
 		cancellationReason: { type: String, trim: true },
 		cancelledAt: { type: Date },
 		rejectionReason: { type: String, trim: true },

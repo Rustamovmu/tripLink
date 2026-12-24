@@ -72,6 +72,18 @@ export class BookingRefundInput {
 }
 
 @InputType()
+export class BookingRefundDeclineInput {
+	@IsMongoId()
+	@Field(() => String)
+	bookingId!: string;
+
+	@IsString()
+	@Length(3, 500)
+	@Field(() => String)
+	declineReason!: string;
+}
+
+@InputType()
 export class BookingSearch {
 	@IsOptional()
 	@IsEnum(BookingStatus)

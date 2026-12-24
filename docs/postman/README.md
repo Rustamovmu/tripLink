@@ -1188,3 +1188,60 @@ The pages were checked in the same run with a production build of a temporary co
 | The traveler and the agent open their bookings | The two old filters, without the new filter and button |
 
 The roles, the tours, the dates of the begun trips and the newer bookings were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Declined refunds
+
+Later on 2026-12-24 an admin got a second choice for the paid bookings of a cancelled tour: `declineRefundByAdmin` completes the booking without a refund.
+
+These requests were sent to the real API with a disposable database (`tl_decline_c114d62728f5a37d6b1abd1c`), by script and not in Postman. A USER had paid bookings of an `ACTIVE` tour, one of a trip that had ended and one of a trip that was still running. The AGENT then cancelled the tour.
+
+```graphql
+mutation DeclineRefund($input: BookingRefundDeclineInput!) {
+  declineRefundByAdmin(input: $input) {
+    _id bookingStatus paymentStatus refundDeclineReason refundDeclinedAt completedAt
+  }
+}
+```
+
+```json
+{ "input": { "bookingId": "<booking ID>", "declineReason": "The trip took place as planned" } }
+```
+
+To find the open decisions, use the Variables of [Admin bookings by tour status](#admin-bookings-by-tour-status). `getMyBookings`, `getAgentBookings` and `getAllBookingsByAdmin` return the two new fields as well.
+
+| Request with the token of the ADMIN | Live result |
+| --- | --- |
+| The Variables above, the trip has ended | `COMPLETED`, `PAID`, with the reason and the time. The seats and the booking count of the tour did not change. |
+| The same again | `CONFLICT` "This action is not available for the booking in its current state!" |
+| The trip is still running | `BAD_REQUEST` "Not Allowed Request!" |
+| The tour is not cancelled | `BAD_REQUEST` "Not Allowed Request!" |
+| An unknown booking | `NOT_FOUND` "No data found!" |
+| `"declineReason": "no"` | `BAD_REQUEST` "declineReason must be longer than or equal to 3 characters" |
+| A reason of five spaces | `BAD_REQUEST` "Bad Request" |
+| Without `declineReason` | HTTP 400 `BAD_USER_INPUT` "Field "declineReason" of required type "String!" was not provided." (shortened) |
+| `refundBookingByAdmin` after declining | `COMPLETED`, `REFUNDED` |
+| `declineRefundByAdmin` after that refund | `CONFLICT` "This action is not available for the booking in its current state!" |
+
+| Request | Live result |
+| --- | --- |
+| `declineRefundByAdmin` with the token of a USER or an AGENT | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| `declineRefundByAdmin` without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+| `completeBooking` by the AGENT for the same booking | `BAD_REQUEST` "Not Allowed Request!", as before |
+| `createReview` by the USER after declining | Saved |
+| `getTourReviews` for the cancelled tour | `NOT_FOUND` "No data found!", so the review is not public. `getPublicAgentReviews` does not contain it either. |
+
+Declining and refunding at the same moment was sent four times, twice with the refund 60 ms later. Without the delay the refund was saved first, and declining returned `CONFLICT`. With the delay declining was saved first, and the refund followed: `COMPLETED`, `REFUNDED`.
+
+To repeat this in Postman, follow the setup and cleanup steps in [Re-running in Postman](#re-running-in-postman). The end of the trip has to be set directly in the disposable database (`selectedDate` and `selectedEndDate` of the booking). Do not change development records for it.
+
+The pages were checked in the same run with a production build of a temporary copy of the frontend in headless Chrome, for an admin, a traveler and an agent: English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px. All 95 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| The admin presses "Show open refund decisions" | "Decline refund" next to "Simulate refund" if the trip has ended, otherwise only "Simulate refund". Both are off without a reason. |
+| The admin enters a reason and presses "Decline refund" | "Decline the refund for this booking? The booking will be completed and stay paid." Cancelling the question changes nothing. After the confirmation: "Saved", and the booking leaves the list. |
+| The traveler and the agent open their bookings | "Completed", "Paid" and "Refund declined:" with the reason. The traveler can write a review. |
+| The admin presses "Decline refund" on a page that was loaded before another refund | "This record changed. Refresh and try again." The button is gone. |
+| The admin refunds the declined booking | All three see only the refund. |
+
+The roles, the tours and the dates of the trips were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.

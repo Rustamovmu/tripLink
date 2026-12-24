@@ -61,6 +61,12 @@ export class Booking {
 	refundedAt?: Date;
 
 	@Field(() => String, { nullable: true })
+	refundDeclineReason?: string;
+
+	@Field(() => Date, { nullable: true })
+	refundDeclinedAt?: Date;
+
+	@Field(() => String, { nullable: true })
 	cancellationReason?: string;
 
 	@Field(() => Date, { nullable: true })

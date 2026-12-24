@@ -15,6 +15,7 @@ import {
 	BookingCancellationInput,
 	BookingInput,
 	BookingRejectionInput,
+	BookingRefundDeclineInput,
 	BookingRefundInput,
 	MyBookingsInquiry,
 } from '../../libs/dto/booking/booking.input';
@@ -701,24 +702,45 @@ export class BookingService {
 		const member = await this.memberService.getMember(agentId);
 		if (member.memberType !== MemberType.AGENT) throw new ForbiddenException(Message.NOT_ALLOWED_REQUEST);
 
+		return this.completePaidBooking(bookingId, { agentId: new Types.ObjectId(agentId) }, [
+			TourStatus.ACTIVE,
+			TourStatus.SOLD_OUT,
+		]);
+	}
+
+	// A trip that ended on a cancelled tour took place: without a refund, the booking is completed and stays paid.
+	public async declineRefundByAdmin(input: BookingRefundDeclineInput): Promise<Booking> {
+		if (!isValidObjectId(input.bookingId)) throw new BadRequestException(Message.BAD_REQUEST);
+		const refundDeclineReason = input.declineReason.trim();
+		if (refundDeclineReason.length < 3) throw new BadRequestException(Message.BAD_REQUEST);
+
+		return this.completePaidBooking(input.bookingId, {}, [TourStatus.CANCELLED], refundDeclineReason);
+	}
+
+	private async completePaidBooking(
+		bookingId: string,
+		owner: { agentId?: Types.ObjectId },
+		tourStatuses: TourStatus[],
+		refundDeclineReason?: string,
+	): Promise<Booking> {
 		const session = await this.bookingModel.db.startSession();
 		try {
 			const result = await session.withTransaction(async (): Promise<Booking> => {
 				const booking = await this.bookingModel
 					.findOne({
 						_id: bookingId,
-						agentId: new Types.ObjectId(agentId),
+						...owner,
 						bookingStatus: BookingStatus.CONFIRMED,
 						paymentStatus: PaymentStatus.PAID,
 					})
 					.session(session)
 					.lean<BookingDocumentShape>()
 					.exec();
-				if (!booking) throw await this.unavailableBooking(bookingId, { agentId: new Types.ObjectId(agentId) }, session);
+				if (!booking) throw await this.unavailableBooking(bookingId, owner, session);
 
 				const tour = await this.tourModel.findById(booking.tourId).session(session).lean<TourDocumentShape>().exec();
 				if (!tour) throw new NotFoundException(Message.NO_DATA_FOUND);
-				if (![TourStatus.ACTIVE, TourStatus.SOLD_OUT].includes(tour.tourStatus)) {
+				if (!tourStatuses.includes(tour.tourStatus)) {
 					throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
 				}
 				let selectedEndDate = booking.selectedEndDate;
@@ -732,17 +754,18 @@ export class BookingService {
 				// A real tour write serializes completion with cancellation; a snapshot read alone cannot.
 				const eligibleTour = await this.tourModel
 					.updateOne(
-						{ _id: booking.tourId, tourStatus: { $in: [TourStatus.ACTIVE, TourStatus.SOLD_OUT] } },
+						{ _id: booking.tourId, tourStatus: { $in: tourStatuses } },
 						{ $inc: { __v: 1 } },
 						{ session, timestamps: false },
 					)
 					.exec();
 				if (eligibleTour.matchedCount !== 1) throw new ConflictException(Message.UPDATE_FAILED);
+				const completedAt = new Date();
 				const completedBooking = await this.bookingModel
 					.findOneAndUpdate(
 						{
 							_id: booking._id,
-							agentId: new Types.ObjectId(agentId),
+							...owner,
 							bookingStatus: BookingStatus.CONFIRMED,
 							paymentStatus: PaymentStatus.PAID,
 						},
@@ -750,7 +773,8 @@ export class BookingService {
 							$set: {
 								bookingStatus: BookingStatus.COMPLETED,
 								selectedEndDate,
-								completedAt: new Date(),
+								completedAt,
+								...(refundDeclineReason && { refundDeclineReason, refundDeclinedAt: completedAt }),
 							},
 						},
 						{ returnDocument: 'after', runValidators: true, session },
@@ -780,10 +804,11 @@ export class BookingService {
 		}
 	}
 
-	// Only the owner learns that a booking exists in another state; a missing or foreign booking stays NOT_FOUND.
+	// Only the owner (or an admin, without an owner filter) learns that a booking exists in another state;
+	// a missing or foreign booking stays NOT_FOUND.
 	private async unavailableBooking(
 		bookingId: string,
-		owner: { userId: Types.ObjectId } | { agentId: Types.ObjectId },
+		owner: { userId?: Types.ObjectId; agentId?: Types.ObjectId },
 		session: ClientSession | null = null,
 	): Promise<ConflictException | NotFoundException> {
 		const owned = await this.bookingModel
