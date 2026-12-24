@@ -2064,3 +2064,19 @@ Frontend change with tests and documentation. It uses the existing queries `getS
 - Validation: 334 frontend tests (ten new, five changed). All 27 deliberate mistakes were caught. Type check, non-fixing lint, the translation check, the contract check and a production build of a temporary copy passed. The backend tests were not rerun, because no backend code changed. The live check with the real API, a disposable database and headless Chrome passed all 45 checks: admins in English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px, and a traveler, an agent and a visitor who is not signed in. Its first run showed that the Uzbek links did not wrap at 320px, which was fixed.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.
+
+## Smaller Korean and Uzbek pages — 2026-12-24
+
+Frontend change with tests and documentation. No change to the API, the database, the roles or the visible texts. Nestar loads its texts the standard way on every page, so there was no example.
+
+- **Before:** 22 pages sent every English text along with the Korean or Uzbek ones. Their page data had 128–129 kB, and `next build` printed 44 warnings about it.
+- **Now:** they use the helper `libs/triplink/serverSideTranslations.ts`, as the home page already did. It sends an English text only when its translation is missing. Today none is missing.
+- **Result per Korean or Uzbek page:** page data 68 kB instead of 128 kB, compressed about 22 kB instead of 36 kB. English pages keep their size. `next build` prints no warning about page data.
+- **Unchanged:** a missing translation still shows the English text.
+- **For new pages:** import `serverSideTranslations` from the helper, not from `next-i18next`. A test checks every page and allows at most 100 kB.
+- **Found, not fixed:** in Uzbek, the admin menu entry "Yordam markazi: savol-javoblar" is cut off, and at 320px so is "Chiqish" (Logout) in the admin header.
+- Frontend files: the import in 22 files in `pages/` (all pages with texts except the home page), `tests/localization.test.cjs` and `tests/helpers/message-page.cjs`.
+- Backend files: this log and the local `AGENTS.md`.
+- Validation: all 334 frontend tests. The size test for About and Help Center now covers every page; it failed before the change and caught all nine deliberate mistakes. Type check, non-fixing lint, the translation check and a production build of a temporary copy passed. In that build all 75 generated pages were identical to the previous ones apart from the embedded texts. The backend tests were not rerun, because no backend code changed. The live check with the real API, a disposable database and headless Chrome passed all 65 checks: 19 pages in three languages, as a visitor or an admin, showed the same text as the previous build, and switching the language or following a link showed the same text as a full load.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, both frontends and Chrome stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.
