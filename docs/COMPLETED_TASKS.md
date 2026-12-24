@@ -2044,3 +2044,23 @@ Test change with documentation. No change to the API, the database, the roles or
 - **Other slow tests:** the slowest test in the full run took 19.1 s. It is the chat test for the last 50 messages, which exceeded the limit once before.
 - Backend files: `apps/trip-link/test/booking.e2e-spec.ts`, this log, and the local `AGENTS.md`.
 - Validation: API 329/20 in one full run. In a temporary copy where `createBooking` only read the tour instead of writing to it, all six tests failed because open bookings were left behind. Type check and non-fixing lint passed. Unit, batch and frontend tests were not rerun, because none of their code changed.
+
+## Admin dashboard — 2026-12-24
+
+Frontend change with tests and documentation. It uses the existing queries `getStatisticsByAdmin` and `getAllBookingsByAdmin`. No change to the API, the database or the roles. Nestar's admin start page only forwards to the members list, as TripLink's did before, so there was no example.
+
+- **Before:** `/_admin` forwarded to the members list, and no page showed the totals of the platform.
+- **Now:** `/_admin` is a dashboard with two parts:
+  - **Needs a decision:** the number of tours waiting for approval and of open refund decisions. Each links to its list, which opens already filtered (`/_admin/tours?status=PENDING` and `/_admin/bookings?decisions=open`). The entries in the menu open the whole lists.
+  - **Totals:** members, tours, bookings, paid and refunded amounts, with a note that payments are simulated and the amounts are not income of the platform.
+- **Errors:** if the totals cannot be loaded, the page shows the error and "Retry". If only the number of refund decisions fails, the totals stay and "—" with a hint replaces that number, because an old number would look like the current one.
+- **Links:** "Dashboard" is the first entry of the admin menu. The admin logo and "Admin management" open the dashboard instead of the members list.
+- **Security:** only active admins. Travelers and agents see "You do not have access to this page.", and their pages never ask for the numbers.
+- **Contract check repaired:** `npm run validate:contracts` stopped with the TypeScript error TS5107. It now accepts the old module setting (`ignoreDeprecations: '6.0'`) and knows the statistics query: 66 documents, 23 variable fixtures, 0 errors.
+- **Order when deploying:** the API with `getStatisticsByAdmin` first, then the frontend.
+- **Found, not fixed:** the new texts add about 0.9 kB to each translation file. Korean and Uzbek pages now have about 129 kB of page data, just over the 128 kB from which `next build` prints a warning. These pages also carry the English texts; the home page already avoids this with `libs/triplink/serverSideTranslations.ts`. At 320px in Uzbek, "Chiqish" (Logout) in the admin header is cut off; the header was not changed.
+- Frontend files: `pages/_admin/index.tsx`, `pages/_admin/{tours,bookings}/index.tsx`, `libs/components/admin/Dashboard.tsx` (new), `libs/components/admin/AdminMenuList.tsx`, `libs/components/layout/LayoutAdmin.tsx`, `libs/components/Top.tsx`, `libs/components/triplink/{Bookings,TourManagement,Workspace}.tsx`, `apollo/admin/triplink.ts`, `libs/types/triplink/index.ts`, `scss/triplink.scss`, the three `common.json`, `scripts/validate-contracts.cjs`, `tests/admin-dashboard.test.cjs` (new), `tests/{admin-menu,workspace-profile}.test.cjs` and `tests/helpers/message-page.cjs`.
+- Backend files: this log and the local `AGENTS.md`.
+- Validation: 334 frontend tests (ten new, five changed). All 27 deliberate mistakes were caught. Type check, non-fixing lint, the translation check, the contract check and a production build of a temporary copy passed. The backend tests were not rerun, because no backend code changed. The live check with the real API, a disposable database and headless Chrome passed all 45 checks: admins in English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px, and a traveler, an agent and a visitor who is not signed in. Its first run showed that the Uzbek links did not wrap at 320px, which was fixed.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.
