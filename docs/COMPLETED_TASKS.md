@@ -2006,3 +2006,31 @@ Frontend change with translations, tests and documentation. No change to the API
 - Validation: 324 frontend tests (eight new, one extended). They caught all twelve deliberate mistakes. Type check, non-fixing lint, the translation check and a production build of a temporary copy passed. The backend tests were not rerun, because no backend code changed. The live check with the real API, a disposable database and headless Chrome passed all 35 checks: admins in English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px, and a traveler and an agent in English at 1100px, whose pages never ask for the number.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.
+
+## Statistics for admins — 2026-12-24
+
+Backend change with tests and documentation. The GraphQL schema has one new query and one new output type. No change to the database or the roles, and no frontend change. Nestar has no statistics, dashboard or bookings, so only its module structure served as an example.
+
+- **Before:** no API returned totals of the platform, so an admin dashboard could not show real numbers.
+- **API:** `getStatisticsByAdmin` takes no input and returns nine totals:
+
+  | Field | Meaning |
+  | --- | --- |
+  | `memberCount` | All accounts except deleted ones, including admins |
+  | `userCount`, `agentCount` | Travelers and agents among them |
+  | `tourCount` | Tours of every status |
+  | `publicTourCount` | `ACTIVE` and `SOLD_OUT` tours |
+  | `pendingTourCount` | Tours that wait for approval |
+  | `bookingCount` | Bookings of every status |
+  | `paidAmount` | Total price of the bookings that are paid and not refunded |
+  | `refundedAmount` | Total price of the refunded bookings |
+
+- **Not called revenue:** TripLink has no commission, so `paidAmount` is what travelers paid in simulated payments, not income of the platform.
+- **Security:** only active admins. The query returns totals, no names or records.
+- **Speed:** three queries that only read, one each for members, tours and bookings. With 20,001 bookings, 5,003 members and 2,001 tours the whole request took 168 ms (median of 20), compared with 145 ms for `getCurrentMember`.
+- **Limits:** the three queries do not share one moment, so the totals can differ slightly if something is saved in between. There are no figures per month or per agent.
+- **Order when deploying:** the API can be deployed alone. No migration is needed.
+- **Found, not fixed:** the booking test "are never left behind by bookings, confirmations and payments at the same moment" needs 28–30 s, and its limit is 30 s. It timed out in the full run and passed alone twice. The committed version without this change took just as long and also timed out in one of two runs.
+- Backend files: `apps/trip-link/src/components/statistics/statistics.{module,resolver,service}.ts` (new), `apps/trip-link/src/libs/dto/statistics/statistics.ts` (new), `apps/trip-link/src/components/components.module.ts`, `apps/trip-link/test/statistics.e2e-spec.ts` (new), `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Validation: unit 189/19, API 323 of 324 in 20 suites (six new tests; the one timeout is described above) and batch 17/3. The new tests failed before the change and caught all ten deliberate mistakes. Type check, non-fixing lint and a production build of a temporary copy passed. The [live check](postman/README.md#admin-statistics) passed all 8 checks.
+- Cleanup: the temporary API stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.

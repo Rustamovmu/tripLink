@@ -1245,3 +1245,39 @@ The pages were checked in the same run with a production build of a temporary co
 | The admin refunds the declined booking | All three see only the refund. |
 
 The roles, the tours and the dates of the trips were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Admin statistics
+
+Later on 2026-12-24 `getStatisticsByAdmin` was added. It returns totals of the platform for an admin dashboard.
+
+These requests were sent to the real API with a disposable database (`tl_decline_95cb210f800297bc8dfc669f`), by script and not in Postman. There were one USER, one AGENT and one ADMIN.
+
+```graphql
+query Statistics {
+  getStatisticsByAdmin {
+    memberCount userCount agentCount
+    tourCount publicTourCount pendingTourCount
+    bookingCount paidAmount refundedAmount
+  }
+}
+```
+
+The query has no input, so the Variables are `{}`.
+
+| Request with the token of the ADMIN | Live result |
+| --- | --- |
+| Without tours and bookings | `memberCount` 3, `userCount` 1, `agentCount` 1, everything else 0 |
+| After the USER booked an `ACTIVE` tour for 3 people at 99.95 | `tourCount` 1, `publicTourCount` 1, `bookingCount` 1, `paidAmount` 0 |
+| After `confirmBooking` and `payBooking` | `paidAmount` 299.85, `refundedAmount` 0 |
+| After `refundBookingByAdmin` | `paidAmount` 0, `refundedAmount` 299.85, `bookingCount` still 1 |
+
+| Request | Live result |
+| --- | --- |
+| With the token of the USER or the AGENT | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| Without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+
+To measure the speed, 20,000 bookings, 5,000 members and 2,000 tours were then written into the disposable database. The request took 168 ms (median of 20, slowest 377 ms), and `getCurrentMember` took 145 ms.
+
+To repeat this in Postman, follow the setup and cleanup steps in [Re-running in Postman](#re-running-in-postman). On a development database the query is safe as well, because it only reads.
+
+The roles and the tour were set directly in the disposable database, and the sign-up limit was reset there. The server was stopped, and the database was dropped after an exact-name check.

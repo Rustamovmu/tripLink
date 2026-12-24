@@ -8,6 +8,7 @@ import { BookingModule } from './booking/booking.module';
 import { FollowModule } from './follow/follow.module';
 import { MemberModule } from './member/member.module';
 import { ReviewModule } from './review/review.module';
+import { StatisticsModule } from './statistics/statistics.module';
 import { TourModule } from './tour/tour.module';
 
 @Module({
@@ -21,6 +22,7 @@ import { TourModule } from './tour/tour.module';
 		FollowModule,
 		MemberModule,
 		ReviewModule,
+		StatisticsModule,
 		TourModule,
 	],
 })
