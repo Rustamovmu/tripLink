@@ -1957,7 +1957,7 @@ Backend and frontend change with translations, tests and documentation. The Grap
 - **Speed:** the API first finds the tours with this status and then their bookings. With 20,000 bookings and 2,000 tours this took about 0.05 s. Joining the tour of every booking took 2.2 s and found the same bookings.
 - **Frontend:** the admin list has a third filter, "Tour status", and the button "Show open refund decisions", which sets all three filters. After a refund the booking leaves the list, and "Saved" stays visible. The texts exist in English, Korean and Uzbek. The three filters now share one component.
 - **Unchanged:** travelers and agents have the same two filters as before. Their inputs refuse the new field.
-- **Limits:** a booking whose tour no longer exists is not found with a tour status. The number of open decisions is not shown.
+- **Limits:** a booking whose tour no longer exists is not found with a tour status. The number of open decisions is not shown. Added later that day, see [the entry below](#admins-see-how-many-refund-decisions-are-open--2026-12-24).
 - **Order when deploying:** deploy the API first. With the old API, the new filter and the button show an error; the rest of the page works.
 - **Found, not fixed:** an admin can only decide for a refund. If there is none, nobody can close the booking: after the trip, `completeBooking` returns `BAD_REQUEST` "Not Allowed Request!", because the tour is cancelled. The booking stays in this list. Fixed later that day, see [the next entry](#admins-can-decline-a-refund--2026-12-24).
 - Backend files: `apps/trip-link/src/libs/dto/booking/booking.input.ts`, `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
@@ -1984,5 +1984,25 @@ Backend and frontend change with translations, tests and documentation. The Grap
 - Backend files: `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/src/components/booking/booking.resolver.ts`, `apps/trip-link/src/libs/dto/booking/booking.input.ts`, `apps/trip-link/src/libs/dto/booking/booking.ts`, `apps/trip-link/src/schemas/Booking.model.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Frontend files (`tripLInk-next`): `apollo/admin/triplink.ts`, `apollo/user/triplink.ts`, `libs/types/triplink/index.ts`, `libs/triplink/rules.ts`, `libs/components/triplink/Bookings.tsx`, `public/locales/{en,kr,uz}/common.json` (three new texts each), `scripts/contract-fixtures.cjs` and the tests `booking-messages` and `migration`.
 - Validation: unit 189/19, API 318/19 (six new tests), batch 17/3 and 316 frontend tests (three new, two extended). All of the new and extended tests failed before the change. The API tests caught all nine deliberate mistakes and the frontend tests all twelve. Type checks and non-fixing lint in both repositories, the translation check and production builds of temporary copies passed. A temporary copy of the contract check with the TypeScript error silenced found no errors in 64 documents and 23 inputs. The [live check](postman/README.md#declined-refunds) passed all 95 checks.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.
+
+## Admins see how many refund decisions are open — 2026-12-24
+
+Frontend change with translations, tests and documentation. No change to the API, the database or the roles. Nestar uses the same totals for the pages of its admin lists, but its menu has no number, so it had no example for this.
+
+- **Before:** an admin had to open the bookings and press "Show open refund decisions" to find out whether there were any.
+- **Admin menu:** "Bookings" shows the number on every admin page, on phones after opening the menu. Screen readers read "Open refund decisions: 3". The text exists in English, Korean and Uzbek.
+- **Bookings page:** the button shows the same number, for example "Show open refund decisions (3)".
+- **What is counted:** the `CONFIRMED`, `PAID` bookings of `CANCELLED` tours, the same filter as the list behind the button. This includes trips that are still running: they can be refunded, but not declined yet.
+- **How it works:** `getAllBookingsByAdmin` already returned the total. The new query asks for one booking per page and reads only the total.
+- **When it updates:** when an admin page opens, after every booking action, also a refused one, and when the button is pressed.
+- **Without a number:** if there are no open decisions or the number cannot be loaded, nothing is shown and the page works as before.
+- **Limits:** the number does not update while a page stays open. After cancelling a tour, it is only correct on the next page.
+- **Order when deploying:** the frontend can be deployed alone, if the API already has the tour status filter.
+- **Found, not fixed:** in Uzbek the menu entry "Yordam markazi: savol-javoblar" (Help Center: FAQs) is wider than the admin menu and is cut off.
+- Frontend files (`tripLInk-next`): `apollo/admin/triplink.ts`, `libs/components/admin/AdminMenuList.tsx`, `libs/components/triplink/Bookings.tsx`, `public/locales/{en,kr,uz}/common.json` (one new text each), the tests `booking-messages` and `admin-menu` (new), and `tests/helpers/message-page.cjs`.
+- Backend files: this log and the local `AGENTS.md`.
+- Validation: 324 frontend tests (eight new, one extended). They caught all twelve deliberate mistakes. Type check, non-fixing lint, the translation check and a production build of a temporary copy passed. The backend tests were not rerun, because no backend code changed. The live check with the real API, a disposable database and headless Chrome passed all 35 checks: admins in English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px, and a traveler and an agent in English at 1100px, whose pages never ask for the number.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.
