@@ -2034,3 +2034,13 @@ Backend change with tests and documentation. The GraphQL schema has one new quer
 - Backend files: `apps/trip-link/src/components/statistics/statistics.{module,resolver,service}.ts` (new), `apps/trip-link/src/libs/dto/statistics/statistics.ts` (new), `apps/trip-link/src/components/components.module.ts`, `apps/trip-link/test/statistics.e2e-spec.ts` (new), `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Validation: unit 189/19, API 323 of 324 in 20 suites (six new tests; the one timeout is described above) and batch 17/3. The new tests failed before the change and caught all ten deliberate mistakes. Type check, non-fixing lint and a production build of a temporary copy passed. The [live check](postman/README.md#admin-statistics) passed all 8 checks.
 - Cleanup: the temporary API stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.
+
+## Split of the slow booking test — 2026-12-24
+
+Test change with documentation. No change to the API, the database, the roles or the frontend. Nestar has no bookings, so it has no matching test.
+
+- **Before:** the booking test "are never left behind by bookings, confirmations and payments at the same moment" ran six rounds, one for each delay before the cancellation. Together they needed 28–30 s, and the limit for one test is 30 s, so full runs sometimes timed out.
+- **Now:** every delay (0, 10, 20, 30, 40 and 50 ms) is its own test with the same checks. In the full run each took 3.9–4.5 s. A failure now also names the delay. The limit of 30 s is unchanged.
+- **Other slow tests:** the slowest test in the full run took 19.1 s. It is the chat test for the last 50 messages, which exceeded the limit once before.
+- Backend files: `apps/trip-link/test/booking.e2e-spec.ts`, this log, and the local `AGENTS.md`.
+- Validation: API 329/20 in one full run. In a temporary copy where `createBooking` only read the tour instead of writing to it, all six tests failed because open bookings were left behind. Type check and non-fixing lint passed. Unit, batch and frontend tests were not rerun, because none of their code changed.

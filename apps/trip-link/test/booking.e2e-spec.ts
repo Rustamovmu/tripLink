@@ -1013,8 +1013,10 @@ describe('Booking lifecycle and availability (e2e)', () => {
 			}
 		});
 
-		it('are never left behind by bookings, confirmations and payments at the same moment', async () => {
-			for (const delay of [0, 10, 20, 30, 40, 50]) {
+		// Every delay is its own test, because one round takes several seconds and each test has its own time limit.
+		it.each([0, 10, 20, 30, 40, 50])(
+			'are never left behind by bookings, confirmations and payments %i ms before the cancellation',
+			async (delay) => {
 				const { tour, pending, unpaid } = await openStates();
 				const input = { tourId: tour.id, tourDateId: tour.dateId, numberOfPeople: 1 };
 				const book = () => inputAction('createBooking', 'BookingInput', input, user.token);
@@ -1031,8 +1033,8 @@ describe('Booking lifecycle and availability (e2e)', () => {
 				expect(cancelled.errors).toBeUndefined();
 				expect(await openBookings(tour)).toBe(0);
 				await expectSeats(tour, 6, 0, 'CANCELLED');
-			}
-		});
+			},
+		);
 
 		it('of a tour that was cancelled earlier are closed when an admin sends the status again', async () => {
 			const { tour } = await openStates();
