@@ -16,6 +16,7 @@ import {
 import { availableBookingSorts } from '../../config';
 import { BookingStatus, PaymentStatus } from '../../enums/booking.enum';
 import { Direction } from '../../enums/common.enum';
+import { TourStatus } from '../../enums/tour.enum';
 
 @InputType()
 export class BookingInput {
@@ -172,6 +173,11 @@ export class AdminBookingSearch {
 	@IsEnum(PaymentStatus)
 	@Field(() => PaymentStatus, { nullable: true })
 	paymentStatus?: PaymentStatus;
+
+	@IsOptional()
+	@IsEnum(TourStatus)
+	@Field(() => TourStatus, { nullable: true })
+	tourStatus?: TourStatus;
 
 	@IsOptional()
 	@IsMongoId()

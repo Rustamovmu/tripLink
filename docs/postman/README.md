@@ -1131,3 +1131,60 @@ The pages were checked in the same run with a production build of a temporary co
 | The admin enters a reason and presses "Simulate refund" for the begun trip | "Saved". The hint is gone. |
 
 The roles, the tours and the dates of the begun trips were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Admin bookings by tour status
+
+Later on 2026-12-24 `getAllBookingsByAdmin` got the optional filter `tourStatus`. With it an admin finds the paid bookings of cancelled tours that wait for a refund decision.
+
+These requests were sent to the real API with a disposable database (`tl_filter_b8f93813a9477229988366dc`), by script and not in Postman. A USER had a paid booking whose trip had begun, and the AGENT then cancelled the tour.
+
+```graphql
+query Bookings($input: AllBookingsInquiry!) {
+  getAllBookingsByAdmin(input: $input) {
+    list { _id bookingStatus paymentStatus tourData { tourStatus } }
+    metaCounter { total }
+  }
+}
+```
+
+```json
+{
+  "input": {
+    "page": 1,
+    "limit": 12,
+    "search": { "bookingStatus": "CONFIRMED", "paymentStatus": "PAID", "tourStatus": "CANCELLED" }
+  }
+}
+```
+
+All other filters (`userId`, `agentId`, `tourId`) can be added. The first four requests below also had the `tourId` of this tour.
+
+| Request with the token of the ADMIN | Live result |
+| --- | --- |
+| The Variables above | The booking, `CONFIRMED`, `PAID`, tour `CANCELLED`, total 1 |
+| The same after `refundBookingByAdmin` | Empty list, `metaCounter` `[]` |
+| Only `"tourStatus": "CANCELLED"` after the refund | The booking, now `CANCELLED`, `REFUNDED`, total 1 |
+| `"tourStatus": "ACTIVE"` | Empty list, `metaCounter` `[]` |
+| `"tourStatus": "GONE"` | HTTP 400 `BAD_USER_INPUT` "Value "GONE" does not exist in "TourStatus" enum." |
+
+| Request | Live result |
+| --- | --- |
+| `getAllBookingsByAdmin` with the token of a USER or an AGENT | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| `getAllBookingsByAdmin` without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+| `getMyBookings` by the USER with `"tourStatus": "CANCELLED"` | HTTP 400 `BAD_USER_INPUT` "Field "tourStatus" is not defined by type "BookingSearch"." |
+| `getAgentBookings` by the AGENT with `"tourStatus": "CANCELLED"` | HTTP 400 `BAD_USER_INPUT` "Field "tourStatus" is not defined by type "AgentBookingSearch"." |
+
+The three HTTP 400 messages are shortened; they start with `Variable "$input" got invalid value`.
+
+The pages were checked in the same run with a production build of a temporary copy of the frontend in headless Chrome: admins in English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px, a traveler in English at 390px and an agent in English at 1100px. All 63 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| The admin opens "Bookings" | 12 newer paid bookings of another tour. The open decision is not on the first page. |
+| The admin presses "Show open refund decisions" | The three filters show "Confirmed", "Paid" and "Cancelled". Every booking in the list shows "The tour was cancelled. An admin decides about the refund." |
+| The admin enters a reason and presses "Simulate refund" | "Saved". The booking leaves the list. |
+| The admin sets the first two filters to "All" | The refunded booking is in the list again. |
+| The admin sets "Tour status" to "Active" | Only bookings of the other tour |
+| The traveler and the agent open their bookings | The two old filters, without the new filter and button |
+
+The roles, the tours, the dates of the begun trips and the newer bookings were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.

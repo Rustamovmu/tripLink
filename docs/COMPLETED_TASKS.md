@@ -1947,3 +1947,21 @@ Backend and frontend change with translations, tests and documentation. No chang
 - Validation: unit 189/19, API 310/19 (eight new tests), batch 17/3 and 311 frontend tests (five new). Seven of the eight new API tests and all five new frontend tests failed before the change; the eighth makes sure that a failed cancellation changes nothing. Three older API tests and two older frontend fixtures were adapted, because they used open bookings on a cancelled tour. The API tests caught all eight deliberate mistakes and the frontend tests all ten. Type checks and non-fixing lint in both repositories, the translation check and production builds of temporary copies passed. The [live check](postman/README.md#bookings-of-a-cancelled-tour) passed all 74 checks.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Admins can filter bookings by tour status — 2026-12-24
+
+Backend and frontend change with translations, tests and documentation. The GraphQL schema has one new optional input field. No change to the database schema or the roles. Nestar has no bookings; its admin property list filters by the status of the property, and this filter follows the same structure.
+
+- **Before:** a paid trip that has begun stays open when its tour is cancelled, because an admin has to decide about the refund. The admin list could only filter by booking status and payment status, so these bookings were mixed with all other paid ones.
+- **API:** `AdminBookingSearch` accepts the optional `tourStatus`. It works together with all other filters. `CONFIRMED`, `PAID` and tour status `CANCELLED` find exactly the bookings that wait for a refund decision.
+- **Speed:** the API first finds the tours with this status and then their bookings. With 20,000 bookings and 2,000 tours this took about 0.05 s. Joining the tour of every booking took 2.2 s and found the same bookings.
+- **Frontend:** the admin list has a third filter, "Tour status", and the button "Show open refund decisions", which sets all three filters. After a refund the booking leaves the list, and "Saved" stays visible. The texts exist in English, Korean and Uzbek. The three filters now share one component.
+- **Unchanged:** travelers and agents have the same two filters as before. Their inputs refuse the new field.
+- **Limits:** a booking whose tour no longer exists is not found with a tour status. The number of open decisions is not shown.
+- **Order when deploying:** deploy the API first. With the old API, the new filter and the button show an error; the rest of the page works.
+- **Found, not fixed:** an admin can only decide for a refund. If there is none, nobody can close the booking: after the trip, `completeBooking` returns `BAD_REQUEST` "Not Allowed Request!", because the tour is cancelled. The booking stays in this list.
+- Backend files: `apps/trip-link/src/libs/dto/booking/booking.input.ts`, `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `apollo/admin/triplink.ts`, `libs/components/triplink/Bookings.tsx`, `public/locales/{en,kr,uz}/common.json` (two new texts each) and the test `booking-messages`.
+- Validation: unit 189/19, API 312/19 (two new tests, one extended), batch 17/3 and 313 frontend tests (two new, one extended). All of them failed before the change. The API tests caught all six deliberate mistakes and the frontend tests all twelve; two of these were missed at first, so a check was added that every filter keeps the choices of the others. Type checks and non-fixing lint in both repositories, the translation check and production builds of temporary copies passed. The [live check](postman/README.md#admin-bookings-by-tour-status) passed all 63 checks.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.

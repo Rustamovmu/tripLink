@@ -956,8 +956,20 @@ describe('Booking lifecycle and availability (e2e)', () => {
 				'COMPLETED PAID',
 			]);
 			await expectSeats(tour, 5, 1, 'CANCELLED');
+			// The filters that show an admin which refunds are still to be decided.
+			const undecided = async () => {
+				const search = { bookingStatus: 'CONFIRMED', paymentStatus: 'PAID', tourStatus: 'CANCELLED', tourId: tour.id };
+				const result = await graphql<{ getAllBookingsByAdmin: { list: Array<{ _id: string }> } }>(
+					'query Undecided($input: AllBookingsInquiry!) { getAllBookingsByAdmin(input: $input) { list { _id } } }',
+					{ input: { page: 1, limit: 10, search } },
+					adminToken,
+				);
+				return result.data?.getAllBookingsByAdmin.list.map(({ _id }) => _id);
+			};
+			expect(await undecided()).toEqual([paid._id]);
 			expect((await refund(paid._id)).errors).toBeUndefined();
 			await expectSeats(tour, 6, 0, 'CANCELLED');
+			expect(await undecided()).toEqual([]);
 		});
 
 		it('are also cancelled while a new version of the tour waits, even without their departure', async () => {
@@ -1722,7 +1734,7 @@ describe('Booking lifecycle and availability (e2e)', () => {
 			}
 		});
 
-		function history(action: string, token: string, input: Record<string, unknown> = {}) {
+		function history(action: string, token: string, input: Record<string, unknown> = {}, status = 200) {
 			const type =
 				action === 'getMyBookings'
 					? 'MyBookingsInquiry'
@@ -1737,6 +1749,7 @@ describe('Booking lifecycle and availability (e2e)', () => {
 				} metaCounter { total } } }`,
 				{ input: { page: 1, limit: 100, sort: 'selectedDate', direction: 'ASC', search: {}, ...input } },
 				token,
+				status,
 			);
 		}
 
@@ -1835,6 +1848,46 @@ describe('Booking lifecycle and availability (e2e)', () => {
 				search: { tourId: fixtures[1].tour.id },
 			});
 			expect(adminFiltered.data!.getAllBookingsByAdmin.metaCounter).toEqual([{ total: 1 }]);
+		});
+
+		it('lets an admin filter by the status of the tour, also together with the other filters', async () => {
+			const find = async (search: Record<string, unknown>, input: Record<string, unknown> = {}) => {
+				const result = await history('getAllBookingsByAdmin', adminToken, {
+					search: { userId: historyUser.id, ...search },
+					...input,
+				});
+				expect(result.errors).toBeUndefined();
+				const { list, metaCounter } = result.data!.getAllBookingsByAdmin;
+				return [list.map((booking) => booking._id), metaCounter];
+			};
+			const [completed, refunded, cancelled] = fixtures;
+			const tourStatus = 'CANCELLED';
+			expect(await find({ tourStatus })).toEqual([[refunded.id, cancelled.id], [{ total: 2 }]]);
+			expect(await find({ tourStatus }, { page: 2, limit: 1 })).toEqual([[cancelled.id], [{ total: 2 }]]);
+			expect(await find({ tourStatus: 'COMPLETED' })).toEqual([[completed.id], [{ total: 1 }]]);
+			expect(await find({ tourStatus: 'DRAFT' })).toEqual([[], []]);
+			for (const other of [
+				{ bookingStatus: 'CANCELLED' },
+				{ paymentStatus: 'UNPAID' },
+				{ tourId: cancelled.tour.id, agentId: historyAgent.id },
+			])
+				expect(await find({ tourStatus, ...other })).toEqual([[cancelled.id], [{ total: 1 }]]);
+			expect(await find({ tourStatus, tourId: completed.tour.id })).toEqual([[], []]);
+		});
+
+		it('refuses the tour status filter with a wrong value and for everyone else', async () => {
+			for (const [action, token, tourStatus] of [
+				['getAllBookingsByAdmin', adminToken, 'GONE'],
+				['getMyBookings', historyUser.token, 'CANCELLED'],
+				['getAgentBookings', historyAgent.token, 'CANCELLED'],
+			]) {
+				const refused = await history(action, token, { search: { tourStatus } }, 400);
+				expect(refused.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT');
+			}
+			for (const token of [historyUser.token, historyAgent.token]) {
+				const refused = await history('getAllBookingsByAdmin', token, { search: { tourStatus: 'CANCELLED' } });
+				expect(refused.errors?.[0].extensions?.code).toBe('FORBIDDEN');
+			}
 		});
 
 		it('preserves bookings and counts when related tours or members are missing', async () => {
@@ -2088,13 +2141,18 @@ describe('Booking lifecycle and availability (e2e)', () => {
 		expect(stored?.tourAvailableDates[0].availableSeats).toBe(seats);
 	}
 
-	async function graphql<T>(query: string, variables: Record<string, unknown>, token?: string): Promise<Response<T>> {
+	async function graphql<T>(
+		query: string,
+		variables: Record<string, unknown>,
+		token?: string,
+		status = 200,
+	): Promise<Response<T>> {
 		const pending = request(app.getHttpServer())
 			.post('/graphql')
 			.set('Origin', 'http://localhost:3000')
 			.set('X-TripLink-Auth', '1');
 		if (token) pending.set('Authorization', `Bearer ${token}`);
-		const response = await pending.send({ query, variables }).expect(200);
+		const response = await pending.send({ query, variables }).expect(status);
 		return JSON.parse(response.text) as Response<T>;
 	}
 });

@@ -465,6 +465,11 @@ export class BookingService {
 		if (input.search.userId) match.userId = new Types.ObjectId(input.search.userId);
 		if (input.search.agentId) match.agentId = new Types.ObjectId(input.search.agentId);
 		if (input.search.tourId) match.tourId = new Types.ObjectId(input.search.tourId);
+		if (input.search.tourStatus) {
+			// Much faster than joining the tour of every booking to compare its status.
+			const tours = { tourStatus: input.search.tourStatus, ...(input.search.tourId && { _id: input.search.tourId }) };
+			match.tourId = { $in: await this.tourModel.distinct('_id', tours).exec() };
+		}
 
 		return this.aggregateBookings(match, input, [
 			{ localField: 'userId', dataField: 'userData' },
