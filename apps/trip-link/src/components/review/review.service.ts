@@ -24,6 +24,7 @@ import { Direction, Message } from '../../libs/enums/common.enum';
 import { MemberType } from '../../libs/enums/member.enum';
 import { ReviewStatus } from '../../libs/enums/review.enum';
 import { TourStatus } from '../../libs/enums/tour.enum';
+import { HIDE_UNAPPROVED_TOUR } from '../../libs/utils/approved-tour';
 import { MemberService } from '../member/member.service';
 
 type ReviewDocumentShape = Omit<Review, '_id' | 'bookingId' | 'userId' | 'tourId' | 'agentId'> & {
@@ -393,7 +394,7 @@ export class ReviewService {
 		if (input.search.reviewRating !== undefined) match.reviewRating = input.search.reviewRating;
 		if (input.search.tourId) match.tourId = new Types.ObjectId(input.search.tourId);
 
-		return this.aggregateReviews(match, input, ['agentData'], true, true);
+		return this.aggregateReviews(match, input, ['agentData'], true, true, false, true);
 	}
 
 	public async getAgentReviews(agentId: string, input: AgentReviewsInquiry): Promise<Reviews> {
@@ -439,6 +440,7 @@ export class ReviewService {
 		includeTour: boolean,
 		includeModeration: boolean,
 		publicToursOnly = false,
+		approvedToursOnly = false,
 	): Promise<Reviews> {
 		const publicTourStages: PipelineStage[] = publicToursOnly
 			? [
@@ -467,7 +469,8 @@ export class ReviewService {
 					{ $unset: 'publicTour' },
 				]
 			: [];
-		const contextStages: Array<PipelineStage.Lookup | PipelineStage.Unwind | PipelineStage.Unset> = [];
+		const contextStages: Array<PipelineStage.Lookup | PipelineStage.Unwind | PipelineStage.Unset | PipelineStage.Set> =
+			[];
 		if (!includeModeration) contextStages.push({ $unset: ['moderationReason', 'moderatedAt'] });
 		if (includeTour) {
 			contextStages.push(
@@ -481,6 +484,7 @@ export class ReviewService {
 				},
 				{ $unwind: { path: '$tourData', preserveNullAndEmptyArrays: true } },
 			);
+			if (approvedToursOnly) contextStages.push(HIDE_UNAPPROVED_TOUR);
 		}
 
 		for (const dataField of memberDataFields) {

@@ -24,11 +24,12 @@ import { BookingStatus } from '../../libs/enums/booking.enum';
 import { MemberType } from '../../libs/enums/member.enum';
 import { TourStatus } from '../../libs/enums/tour.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
+import { ApprovedVersion, approvedVersionOf } from '../../libs/utils/approved-tour';
 import { FavoriteService } from '../favorite/favorite.service';
 import { MemberService } from '../member/member.service';
 import { ViewService } from '../view/view.service';
 
-type TourDocumentShape = Tour & { __v?: number };
+type TourDocumentShape = Tour & { __v?: number; approvedVersion?: ApprovedVersion };
 type TourBookingRecord = { tourId: Types.ObjectId; bookingStatus: BookingStatus };
 const PUBLIC_TOUR_STATUSES = [TourStatus.ACTIVE, TourStatus.SOLD_OUT];
 
@@ -199,11 +200,17 @@ export class TourService {
 					throw new ConflictException('Cannot resubmit a tour with confirmed bookings.');
 				}
 
+				const active = { _id: tourId, agentId, tourStatus: TourStatus.ACTIVE };
+				const approvedTour = await this.tourModel.findOne(active).session(session).lean<Tour>().exec();
+				if (!approvedTour) throw new ConflictException(Message.UPDATE_FAILED);
+				// Travelers with a booking or review keep seeing this version until an admin approves the new one.
+				const approvedVersion = approvedVersionOf(approvedTour);
+
 				// Booking confirmation also writes this tour, preventing both operations from committing together.
 				const updatedTour = await this.tourModel
 					.findOneAndUpdate(
-						{ _id: tourId, agentId, tourStatus: TourStatus.ACTIVE },
-						{ $set: { ...update, tourStatus: TourStatus.PENDING, tourFeatured: false } },
+						active,
+						{ $set: { ...update, tourStatus: TourStatus.PENDING, tourFeatured: false, approvedVersion } },
 						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Tour>()
@@ -308,7 +315,7 @@ export class TourService {
 				const updatedTour = await this.tourModel
 					.findOneAndUpdate(
 						{ _id: input.tourId, tourStatus: existingTour.tourStatus },
-						{ $set: update },
+						{ $set: update, ...(update.tourStatus === TourStatus.ACTIVE && { $unset: { approvedVersion: 1 } }) },
 						{ returnDocument: 'after', runValidators: true, session },
 					)
 					.lean<Tour>()

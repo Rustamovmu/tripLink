@@ -1021,3 +1021,47 @@ The page was checked in the same run with a production build of a temporary copy
 | The traveler enters a reason and presses "Cancel unpaid booking" | "Saved". The booking is `CANCELLED`, and the hint is gone. The other booking stays `PENDING`. |
 
 The roles and the tours were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Unapproved tour content stays hidden
+
+Later on 2026-12-24 the lists of travelers were changed: while a new version of a tour waits for approval, `getMyBookings` and `getMyReviews` send the content that was approved last.
+
+These requests were sent to the real API with a disposable database (`tl_approved_0515f89ad94ab4d39e840d77`), by script and not in Postman. The USER had a review and two open bookings of an `ACTIVE` tour. The AGENT resubmitted the tour with another title, description and price, and moved the booked departure from 2035-05-01 to 2035-04-30. The other departure, 2035-06-01, stayed the same.
+
+```graphql
+query MyBookings($input: MyBookingsInquiry!) {
+  getMyBookings(input: $input) {
+    list { _id tourDateId tourData { tourTitle tourDescription tourPrice tourStatus tourAvailableDates { _id startDate } } }
+  }
+}
+```
+
+```json
+{ "input": { "page": 1, "limit": 20, "search": {} } }
+```
+
+`getMyReviews` with `MyReviewsInquiry` takes the same Variables.
+
+| Tour | USER: `getMyBookings`, `getMyReviews` | AGENT and ADMIN: their booking and review lists |
+| --- | --- | --- |
+| `PENDING` | "A city walk", price 100, departure 2035-06-01 | "A title nobody approved", price 900, departures 2035-04-30 and 2035-06-01 |
+| Returned to `DRAFT` by the ADMIN | The same | The same |
+| Approved, `ACTIVE` | "A title nobody approved", price 900, departures 2035-04-30 and 2035-06-01 | The same |
+
+| Request | Live result |
+| --- | --- |
+| `getMyBookings` for a tour that was set to `PENDING` in the database, without a stored approved version | `tourData` is `null`. |
+| `tourData { approvedVersion }` | HTTP 400 `GRAPHQL_VALIDATION_FAILED` "Cannot query field "approvedVersion" on type "Tour"." |
+| `getMyBookings` with the token of the AGENT | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| `getMyBookings` without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+
+The pages were checked in the same run with a production build of a temporary copy of the frontend in headless Chrome: travelers in English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px, and an agent in English at 1100px. All 72 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| The traveler opens "My bookings" and "My reviews" while the new version waits | The approved title everywhere. Only the booking of the moved departure shows the hint. |
+| The ADMIN approves the new version, and the traveler loads the pages again | The new title everywhere |
+| The ADMIN cancels the tour instead | The approved title stays. |
+| The agent opens the bookings and reviews while the new version waits | The new title everywhere |
+
+The roles, the tours and the completed bookings were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.

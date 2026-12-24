@@ -656,7 +656,8 @@ describe('Booking lifecycle and availability (e2e)', () => {
 			]);
 			type Row = { _id: string; tourDateId: string; tourData: { tourAvailableDates: Array<{ _id: string }> } };
 			for (const status of ['ACTIVE', 'PENDING', 'DRAFT', 'CANCELLED']) {
-				await setStatus(tour, status);
+				const change = status === 'PENDING' ? updateTour : adminUpdate;
+				if (status !== 'ACTIVE') expect((await change({ tourId: tour.id, tourStatus: status })).errors).toBeUndefined();
 				const result = await graphql<{ getMyBookings: { list: Row[] } }>(
 					`
 						query MyBookings($input: MyBookingsInquiry!) {
@@ -693,6 +694,164 @@ describe('Booking lifecycle and availability (e2e)', () => {
 			}
 			await setStatus(tour, 'ACTIVE');
 			expect((await bookingAction('confirmBooking', booking._id, agent.token)).errors).toBeUndefined();
+		});
+	});
+
+	describe('tour content that no admin has approved', () => {
+		type TourData = Record<string, unknown> & { tourTitle: string; tourAvailableDates: Array<{ _id: string }> };
+		type Rows = Record<string, { list: Array<{ _id: string; tourData: TourData | null }> }>;
+		const content = `tourTitle tourSlug tourDescription tourDestination tourCountry tourCity tourImages tourPrice
+			tourDiscountPrice tourDurationDays tourAvailableDates { _id startDate endDate availableSeats } tourAvailableSeats
+			tourMaxGroupSize tourCategory tourDifficulty tourLanguages tourTransportation tourAccommodation tourMeals
+			tourItinerary { day title description } tourIncludedServices tourExcludedServices`;
+		const later = (tour: Fixture) => ({
+			startDate: new Date(+tour.startDate + 86400000).toISOString(),
+			endDate: new Date(+tour.endDate + 86400000).toISOString(),
+			availableSeats: 4,
+		});
+		// Every field that an agent can edit gets another value.
+		const newTexts = {
+			tourTitle: 'A title nobody approved',
+			tourDescription: 'A description that nobody approved',
+			tourDestination: 'Jeju',
+			tourCountry: 'Korea',
+			tourCity: 'Jeju City',
+			tourImages: ['new.jpg'],
+			tourPrice: 900,
+			tourDiscountPrice: 700,
+			tourDurationDays: 2,
+			tourMaxGroupSize: 4,
+			tourCategory: 'NATURE',
+			tourDifficulty: 'CHALLENGING',
+			tourLanguages: ['Korean'],
+			tourTransportation: ['Ship'],
+			tourAccommodation: 'A tent',
+			tourMeals: ['Lunch'],
+			tourItinerary: [{ day: 2, title: 'Climb', description: 'Climb the mountain' }],
+			tourIncludedServices: ['Guide'],
+			tourExcludedServices: ['Insurance'],
+		};
+
+		async function tourIn(list: string, id: string, token: string): Promise<TourData | null> {
+			const type = `${list.replace(/^get|ByAdmin$/g, '')}Inquiry`;
+			const result = await graphql<Rows>(
+				`query List($input: ${type}!) { ${list}(input: $input) { list { _id tourData { _id tourStatus ${content} } } } }`,
+				{ input: { page: 1, limit: 100, search: {} } },
+				token,
+			);
+			expect(result.errors).toBeUndefined();
+			return result.data![list].list.find((row) => row._id === id)!.tourData;
+		}
+
+		// A traveler with an open booking and a review of the same tour. Both lists must always show the same tour.
+		async function bookedAndReviewed() {
+			const tour = await createTour(3);
+			const past = await createBooking(tour, 1);
+			await connection
+				.collection('bookings')
+				.updateOne(
+					{ _id: new Types.ObjectId(past._id) },
+					{ $set: { bookingStatus: 'COMPLETED', paymentStatus: 'PAID' } },
+				);
+			const review = await graphql<{ createReview: { _id: string } }>(
+				'mutation Review($input: ReviewInput!) { createReview(input: $input) { _id } }',
+				{ input: { bookingId: past._id, reviewRating: 5, reviewComment: 'A disposable review' } },
+				user.token,
+			);
+			expect(review.errors).toBeUndefined();
+			const reviewId = review.data!.createReview._id;
+			const booking = await createBooking(tour, 1);
+			return {
+				tour,
+				traveler: async () => {
+					const booked = await tourIn('getMyBookings', booking._id, user.token);
+					expect(await tourIn('getMyReviews', reviewId, user.token)).toEqual(booked);
+					return booked;
+				},
+				others: () =>
+					Promise.all([
+						tourIn('getAgentBookings', booking._id, agent.token),
+						tourIn('getAllBookingsByAdmin', booking._id, adminToken),
+						tourIn('getAgentReviews', reviewId, agent.token),
+						tourIn('getAllReviewsByAdmin', reviewId, adminToken),
+					]),
+			};
+		}
+
+		it('stays hidden from travelers in every field until an admin approves it', async () => {
+			const { tour, traveler, others } = await bookedAndReviewed();
+			const approved = (await traveler())!;
+			expect(approved).toMatchObject({ tourTitle: 'Booking test tour', tourAccommodation: null });
+			// The booked departure no longer exists, and the new one is not approved yet.
+			const hidden = { ...approved, tourAvailableDates: [] };
+			const departures = { tourAvailableDates: [later(tour)], tourAvailableSeats: 4 };
+
+			expect((await updateTour({ tourId: tour.id, tourStatus: 'PENDING', ...newTexts })).errors).toBeUndefined();
+			expect((await updateTour({ tourId: tour.id, ...departures })).errors).toBeUndefined();
+			expect(await traveler()).toEqual({ ...hidden, tourStatus: 'PENDING' });
+			for (const current of await others()) {
+				expect(current).toMatchObject({ ...newTexts, ...departures, tourStatus: 'PENDING' });
+			}
+
+			// The admin returns it, the agent edits again, and the approved content is still shown.
+			expect((await adminUpdate({ tourId: tour.id, tourStatus: 'DRAFT' })).errors).toBeUndefined();
+			expect((await updateTour({ tourId: tour.id, tourTitle: 'A second attempt' })).errors).toBeUndefined();
+			expect(await traveler()).toEqual({ ...hidden, tourStatus: 'DRAFT' });
+			expect((await updateTour({ tourId: tour.id, tourStatus: 'PENDING' })).errors).toBeUndefined();
+			expect(await traveler()).toEqual({ ...hidden, tourStatus: 'PENDING' });
+
+			expect((await adminUpdate({ tourId: tour.id, tourStatus: 'ACTIVE' })).errors).toBeUndefined();
+			const published = (await traveler())!;
+			expect(published).toMatchObject({ ...newTexts, ...departures, tourTitle: 'A second attempt' });
+			expect(published.tourStatus).toBe('ACTIVE');
+			for (const current of await others()) expect(current).toEqual(published);
+			const stored = await connection.collection('tours').findOne({ _id: new Types.ObjectId(tour.id) });
+			expect(stored).not.toHaveProperty('approvedVersion');
+
+			// The next resubmission keeps the content that was approved last.
+			const again = await updateTour({ tourId: tour.id, tourStatus: 'PENDING', tourTitle: 'A third attempt' });
+			expect(again.errors).toBeUndefined();
+			expect(await traveler()).toEqual({ ...published, tourStatus: 'PENDING' });
+		});
+
+		it('stays hidden when the tour is cancelled before the approval', async () => {
+			for (const act of [updateTour, adminUpdate]) {
+				const { tour, traveler, others } = await bookedAndReviewed();
+				const approved = await traveler();
+				const edited = await updateTour({ tourId: tour.id, tourStatus: 'PENDING', tourTitle: 'Never approved' });
+				expect(edited.errors).toBeUndefined();
+				expect((await act({ tourId: tour.id, tourStatus: 'CANCELLED' })).errors).toBeUndefined();
+				expect(await traveler()).toEqual({ ...approved, tourStatus: 'CANCELLED' });
+				for (const current of await others()) expect(current!.tourTitle).toBe('Never approved');
+			}
+		});
+
+		it('keeps the booked departure for the traveler while it still exists', async () => {
+			const { tour, traveler } = await bookedAndReviewed();
+			const approved = (await traveler())!;
+			expect(approved.tourAvailableDates.map((date) => date._id)).toEqual([tour.dateId]);
+			const booked = {
+				startDate: tour.startDate.toISOString(),
+				endDate: tour.endDate.toISOString(),
+				availableSeats: 9,
+			};
+			expect((await updateTour({ tourId: tour.id, tourStatus: 'PENDING' })).errors).toBeUndefined();
+			const edited = await updateTour({
+				tourId: tour.id,
+				tourAvailableDates: [later(tour), booked],
+				tourAvailableSeats: 13,
+			});
+			expect(edited.errors).toBeUndefined();
+			expect(await traveler()).toEqual({ ...approved, tourStatus: 'PENDING' });
+		});
+
+		it('hides a waiting tour without a stored approved version from the traveler only', async () => {
+			const { tour, traveler, others } = await bookedAndReviewed();
+			for (const tourStatus of ['DRAFT', 'PENDING']) {
+				await connection.collection('tours').updateOne({ _id: new Types.ObjectId(tour.id) }, { $set: { tourStatus } });
+				expect(await traveler()).toBeNull();
+				for (const current of await others()) expect(current!.tourStatus).toBe(tourStatus);
+			}
 		});
 	});
 

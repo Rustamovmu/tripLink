@@ -24,6 +24,7 @@ import { BookingStatus, PaymentStatus } from '../../libs/enums/booking.enum';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { MemberType } from '../../libs/enums/member.enum';
 import { TourStatus } from '../../libs/enums/tour.enum';
+import { HIDE_UNAPPROVED_TOUR } from '../../libs/utils/approved-tour';
 import { MemberService } from '../member/member.service';
 import { BookingExpiryService } from './booking-expiry.service';
 
@@ -376,7 +377,7 @@ export class BookingService {
 		const match: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
 		if (input.search.bookingStatus) match.bookingStatus = input.search.bookingStatus;
 		if (input.search.paymentStatus) match.paymentStatus = input.search.paymentStatus;
-		return this.aggregateBookings(match, input, [{ localField: 'agentId', dataField: 'agentData' }]);
+		return this.aggregateBookings(match, input, [{ localField: 'agentId', dataField: 'agentData' }], true);
 	}
 
 	public async getAgentBookings(agentId: string, input: AgentBookingsInquiry): Promise<Bookings> {
@@ -790,6 +791,7 @@ export class BookingService {
 			localField: 'agentId' | 'userId';
 			dataField: 'agentData' | 'userData';
 		}>,
+		approvedToursOnly = false,
 	): Promise<Bookings> {
 		const sortField = input.sort ?? 'createdAt';
 		const sortDirection = input.direction ?? Direction.DESC;
@@ -831,6 +833,7 @@ export class BookingService {
 								},
 							},
 							{ $unwind: { path: '$tourData', preserveNullAndEmptyArrays: true } },
+							...(approvedToursOnly ? [HIDE_UNAPPROVED_TOUR] : []),
 							...memberStages,
 						],
 						metaCounter: [{ $count: 'total' }],

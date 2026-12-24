@@ -52,6 +52,8 @@ const TourSchema = new Schema(
 		tourRank: { type: Number, default: 0, min: 0 },
 		tourFeatured: { type: Boolean, default: false },
 		agentId: { type: Schema.Types.ObjectId, required: true, ref: 'Member' },
+		// The content approved last, while a new version waits for its approval. Not part of the API.
+		approvedVersion: { type: Schema.Types.Mixed },
 		deletedAt: { type: Date },
 	},
 	{ timestamps: true, collection: 'tours' },
