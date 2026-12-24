@@ -25,6 +25,7 @@ import { Direction, Message } from '../../libs/enums/common.enum';
 import { MemberType } from '../../libs/enums/member.enum';
 import { TourStatus } from '../../libs/enums/tour.enum';
 import { HIDE_UNAPPROVED_TOUR } from '../../libs/utils/approved-tour';
+import { generateRefundReference } from '../../libs/utils/refund-reference';
 import { MemberService } from '../member/member.service';
 import { BookingExpiryService } from './booking-expiry.service';
 
@@ -67,9 +68,14 @@ export class BookingService {
 		const session = await this.bookingModel.db.startSession();
 		try {
 			const result = await session.withTransaction(async (): Promise<Booking> => {
+				// A real tour write makes a cancellation at the same moment conflict with this transaction.
+				// Only the internal version changes; seat counts and public timestamps remain untouched.
 				const tour = await this.tourModel
-					.findOne({ _id: input.tourId, tourStatus: TourStatus.ACTIVE })
-					.session(session)
+					.findOneAndUpdate(
+						{ _id: input.tourId, tourStatus: TourStatus.ACTIVE },
+						{ $inc: { __v: 1 } },
+						{ session, timestamps: false },
+					)
 					.lean<TourDocumentShape>()
 					.exec();
 				if (!tour) throw new NotFoundException(Message.NO_DATA_FOUND);
@@ -580,7 +586,7 @@ export class BookingService {
 							{
 								$set: {
 									paymentStatus: PaymentStatus.REFUNDED,
-									refundReference: this.generateRefundReference(),
+									refundReference: generateRefundReference(),
 									refundReason,
 									refundedAt: new Date(),
 								},
@@ -647,7 +653,7 @@ export class BookingService {
 							$set: {
 								bookingStatus: BookingStatus.CANCELLED,
 								paymentStatus: PaymentStatus.REFUNDED,
-								refundReference: this.generateRefundReference(),
+								refundReference: generateRefundReference(),
 								refundReason,
 								refundedAt,
 								cancelledAt: refundedAt,
@@ -851,10 +857,6 @@ export class BookingService {
 
 	private generatePaymentReference(): string {
 		return `PAY-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`.toUpperCase();
-	}
-
-	private generateRefundReference(): string {
-		return `REF-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`.toUpperCase();
 	}
 
 	private isDuplicateKeyError(error: unknown): boolean {

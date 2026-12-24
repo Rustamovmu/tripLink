@@ -1915,8 +1915,35 @@ Backend change with tests and documentation. No change to the GraphQL schema or 
 - **How it works:** the resubmission stores the approved content in `approvedVersion` of the tour, in the same transaction. The approval deletes it. The field is not part of the API. A new tour field does not compile until it is added to the list in `approved-tour.ts`.
 - **Tours resubmitted before this change:** they have no stored version. While such a tour is `DRAFT` or `PENDING`, travelers get `tourData: null`, so the website shows "Tour unavailable" and no hint until the approval. The development database had no such tour with a booking or review; production was not checked. A tour that was cancelled before this change still shows its last content, because the approved content is no longer known.
 - **Order when deploying:** the API can be deployed alone. No migration is needed.
-- **Found, not fixed:** when a tour is cancelled, its open bookings stay `PENDING` or `CONFIRMED`, and the website does not tell the traveler that the tour was cancelled.
+- **Found, not fixed:** when a tour is cancelled, its open bookings stay `PENDING` or `CONFIRMED`, and the website does not tell the traveler that the tour was cancelled. Fixed later that day, see [the next entry](#cancelling-a-tour-closes-its-open-bookings--2026-12-24).
 - Backend files: `apps/trip-link/src/libs/utils/approved-tour.ts` (new), `apps/trip-link/src/schemas/Tour.model.ts`, `apps/trip-link/src/components/tour/tour.service.ts`, `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/src/components/review/review.service.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
 - Validation: unit 189/19, API 302/19 (four new tests) and batch 17/3. The four new tests failed before the change and caught all eight deliberate mistakes. The test for the missing departure now changes the tour status through the API instead of writing it into the database. Type check, non-fixing lint and a production build of temporary copies passed. The frontend tests were not rerun, because no frontend code changed. The [live check](postman/README.md#unapproved-tour-content-stays-hidden) passed all 72 checks.
 - Not tested: other browsers, real phones and the admin pages in the browser. The admin lists were checked through the API.
+- Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.
+
+## Cancelling a tour closes its open bookings — 2026-12-24
+
+Backend and frontend change with translations, tests and documentation. No change to the GraphQL schema, the database schema or the roles. Nestar has no bookings, so it had no example for this.
+
+- **Before:** when an agent or admin cancelled a tour, its open bookings stayed as they were. Nobody could confirm or pay them any more, a paid booking kept its money until an admin noticed it, and the website did not tell the traveler anything.
+- **API:** the cancellation now closes the open bookings in the same transaction, so either everything is saved or nothing:
+
+  | Booking | Result |
+  | --- | --- |
+  | `UNPAID`, `PENDING` or `CONFIRMED` | `CANCELLED`, with the `cancellationReason` "The tour was cancelled." |
+  | `PAID`, and the trip has not begun | `CANCELLED` and `REFUNDED`, with a `refundReference` and the `refundReason` "The tour was cancelled." |
+  | `PAID`, and the trip has begun | No change. An admin decides about the refund. |
+  | `COMPLETED`, or closed earlier | No change |
+
+- **Seats:** the seats of confirmed bookings return to their departure, and `tourBookingCount` goes down.
+- **Bookings at the same moment:** `createBooking` now also writes the tour (only its internal version). Before, 2 of 108 bookings in a test were saved on a tour that had just been cancelled. A payment at the same moment is either saved first and then refunded, or refused with `CONFLICT`.
+- **Speed:** bookings of the same tour now wait for each other. A single booking took 126 ms instead of 102 ms. With 10 travelers at once the slowest took about 2 s (before: up to 0.9 s), with 20 about 4.5 s (before: up to 1.9 s). All bookings succeeded.
+- **Frontend:** before a tour is cancelled, the agent or admin reads what happens to the bookings. The two reasons that the API writes itself ("The tour was cancelled." and "Expired unpaid booking after departure.") are translated; reasons of members stay as they were written. A paid booking that stays open shows "The tour was cancelled. An admin decides about the refund." to the traveler, the agent and the admin. All texts exist in English, Korean and Uzbek.
+- **Tours cancelled before this change:** their open bookings stay open. An admin can close them by sending `updateTourByAdmin` with `CANCELLED` again through the API; the website has no button for it. The development database had no such booking; production was not checked.
+- **Limits:** there is no notification. The traveler sees the change when the list is loaded. Refunds are simulated, like all payments.
+- **Order when deploying:** deploy the API first, or both together. The new question describes what the new API does.
+- Backend files: `apps/trip-link/src/components/tour/tour.service.ts`, `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/src/libs/utils/refund-reference.ts` (new), `apps/trip-link/src/libs/enums/common.enum.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log, and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `libs/triplink/rules.ts`, `libs/components/triplink/Bookings.tsx`, `libs/components/triplink/TourManagement.tsx`, `public/locales/{en,kr,uz}/common.json` (four new texts each), the tests `booking-messages` and `migration`, and `tests/helpers/message-page.cjs`.
+- Validation: unit 189/19, API 310/19 (eight new tests), batch 17/3 and 311 frontend tests (five new). Seven of the eight new API tests and all five new frontend tests failed before the change; the eighth makes sure that a failed cancellation changes nothing. Three older API tests and two older frontend fixtures were adapted, because they used open bookings on a cancelled tour. The API tests caught all eight deliberate mistakes and the frontend tests all ten. Type checks and non-fixing lint in both repositories, the translation check and production builds of temporary copies passed. The [live check](postman/README.md#bookings-of-a-cancelled-tour) passed all 74 checks.
+- Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, the disposable databases dropped after an exact-name check, temporary files deleted. `uploads/` was not used.

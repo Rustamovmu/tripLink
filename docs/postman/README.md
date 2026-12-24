@@ -1065,3 +1065,69 @@ The pages were checked in the same run with a production build of a temporary co
 | The agent opens the bookings and reviews while the new version waits | The new title everywhere |
 
 The roles, the tours and the completed bookings were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
+#### Bookings of a cancelled tour
+
+Later on 2026-12-24 cancelling a tour was changed: it now also closes the open bookings of the tour and refunds paid ones.
+
+These requests were sent to the real API with a disposable database (`tl_closed_d36d2e924f118a55d09f1963`), by script and not in Postman. A USER had three bookings of one `ACTIVE` tour (waiting, confirmed, paid) and a paid booking of a second tour whose trip had begun.
+
+The AGENT who owns the tour cancels it:
+
+```graphql
+mutation UpdateTour($input: TourUpdate!) {
+  updateTour(input: $input) { tourStatus tourAvailableSeats tourBookingCount }
+}
+```
+
+```json
+{ "input": { "tourId": "<tour ID>", "tourStatus": "CANCELLED" } }
+```
+
+An ADMIN uses `updateTourByAdmin` with `TourAdminUpdate` and the same Variables. The USER then reads the result:
+
+```graphql
+query MyBookings($input: MyBookingsInquiry!) {
+  getMyBookings(input: $input) {
+    list { _id bookingStatus paymentStatus cancellationReason refundReason refundReference }
+  }
+}
+```
+
+```json
+{ "input": { "page": 1, "limit": 20, "search": {} } }
+```
+
+The tour returned `CANCELLED`, all 8 seats and 0 bookings.
+
+| Booking before | `getMyBookings` afterwards |
+| --- | --- |
+| `PENDING`, `UNPAID` | `CANCELLED`, `UNPAID`, `cancellationReason` "The tour was cancelled." |
+| `CONFIRMED`, `UNPAID` | The same |
+| `CONFIRMED`, `PAID` | `CANCELLED`, `REFUNDED`, `refundReason` "The tour was cancelled.", `refundReference` `REF-…` |
+| `CONFIRMED`, `PAID`, the trip has begun | No change |
+
+| Request | Live result |
+| --- | --- |
+| `updateTour` with the token of the USER | `FORBIDDEN` "Allowed only for members with specific roles!", nothing changed |
+| `updateTour` with the token of another AGENT | `NOT_FOUND` "No data found!", nothing changed |
+| `updateTour` without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!", nothing changed |
+| `updateTour` by the AGENT for the tour that is already cancelled | `FORBIDDEN` "Not Allowed Request!" |
+| `payBooking`, `confirmBooking` and `cancelBooking` for the closed bookings | `CONFLICT` "This action is not available for the booking in its current state!" |
+| `createBooking` for the cancelled tour | `NOT_FOUND` "No data found!" |
+| `refundBookingByAdmin` for the booking that is already refunded | `NOT_FOUND` "No data found!" |
+| `refundBookingByAdmin` for the trip that has begun | `CANCELLED`, `REFUNDED` |
+| `updateTourByAdmin` with `CANCELLED` for a tour that was cancelled earlier and still had open bookings | `CANCELLED`. The bookings were closed as in the table above, and the seats were returned. |
+
+The last row was prepared by setting the tour to `CANCELLED` directly in the disposable database.
+
+The pages were checked in the same run with a production build of a temporary copy of the frontend in headless Chrome: travelers in English at 390px and 1100px, Korean at 390px, and Uzbek at 320px and 1100px, and an agent and an admin in English at 1100px. All 74 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| The agent presses "Cancel tour", or the admin presses "Cancelled" | "Cancel this tour? This cannot be undone. Unpaid bookings are cancelled, and paid bookings are refunded unless the trip has already begun." After the confirmation: "Saved". |
+| The traveler presses "Simulate payment" on a page that was loaded before the cancellation | "This record changed. Refresh and try again." The booking then shows that it was cancelled. Nothing was paid. |
+| The traveler, agent and admin open their bookings | The closed bookings show the reason in the language of the page. The begun trip shows "The tour was cancelled. An admin decides about the refund." |
+| The admin enters a reason and presses "Simulate refund" for the begun trip | "Saved". The hint is gone. |
+
+The roles, the tours and the dates of the begun trips were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.

@@ -32,6 +32,7 @@ export enum Message {
 	NO_UPDATE_FIELDS = 'Provide at least one field to update!',
 	MEMBER_CHANGED = 'The role or status of this member has changed. Check the current values and save again.',
 	TOUR_CHANGED = 'This tour has changed. Check the current version and try again.',
+	TOUR_CANCELLED = 'The tour was cancelled.',
 	TOUR_PUBLISHED = 'Published tours cannot be edited. Only their status can be changed.',
 	INCORRECT_CURRENT_PASSWORD = 'Current password is incorrect!',
 	NEW_PASSWORD_MUST_DIFFER = 'New password must differ from the current password!',

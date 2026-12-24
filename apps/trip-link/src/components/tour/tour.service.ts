@@ -7,7 +7,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { ClientSession, isValidObjectId, Model, PipelineStage, Types } from 'mongoose';
+import { ClientSession, isValidObjectId, Model, PipelineStage, QueryOptions, Types, UpdateQuery } from 'mongoose';
 import {
 	AgentToursInquiry,
 	AllToursInquiry,
@@ -20,17 +20,26 @@ import {
 import { FavoriteToggleResult, Tour, TourDate, Tours } from '../../libs/dto/tour/tour';
 import { TourAdminUpdate, TourUpdate } from '../../libs/dto/tour/tour.update';
 import { Direction, Message } from '../../libs/enums/common.enum';
-import { BookingStatus } from '../../libs/enums/booking.enum';
+import { BookingStatus, PaymentStatus } from '../../libs/enums/booking.enum';
 import { MemberType } from '../../libs/enums/member.enum';
 import { TourStatus } from '../../libs/enums/tour.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
 import { ApprovedVersion, approvedVersionOf } from '../../libs/utils/approved-tour';
+import { generateRefundReference } from '../../libs/utils/refund-reference';
 import { FavoriteService } from '../favorite/favorite.service';
 import { MemberService } from '../member/member.service';
 import { ViewService } from '../view/view.service';
 
 type TourDocumentShape = Tour & { __v?: number; approvedVersion?: ApprovedVersion };
-type TourBookingRecord = { tourId: Types.ObjectId; bookingStatus: BookingStatus };
+type TourBookingRecord = {
+	_id: Types.ObjectId;
+	tourId: Types.ObjectId;
+	tourDateId: Types.ObjectId;
+	numberOfPeople: number;
+	selectedDate: Date;
+	bookingStatus: BookingStatus;
+	paymentStatus: PaymentStatus;
+};
 const PUBLIC_TOUR_STATUSES = [TourStatus.ACTIVE, TourStatus.SOLD_OUT];
 
 @Injectable()
@@ -166,6 +175,9 @@ export class TourService {
 		if (existingTour.tourStatus === TourStatus.ACTIVE && update.tourStatus === TourStatus.PENDING) {
 			return this.resubmitTour(agentId, input.tourId, update);
 		}
+		if (update.tourStatus === TourStatus.CANCELLED) {
+			return this.cancelTour({ _id: input.tourId, agentId, tourStatus: existingTour.tourStatus }, update);
+		}
 
 		try {
 			const updatedTour = await this.tourModel
@@ -225,6 +237,104 @@ export class TourService {
 		} finally {
 			await session.endSession();
 		}
+	}
+
+	private async cancelTour(
+		current: { _id: string; agentId: string; tourStatus: TourStatus },
+		update: Partial<Omit<TourUpdate, 'tourId'>>,
+	): Promise<Tour> {
+		const session = await this.tourModel.db.startSession();
+		try {
+			const result = await session.withTransaction(async (): Promise<Tour> => {
+				const tour = await this.tourModel.findOne(current).session(session).lean<Tour>().exec();
+				if (!tour) throw new ConflictException(Message.UPDATE_FAILED);
+				const released = await this.closeOpenBookings(tour, session);
+				const updatedTour = await this.tourModel
+					.findOneAndUpdate(
+						current,
+						{ $set: update, ...released.update },
+						{ returnDocument: 'after', runValidators: true, session, ...released.options },
+					)
+					.lean<Tour>()
+					.exec();
+				if (!updatedTour) throw new ConflictException(Message.UPDATE_FAILED);
+				return updatedTour;
+			});
+			if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+			return result;
+		} catch (error: unknown) {
+			this.rethrowUpdateError(error);
+		} finally {
+			await session.endSession();
+		}
+	}
+
+	// A cancelled tour never takes place, so its open bookings end with it. Paid trips that have begun need a decision of
+	// an admin. Returns the seats of the confirmed bookings, for the update that cancels the tour.
+	private async closeOpenBookings(
+		tour: Tour,
+		session: ClientSession,
+	): Promise<{ update?: UpdateQuery<TourDocumentShape>; options?: QueryOptions<TourDocumentShape> }> {
+		const now = new Date();
+		const bookings = await this.bookingModel
+			.find({
+				tourId: tour._id,
+				bookingStatus: { $in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
+				$or: [
+					{ paymentStatus: PaymentStatus.UNPAID },
+					{ paymentStatus: PaymentStatus.PAID, selectedDate: { $gt: now } },
+				],
+			})
+			.session(session)
+			.lean<TourBookingRecord[]>()
+			.exec();
+		if (bookings.length === 0) return {};
+
+		await this.bookingModel.bulkWrite(
+			bookings.map(({ _id, paymentStatus }) => ({
+				updateOne: {
+					filter: { _id },
+					update: {
+						$set: {
+							bookingStatus: BookingStatus.CANCELLED,
+							cancelledAt: now,
+							...(paymentStatus === PaymentStatus.PAID
+								? {
+										paymentStatus: PaymentStatus.REFUNDED,
+										refundReference: generateRefundReference(),
+										refundReason: Message.TOUR_CANCELLED,
+										refundedAt: now,
+									}
+								: { cancellationReason: Message.TOUR_CANCELLED }),
+						},
+					},
+				},
+			})),
+			{ session },
+		);
+
+		const confirmed = bookings.filter((booking) => booking.bookingStatus === BookingStatus.CONFIRMED);
+		if (confirmed.length === 0) return {};
+		const seats = new Map<string, number>();
+		for (const { tourDateId, numberOfPeople } of confirmed) {
+			const dateId = tourDateId.toHexString();
+			seats.set(dateId, (seats.get(dateId) ?? 0) + numberOfPeople);
+		}
+		const departures = [...seats];
+		return {
+			update: {
+				$inc: {
+					tourBookingCount: -confirmed.length,
+					tourAvailableSeats: departures.reduce((total, [, people]) => total + people, 0),
+					...Object.fromEntries(
+						departures.map(([, people], index) => [`tourAvailableDates.$[date${index}].availableSeats`, people]),
+					),
+				},
+			},
+			options: {
+				arrayFilters: departures.map(([dateId], index) => ({ [`date${index}._id`]: new Types.ObjectId(dateId) })),
+			},
+		};
 	}
 
 	public async getTours(input: ToursInquiry): Promise<Tours> {
@@ -311,12 +421,18 @@ export class TourService {
 					if (unsettledBooking) throw new ConflictException('Cannot complete a tour with unsettled bookings.');
 				}
 
+				const released =
+					update.tourStatus === TourStatus.CANCELLED ? await this.closeOpenBookings(existingTour, session) : {};
 				// Retry validation against a fresh snapshot if a concurrent operation writes this tour.
 				const updatedTour = await this.tourModel
 					.findOneAndUpdate(
 						{ _id: input.tourId, tourStatus: existingTour.tourStatus },
-						{ $set: update, ...(update.tourStatus === TourStatus.ACTIVE && { $unset: { approvedVersion: 1 } }) },
-						{ returnDocument: 'after', runValidators: true, session },
+						{
+							$set: update,
+							...(update.tourStatus === TourStatus.ACTIVE && { $unset: { approvedVersion: 1 } }),
+							...released.update,
+						},
+						{ returnDocument: 'after', runValidators: true, session, ...released.options },
 					)
 					.lean<Tour>()
 					.exec();
