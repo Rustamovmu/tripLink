@@ -1283,6 +1283,54 @@ To repeat this in Postman, follow the setup and cleanup steps in [Re-running in 
 
 The roles and the tour were set directly in the disposable database, and the sign-up limit was reset there. The server was stopped, and the database was dropped after an exact-name check.
 
+#### Hint for a second open booking
+
+On 2026-12-26 `getMyBookings` got the optional search field `tourId`. The booking form of `tripLInk-next` uses it to show travelers the open bookings that they already have for the chosen departure.
+
+These requests were sent to the real API with a disposable database (`tl_open_be788f2839fa6332be273fa7`), by script and not in Postman. The USER had two bookings of an `ACTIVE` tour: one confirmed and paid, one cancelled.
+
+```graphql
+query MyBookings($input: MyBookingsInquiry!) {
+  getMyBookings(input: $input) {
+    list { _id bookingCode tourDateId numberOfPeople bookingStatus paymentStatus }
+    metaCounter { total }
+  }
+}
+```
+
+```json
+{ "input": { "page": 1, "limit": 100, "search": { "tourId": "<tour ID>" } } }
+```
+
+| Request | Live result |
+| --- | --- |
+| With the token of the USER | Both bookings of this tour, `total` 2 |
+| Also with `"bookingStatus": "CONFIRMED"` | Only the paid booking, `total` 1 |
+| With the ID of a tour that only another traveler booked | Empty `list` and empty `metaCounter` |
+| With the token of another USER | Empty `list` and empty `metaCounter` |
+| `"tourId": "first"` | `BAD_REQUEST` "search.tourId must be a mongodb id" |
+| With the token of the AGENT or the ADMIN | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| Without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+
+The page was checked in the same run with a production build of a temporary copy of the frontend in headless Chrome: in English, Korean and Uzbek, each at 320, 390 and 1100px. All 45 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| The traveler books a departure | Only the message about the new booking, no hint |
+| The traveler opens the tour in a second tab and chooses the same departure | "You already have an open booking for this departure." with the code, people and status of the booking, translated, between "Departure" and "People" |
+| The traveler chooses the other departure | No hint |
+| The traveler books again in the second tab | The second booking is created. The hint names only the first one, because the new one has its own message. |
+| The traveler goes back to the first tab | The hint now names the booking from the second tab. |
+| The agent confirms the first booking, and the traveler pays it and comes back to the tab | The hint shows "Confirmed / Paid". |
+| The traveler cancels the second booking and comes back to the tab | It is no longer in the hint. |
+| The traveler clicks "My bookings" in the hint | The list of bookings opens. |
+| An AGENT, an ADMIN or a visitor opens the tour | The page does not ask for bookings. |
+| The API does not know `tourId` yet (this answer was simulated) | No hint and no error. Booking still works. |
+
+To repeat the requests in Postman, follow the setup and cleanup steps in [Re-running in Postman](#re-running-in-postman). On a development database the query is safe as well, because it only reads.
+
+The roles and the tours were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
 ## Shared chat — live run (2026-12-26)
 
 This run followed the change that checks all recipients of a message at the same time. It covers what the [first chat run](#chat-websocket-results) did not: members who are blocked or sign out while connected, and a token that really expires after 15 minutes. All 30 checks passed.

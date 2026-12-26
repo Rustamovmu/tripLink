@@ -376,7 +376,9 @@ export class BookingService {
 	}
 
 	public async getMyBookings(userId: string, input: MyBookingsInquiry): Promise<Bookings> {
-		if (!isValidObjectId(userId)) throw new BadRequestException(Message.BAD_REQUEST);
+		if (!isValidObjectId(userId) || (input.search.tourId && !isValidObjectId(input.search.tourId))) {
+			throw new BadRequestException(Message.BAD_REQUEST);
+		}
 
 		const member = await this.memberService.getMember(userId);
 		if (member.memberType !== MemberType.USER) throw new ForbiddenException(Message.NOT_ALLOWED_REQUEST);
@@ -384,6 +386,7 @@ export class BookingService {
 		const match: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
 		if (input.search.bookingStatus) match.bookingStatus = input.search.bookingStatus;
 		if (input.search.paymentStatus) match.paymentStatus = input.search.paymentStatus;
+		if (input.search.tourId) match.tourId = new Types.ObjectId(input.search.tourId);
 		return this.aggregateBookings(match, input, [{ localField: 'agentId', dataField: 'agentData' }], true);
 	}
 

@@ -353,6 +353,35 @@ describe('Booking lifecycle and availability (e2e)', () => {
 		expect(statuses.map((booking) => booking.bookingStatus).sort()).toEqual(['CONFIRMED', 'PENDING']);
 	});
 
+	it('lets travelers find their own bookings of one tour', async () => {
+		const tour = await createTour(3);
+		const mine = [await createBooking(tour, 1), await createBooking(tour, 2)];
+		await createBooking(await createTour(3), 1);
+		const find = (search: object, token: string) =>
+			graphql<{ getMyBookings: { list: Array<{ _id: string }>; metaCounter: Array<{ total: number }> } }>(
+				`
+					query MyBookings($input: MyBookingsInquiry!) {
+						getMyBookings(input: $input) {
+							list {
+								_id
+							}
+							metaCounter {
+								total
+							}
+						}
+					}
+				`,
+				{ input: { page: 1, limit: 100, search } },
+				token,
+			);
+		const ids = async (search: object, token = user.token) =>
+			(await find(search, token)).data?.getMyBookings.list.map(({ _id }) => _id).sort();
+		expect(await ids({ tourId: tour.id })).toEqual(mine.map(({ _id }) => _id).sort());
+		expect(await ids({ tourId: tour.id, bookingStatus: 'CONFIRMED' })).toEqual([]);
+		expect(await ids({ tourId: tour.id }, otherUser.token)).toEqual([]);
+		expect((await find({ tourId: 'first' }, user.token)).errors?.[0].extensions?.code).toBe('BAD_REQUEST');
+	});
+
 	it('names missing seats and departed dates when a booking cannot be created or confirmed', async () => {
 		const seatsError = {
 			message: 'This departure does not have enough seats left or can no longer be booked.',

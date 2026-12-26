@@ -94,6 +94,11 @@ export class BookingSearch {
 	@IsEnum(PaymentStatus)
 	@Field(() => PaymentStatus, { nullable: true })
 	paymentStatus?: PaymentStatus;
+
+	@IsOptional()
+	@IsMongoId()
+	@Field(() => String, { nullable: true })
+	tourId?: string;
 }
 
 @InputType()

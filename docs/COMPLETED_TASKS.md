@@ -2225,3 +2225,22 @@ Change in the tests of the website with documentation. No change to the website 
 - Backend files: this log and the local `AGENTS.md`.
 - Validation: 347 frontend tests (one new), type check and format check passed. Before the change, a trial turned every click in the message tests into a double click: 335 requests of 30 different actions, none doubled. Each protection was then removed once in a temporary copy, and the tests noticed all seven changes. Six runs with artificial pauses passed. The backend tests were not rerun, because no backend code changed.
 - Cleanup: the temporary copies were deleted. No server or database was used.
+
+## Hint for a second open booking of the same departure — 2026-12-26
+
+Change in the API and the website with tests and documentation. No change to the database, the roles or the permissions. Nestar has no bookings, so there was no example.
+
+- **Before:** a traveler could book the same departure again, for example in a second tab, and the website said nothing about the earlier booking. If the agent confirmed both, both took seats.
+- **Now:** the booking form shows "You already have an open booking for this departure." with the code, people and status of each open booking, and a link to My bookings. It is translated into Korean and Uzbek.
+- **Only a hint:** a second booking stays possible, because travelers cannot add people to a booking. If the bookings cannot be loaded, the form works as before.
+- **What it lists:** `PENDING` and `CONFIRMED` bookings of the chosen departure. A booking that was just made has its own message, so it is left out there.
+- **When it loads:** when the form opens, after each new booking and when the traveler comes back to the tab. Only a USER on an `ACTIVE` tour loads it.
+- **API:** `getMyBookings` accepts the optional search field `tourId`, as `getAgentBookings` already did.
+- **Order:** update the API before the website. With the old API the hint does not appear, but booking works.
+- **For later changes:** in the website tests, compare the text of an element and not the element itself. When such a check fails, Node describes the whole page, which took 106 seconds here.
+- **Limits:** the hint looks at the 100 newest bookings of the traveler for this tour. For one person, the English text says "1 people", as My bookings already does.
+- Backend files: `apps/trip-link/src/libs/dto/booking/booking.input.ts`, `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `apollo/user/triplink.ts`, `libs/components/triplink/Bookings.tsx`, `public/locales/{en,kr,uz}/common.json` (two new texts each) and `tests/booking-messages.test.cjs`.
+- Validation: 193 unit, 334 API (one new), 17 batch and 352 frontend tests (five new). Type checks, non-fixing lint, the contract check and a production build of a temporary copy passed. The tests caught all four deliberate mistakes in the API and 15 of 16 in the website; the other one has no effect, because Apollo Client already handles that error itself. The hint tests also passed in 12 runs under load. The check with the real API, a disposable database and headless Chrome passed all 45 checks ([results](postman/README.md#hint-for-a-second-open-booking)).
+- Not included: a notice for agents that two requests come from the same traveler.
+- Cleanup: the temporary API, website and Chrome stopped, the disposable database dropped after an exact-name check, and the temporary copies deleted. `uploads/` was not used.
