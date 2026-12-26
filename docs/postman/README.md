@@ -1357,7 +1357,15 @@ The other members saw one person less online. While blocked, signing in returned
 
 For the expired token, this API issued tokens for 75 seconds instead of 15 minutes (fault-injected). The [real expiry](#shared-chat--live-run-2026-12-26) was checked separately.
 
-**Found, not fixed:** the website signs the blocked member out without saying why. The reason appears only when they try to sign in again.
+**Found, fixed later that day:** the website signed the blocked member out without saying why. Now it shows a message in all open tabs. This was checked with the same API code, the website in headless Chrome and the disposable database `tl_block_cba84449f93d81c4cafe8b03`, also by script; all 33 checks passed:
+
+| Why the member was signed out | Message below "You were signed out." |
+| --- | --- |
+| Blocked or suspended, also when the token had already expired (50-second tokens, fault-injected) | "This account is not available." |
+| New role, or session ended on another device | "Your session is unavailable. Please sign in again." with a link "Login" |
+| Visitor who was never signed in | None |
+
+The API did not change, so there is nothing new to test in Postman.
 
 To test it in Postman, do steps 1 to 4 [above](#shared-chat--live-run-2026-12-26). For a suspended member use `"memberStatus":"SUSPENDED"`, and for a role change these Variables:
 

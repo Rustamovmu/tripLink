@@ -2160,3 +2160,23 @@ Change in the API with tests and documentation. No change to GraphQL, the databa
 - Validation: 193 unit tests in 19 suites (one new), 333 API tests in 20 suites (four new) and 17 batch tests in 3 suites. Type check, whole-repository non-fixing lint and production builds of temporary copies passed. The new unit test caught all four deliberate mistakes, and without the new call the test for a blocked member failed. The live check with the real API, a disposable database and headless Chrome passed all 15 checks ([results](postman/README.md#blocked-members-leave-the-chat-at-once)). The frontend tests were not rerun, because no frontend code changed.
 - Not tested: real Postman requests, other browsers and more than one server.
 - Cleanup: the temporary API, website and Chrome stopped, the disposable database dropped after an exact-name check, and the temporary copies deleted. `uploads/` was not used.
+
+## Website says why it signed a member out — 2026-12-26
+
+Change in the website with tests and documentation. No change to the API, the database, the roles or the permissions. Nestar's website has no such message, so there was no example.
+
+- **Before:** the website signed a blocked member out without saying why. The same happened after a new role or when the session was ended on another device.
+- **Now:** a message appears at the bottom left, on phones across the bottom, in English, Korean and Uzbek. Below "You were signed out." it says one of two things:
+  - "This account is not available." for blocked and suspended members.
+  - "Your session is unavailable. Please sign in again." in all other cases, with a link to the login page that leads back to the same page.
+- **All tabs:** every open tab shows the same message. The reason is part of the sign-out version in `localStorage` that the tabs already shared.
+- **When it disappears:** when the member closes it, clicks its login link, signs in again or reloads the page.
+- **No message:** after the member's own logout or password reset, and for visitors who were not signed in.
+- **Limit:** a member who is blocked while the website is closed sees no message on the next visit. The reason then appears when they try to sign in.
+- **For later changes:** pass a reason to `clearAuthentication` for every sign-out that the member did not ask for.
+- **Found, not fixed:** the older test "Apollo never refreshes permission errors and never retries expiry twice" in `tests/auth-refresh.test.cjs` can fail when a new second begins while it runs. It did so before this change as well.
+- Frontend files (`tripLInk-next`): `libs/auth/runtime.ts`, `libs/auth/index.ts`, `apollo/store.ts`, `apollo/client.ts`, `libs/triplink/useChat.ts`, `libs/uploads/index.ts`, `libs/components/triplink/Session.tsx`, `pages/_app.tsx`, `scss/triplink.scss`, `public/locales/{en,kr,uz}/common.json` (one new text each), the new test `signed-out` and the test `chat`.
+- Backend files: `docs/postman/README.md`, this log and the local `AGENTS.md`.
+- Validation: 345 frontend tests (11 new). Type check, non-fixing lint and a production build of a temporary copy passed. The tests caught 17 of 18 deliberate mistakes; the other one has no effect, because the reason is already saved at that point. The check with the real API, a disposable database and headless Chrome passed all 33 checks, in all three languages at 320, 390 and 1100px ([results](postman/README.md#blocked-members-leave-the-chat-at-once)). The backend tests were not rerun, because no backend code changed.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, website and Chrome stopped, the disposable database dropped after an exact-name check, and the temporary copies deleted. `uploads/` was not used.
