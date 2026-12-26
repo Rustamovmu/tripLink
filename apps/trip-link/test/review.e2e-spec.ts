@@ -184,6 +184,24 @@ describe('Review eligibility, ratings and moderation (e2e)', () => {
 		expect((await publicReviews(tour)).errors?.[0].extensions?.code).toBe('NOT_FOUND');
 	});
 
+	it.each([
+		['getTourReviews', 'TourReviewsInquiry', () => ''],
+		['getPublicAgentReviews', 'PublicAgentReviewsInquiry', () => ''],
+		['getMyReviews', 'MyReviewsInquiry', () => user.token],
+		['getAgentReviews', 'AgentReviewsInquiry', () => agent.token],
+		['getAllReviewsByAdmin', 'AllReviewsInquiry', () => admin.token],
+	])('treats a null rating as no filter in %s', async (action, type, token) => {
+		const tour = await fixtureTour();
+		const review = (await create(await fixtureBooking(tour))).data!.createReview;
+		const agentId = action === 'getPublicAgentReviews' ? `agentId: "${agent.id.toHexString()}", ` : '';
+		const result = await graphql<Record<string, { list: ReviewResult[] }>>(
+			`query Reviews($input: ${type}!) { ${action}(${agentId}input: $input) { list { _id } } }`,
+			{ input: { page: 1, limit: 100, search: { tourId: tour.toHexString(), reviewRating: null } } },
+			token(),
+		);
+		expect(result.data?.[action].list.map((row) => row._id)).toEqual([review._id]);
+	});
+
 	it('retains existing reviews after a live simulated refund but rejects new ones', async () => {
 		const tour = await fixtureTour();
 		const booking = await fixtureBooking(tour);

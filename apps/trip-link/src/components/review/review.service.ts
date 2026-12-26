@@ -146,7 +146,7 @@ export class ReviewService {
 		if (!publicTour) throw new NotFoundException(Message.NO_DATA_FOUND);
 
 		const match: Record<string, unknown> = { tourId, reviewStatus: ReviewStatus.ACTIVE };
-		if (input.search.reviewRating !== undefined) match.reviewRating = input.search.reviewRating;
+		if (input.search.reviewRating != null) match.reviewRating = input.search.reviewRating;
 		return this.aggregateReviews(match, input, ['userData'], false, false);
 	}
 
@@ -372,7 +372,7 @@ export class ReviewService {
 
 		const match: Record<string, unknown> = {};
 		if (input.search.reviewStatus) match.reviewStatus = input.search.reviewStatus;
-		if (input.search.reviewRating !== undefined) match.reviewRating = input.search.reviewRating;
+		if (input.search.reviewRating != null) match.reviewRating = input.search.reviewRating;
 		if (input.search.bookingId) match.bookingId = new Types.ObjectId(input.search.bookingId);
 		if (input.search.userId) match.userId = new Types.ObjectId(input.search.userId);
 		if (input.search.agentId) match.agentId = new Types.ObjectId(input.search.agentId);
@@ -391,7 +391,7 @@ export class ReviewService {
 
 		const match: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
 		if (input.search.reviewStatus) match.reviewStatus = input.search.reviewStatus;
-		if (input.search.reviewRating !== undefined) match.reviewRating = input.search.reviewRating;
+		if (input.search.reviewRating != null) match.reviewRating = input.search.reviewRating;
 		if (input.search.tourId) match.tourId = new Types.ObjectId(input.search.tourId);
 
 		return this.aggregateReviews(match, input, ['agentData'], true, true, false, true);
@@ -409,7 +409,7 @@ export class ReviewService {
 			agentId: new Types.ObjectId(agentId),
 			reviewStatus: ReviewStatus.ACTIVE,
 		};
-		if (input.search.reviewRating !== undefined) match.reviewRating = input.search.reviewRating;
+		if (input.search.reviewRating != null) match.reviewRating = input.search.reviewRating;
 		if (input.search.tourId) match.tourId = new Types.ObjectId(input.search.tourId);
 
 		return this.aggregateReviews(match, input, ['userData'], true, false);
@@ -427,7 +427,7 @@ export class ReviewService {
 			agentId: new Types.ObjectId(agentId),
 			reviewStatus: ReviewStatus.ACTIVE,
 		};
-		if (input.search.reviewRating !== undefined) match.reviewRating = input.search.reviewRating;
+		if (input.search.reviewRating != null) match.reviewRating = input.search.reviewRating;
 		if (input.search.tourId) match.tourId = new Types.ObjectId(input.search.tourId);
 
 		return this.aggregateReviews(match, input, ['userData'], true, false, true);

@@ -409,6 +409,18 @@ describe('Tour CRUD, search and publication (real GraphQL e2e)', () => {
 		expect(dated.data?.getTours?.list.map((row) => row._id)).toEqual([free]);
 	});
 
+	it.each([
+		['getTours', { featured: null }],
+		['getTours', { minimumRating: null }],
+		['getTours', { minimumAvailableSeats: null }],
+		['getTours', { minimumAvailableSeats: null, availableDateRange: { start: '2035-01-01', end: '2035-01-02' } }],
+		['getAllToursByAdmin', { featured: null }],
+	] as const)('treats null as no filter in %s: %j', async (action, search) => {
+		const id = await seed({ tourStatus: TourStatus.ACTIVE });
+		const result = await list(action, { search }, admin.token);
+		expect(result.data?.[action]?.list.map((row) => row._id)).toEqual([id]);
+	});
+
 	it('enforces list role boundaries, pagination, sort and range validation without writes', async () => {
 		await seed();
 		const before = await snapshot();

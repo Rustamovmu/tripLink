@@ -362,7 +362,7 @@ export class TourService {
 		if (input.search.tourStatus) match.tourStatus = input.search.tourStatus;
 		if (input.search.categories?.length) match.tourCategory = { $in: input.search.categories };
 		if (input.search.agentId) match.agentId = new Types.ObjectId(input.search.agentId);
-		if (input.search.featured !== undefined) match.tourFeatured = input.search.featured;
+		if (input.search.featured != null) match.tourFeatured = input.search.featured;
 		if (input.search.text?.trim()) match.$text = { $search: input.search.text.trim() };
 
 		return this.aggregateTours(match, input.page, input.limit, input.sort, input.direction);
@@ -709,16 +709,16 @@ export class TourService {
 				...(end != null ? { startDate: { $lte: end } } : {}),
 				...(start != null ? { endDate: { $gte: start } } : {}),
 			};
-			if (search.minimumAvailableSeats !== undefined) {
+			if (search.minimumAvailableSeats != null) {
 				availableDateMatch.availableSeats = { $gte: search.minimumAvailableSeats };
 			}
 			match.tourAvailableDates = { $elemMatch: availableDateMatch };
-		} else if (search.minimumAvailableSeats !== undefined) {
+		} else if (search.minimumAvailableSeats != null) {
 			match.tourAvailableSeats = { $gte: search.minimumAvailableSeats };
 		}
 
-		if (search.minimumRating !== undefined) match.tourAverageRating = { $gte: search.minimumRating };
-		if (search.featured !== undefined) match.tourFeatured = search.featured;
+		if (search.minimumRating != null) match.tourAverageRating = { $gte: search.minimumRating };
+		if (search.featured != null) match.tourFeatured = search.featured;
 		if (search.text?.trim()) match.$text = { $search: search.text.trim() };
 	}
 

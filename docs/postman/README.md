@@ -1452,6 +1452,72 @@ To test it in Postman:
 
 The databases of this run were dropped after an exact-name check, and the servers were stopped.
 
+#### Null in search filters
+
+Since 2026-12-27 `null` in a search means "no filter", as if the field was left out. Before, nine filters returned an empty list for `null`: `featured`, `minimumRating`, `minimumAvailableSeats` and `reviewRating` in the requests below. All other filters already worked this way, except the eight in the last two rows.
+
+These requests were sent to the real API with a disposable database (`tl_filter_5466f23995264a9bb37acf69`) that had three public tours and three reviews, by script and not in Postman. The version before the change got the same requests at the same time.
+
+Public request, without a token:
+
+```graphql
+query Tours($input: ToursInquiry!) {
+  getTours(input: $input) {
+    list { _id tourTitle }
+    metaCounter { total }
+  }
+}
+```
+
+```json
+{ "input": { "page": 1, "limit": 10, "search": { "featured": null, "minimumRating": null, "minimumAvailableSeats": null } } }
+```
+
+With the token of a USER:
+
+```graphql
+query MyReviews($input: MyReviewsInquiry!) {
+  getMyReviews(input: $input) {
+    list { _id reviewRating }
+    metaCounter { total }
+  }
+}
+```
+
+```json
+{ "input": { "page": 1, "limit": 10, "search": { "reviewRating": null } } }
+```
+
+The numbers are the `total` of each answer:
+
+| Filter | Request | Left out | `null` before | `null` now | With a value |
+| --- | --- | --- | --- | --- | --- |
+| `featured` | `getTours`, `getAllToursByAdmin` | 3 | 0 | 3 | `true` 1, `false` 2 |
+| `minimumRating` | `getTours` | 3 | 0 | 3 | `4` 1, `0` 3 |
+| `minimumAvailableSeats` | `getTours` | 3 | 0 | 3 | `5` 2 |
+| `minimumAvailableSeats` with an `availableDateRange` | `getTours` | 2 | 0 | 2 | `5` 1 |
+| `reviewRating` | `getTourReviews`, `getPublicAgentReviews`, `getMyReviews`, `getAgentReviews`, `getAllReviewsByAdmin` | 3 | 0 | 3 | `5` 1 |
+
+These answers did not change. The last two rows come from a second run with its own disposable database, which sent `null` for every optional field:
+
+| Request | Live result |
+| --- | --- |
+| `minimumRating: 6` | `BAD_REQUEST` "search.minimumRating must not be greater than 5" |
+| `reviewRating: 0` | `BAD_REQUEST` "search.reviewRating must not be less than 1" |
+| `getMyReviews` without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+| `getAllToursByAdmin` with the token of an AGENT | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| `null` for one of the seven IDs in `getAllBookingsByAdmin` and `getAllReviewsByAdmin` | `BAD_REQUEST` "Bad Request". A missing ID must not show every record. |
+| `null` for `commentStatus` in `getAllCommentsByAdmin` | `BAD_REQUEST` "Bad Request". Leave it out to see all comments. |
+
+To test it in Postman:
+
+1. Send the first request to `POST {{baseUrl}}/graphql` with `"search": {}` and note the `total`.
+2. Send it with the Variables above. Expect the same `total`.
+3. Do the same with the second request and `Authorization: Bearer {{userToken}}`.
+4. Send `"minimumRating": 6`. Expect the message in the table.
+
+The requests only read, so they are safe on a development database, and there is nothing to clean up. The databases of this run were dropped after an exact-name check, and the servers were stopped.
+
 ## Shared chat — live run (2026-12-26)
 
 This run followed the change that checks all recipients of a message at the same time. It covers what the [first chat run](#chat-websocket-results) did not: members who are blocked or sign out while connected, and a token that really expires after 15 minutes. All 30 checks passed.
