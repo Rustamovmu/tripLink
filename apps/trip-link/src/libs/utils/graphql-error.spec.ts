@@ -9,7 +9,7 @@ import {
 	UnprocessableEntityException,
 } from '@nestjs/common';
 import { GraphQLError } from 'graphql';
-import { formatGraphQLError } from './graphql-error';
+import { formatGraphQLError, hideInternalText } from './graphql-error';
 
 describe('GraphQL error formatting', () => {
 	it.each([
@@ -115,5 +115,26 @@ describe('GraphQL error formatting', () => {
 		expect(
 			formatGraphQLError({ message: 'Unexpected failure', extensions: { originalError: { message: [] } } }, undefined),
 		).toEqual({ message: 'Unexpected failure', extensions: { code: 'INTERNAL_SERVER_ERROR' } });
+	});
+});
+
+describe('hideInternalText', () => {
+	const thrown = (cause: Error) => new GraphQLError(cause.message, { cause, path: ['testResolver'] });
+
+	it('replaces the text of an unexpected error', () => {
+		const message = 'getaddrinfo ENOTFOUND db.example.com';
+		const extensions = { code: 'INTERNAL_SERVER_ERROR' };
+		expect(hideInternalText({ message, extensions }, thrown(new Error(message)))).toEqual({
+			message: 'Something went wrong!',
+			extensions,
+		});
+	});
+
+	it.each([
+		['INTERNAL_SERVER_ERROR', new InternalServerErrorException('Update failed!')],
+		['AI_UNAVAILABLE', new GraphQLError('AI assistance is temporarily unavailable. Please retry.')],
+	])('keeps the intended text of %s', (code, exception) => {
+		const error = { message: exception.message, extensions: { code } };
+		expect(hideInternalText(error, thrown(exception))).toEqual(error);
 	});
 });

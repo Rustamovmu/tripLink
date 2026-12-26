@@ -1414,6 +1414,44 @@ To test it in Postman:
 
 The database of this run was dropped after an exact-name check, and the server was stopped.
 
+#### Internal error texts stay in the log
+
+Since 2026-12-27 a GraphQL request that fails unexpectedly returns `INTERNAL_SERVER_ERROR` "Something went wrong!". Before, clients got the internal error text, for example the address of the database server. The API log still has the full text.
+
+These requests were sent to the real API with a disposable database (`tl_leak_acb6faa7131a61f1edb641ba`), by script and not in Postman. The version before the change got the same requests at the same time. No token is needed.
+
+```graphql
+query Tours($input: ToursInquiry!) {
+  getTours(input: $input) {
+    list { _id tourTitle }
+    metaCounter { total }
+  }
+}
+```
+
+```json
+{ "input": { "page": 1, "limit": 5, "search": { "text": "Busan" } } }
+```
+
+| Situation | Before | Now |
+| --- | --- | --- |
+| Normal request | HTTP 200 with an empty list, because the database has no tours | The same |
+| The text index of `tours` is missing | HTTP 200, `INTERNAL_SERVER_ERROR` "text index required for $text query" | HTTP 200, `INTERNAL_SERVER_ERROR` "Something went wrong!" |
+| A saved tour has no title, with `"search": {}` | The same code with "Cannot return null for non-nullable field Tour.tourTitle." | As above |
+| The API cannot reach the database, with `"search": {}` | The same code with "getaddrinfo ENOTFOUND" and the address of the database server | As above |
+| `"page": 0` | HTTP 200, `BAD_REQUEST` "page must not be less than 1" | The same |
+
+To test it in Postman:
+
+1. Start your own API with a disposable database as in step 1 of [the marketplace instructions](#re-running-the-marketplace-collection-in-postman).
+2. Send the operation to `POST {{baseUrl}}/graphql` with the Variables above. Expect an empty list.
+3. In exactly that database, remove the text index: `db.tours.dropIndex("tourTitle_text_tourDestination_text_tourCountry_text_tourCity_text")`.
+4. Send the same request again. Expect `INTERNAL_SERVER_ERROR` "Something went wrong!", and in the API log `INTERNAL_SERVER_ERROR: text index required for $text query`.
+5. Send it with `"page": 0`. Expect `BAD_REQUEST` "page must not be less than 1".
+6. Clean up: stop the API, and verify the exact database name before dropping it.
+
+The databases of this run were dropped after an exact-name check, and the servers were stopped.
+
 ## Shared chat — live run (2026-12-26)
 
 This run followed the change that checks all recipients of a message at the same time. It covers what the [first chat run](#chat-websocket-results) did not: members who are blocked or sign out while connected, and a token that really expires after 15 minutes. All 30 checks passed.

@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { unwrapResolverError } from '@apollo/server/errors';
 import { GraphQLFormattedError } from 'graphql';
+import { Message } from '../enums/common.enum';
 
 type ErrorRecord = Record<string, unknown>;
 const HTTP_ERROR_CODES: Partial<Record<number, string>> = {
@@ -45,9 +46,15 @@ export const formatGraphQLError = (error: GraphQLFormattedError, originalError: 
 		? extensionMessage.filter((value): value is string => typeof value === 'string').join(', ')
 		: extensionMessage;
 
-	// Return only the public message and code, excluding exception details and stack traces.
+	// Without exception details and stack traces. The message can still be internal: hideInternalText replaces it.
 	return {
 		message: typeof message === 'string' && message.length > 0 ? message : error.message,
 		extensions: { code, ...(typeof authCode === 'string' ? { authCode } : {}) },
 	};
 };
+
+// Unexpected errors carry internal texts, such as the address of the database. Clients get a general text instead.
+export const hideInternalText = (error: GraphQLFormattedError, originalError: unknown): GraphQLFormattedError =>
+	error.extensions?.code === 'INTERNAL_SERVER_ERROR' && !(unwrapResolverError(originalError) instanceof HttpException)
+		? { ...error, message: Message.SOMETHING_WENT_WRONG }
+		: error;

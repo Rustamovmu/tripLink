@@ -10,6 +10,7 @@ import { Connection, Types } from 'mongoose';
 import request from 'supertest';
 import { AppModule } from './../src/app.module';
 import { MemberService } from './../src/components/member/member.service';
+import { TourService } from './../src/components/tour/tour.service';
 
 jest.setTimeout(60000);
 
@@ -37,9 +38,25 @@ describe('AppController (isolated e2e)', () => {
 		await listenOnLoopback(app);
 		await waitForIndexes(connection);
 	}, INDEX_SETUP_TIMEOUT_MS);
+	afterEach(() => jest.restoreAllMocks());
 
 	it('serves the TripLink welcome response', async () => {
 		await request(app.getHttpServer()).get('/').expect(200).expect('Welcome to the Trip Link API!');
+	});
+
+	it('shows the text of an unexpected error only in the log', async () => {
+		const text = 'getaddrinfo ENOTFOUND db.example.com';
+		const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+		jest.spyOn(app.get(TourService), 'getTours').mockRejectedValueOnce(new Error(text));
+
+		await request(app.getHttpServer())
+			.post('/graphql')
+			.send({ query: '{ getTours(input: { page: 1, limit: 1, search: {} }) { metaCounter { total } } }' })
+			.expect(200, {
+				data: null,
+				errors: [{ message: 'Something went wrong!', extensions: { code: 'INTERNAL_SERVER_ERROR' } }],
+			});
+		expect(log).toHaveBeenCalledWith(`INTERNAL_SERVER_ERROR: ${text}`);
 	});
 
 	describe('when the client leaves before the answer', () => {
@@ -47,7 +64,6 @@ describe('AppController (isolated e2e)', () => {
 		beforeEach(() => {
 			error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
 		});
-		afterEach(() => jest.restoreAllMocks());
 
 		it('completes the started action and logs no error', async () => {
 			const server = app.getHttpServer() as Server;

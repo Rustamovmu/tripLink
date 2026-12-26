@@ -2336,7 +2336,19 @@ Fix in the API with tests and documentation. No change to the GraphQL schema, th
 - **Now:** the API returns `BAD_REQUEST` and names the field, as `updateMemberByAdmin` does. All other update requests already refused `null`.
 - **Unchanged:** an empty text or list clears the photo, country, description and destinations. `passwordChange: null` means no password change.
 - **Found, not changed:** nine search filters treat `null` as a value and then return an empty list: `featured` in `getTours` and `getAllToursByAdmin`, `minimumRating` and `minimumAvailableSeats` in `getTours`, and `reviewRating` in the five review lists. The website never sends `null` there.
-- **Found, not changed:** after an unexpected error, the API sends its internal text to the client, in production too.
+- **Found, not changed:** after an unexpected error, the API sends its internal text to the client, in production too (fixed later that day, see [the next entry](#internal-error-texts--2026-12-27)).
 - Backend files: `apps/trip-link/src/libs/dto/member/member.update.ts`, `apps/trip-link/test/auth.e2e-spec.ts` (two new tests), `docs/postman/README.md`, this log and the local `AGENTS.md`.
 - Validation: the new test for `null` failed before the change and passes now. 193 unit, 339 API and 17 batch tests, type check and non-fixing lint passed. A script sent `null` for each of the 203 optional fields in 34 GraphQL requests to the real API, before and after the change: only the six profile fields changed ([live results](postman/README.md#profile-updates-with-null)). The frontend tests were not rerun, because no website code changed.
 - Cleanup: the temporary server stopped, the disposable databases dropped after an exact-name check, and the temporary copies deleted.
+
+## Internal error texts — 2026-12-27
+
+Fix in the API with tests and documentation. No change to the GraphQL schema, the error codes, the HTTP status, the database, the roles or the website.
+
+- **Before:** when a GraphQL request failed unexpectedly, the client got the internal text of the error, in production too. When the API could not reach the database, this was the address of the database server. The website never showed these texts, because it has its own text for `INTERNAL_SERVER_ERROR`.
+- **Now:** clients get "Something went wrong!". The API log keeps the full text. This is also so during development: when a request fails in Postman, look into the log.
+- **Unchanged:** every text that the API sends on purpose, from an `HttpException` or from a `GraphQLError` with its own code. REST requests and the chat already hid internal texts.
+- **Rule:** throw an `HttpException` for every text that clients should see. The text of a plain `Error` appears only in the log.
+- Backend files: `apps/trip-link/src/libs/utils/graphql-error.ts`, `apps/trip-link/src/app.module.ts`, `apps/trip-link/src/libs/utils/graphql-error.spec.ts` (three new tests), `apps/trip-link/test/app.e2e-spec.ts` (one new test), `docs/postman/README.md`, this log and the local `AGENTS.md`.
+- Validation: the two new tests for hidden texts failed without the fix. The other two check that intended texts stay. Together they found three deliberate mistakes in the fix. 196 unit, 340 API and 17 batch tests, type check and non-fixing lint passed. The versions before and after the change got the same requests at the same time: only the texts of the five unexpected errors differ, and both logs contain the same errors ([live results](postman/README.md#internal-error-texts-stay-in-the-log)). The frontend tests were not rerun, because no website code changed.
+- Cleanup: the temporary servers stopped, the disposable databases dropped after an exact-name check, and the temporary copies deleted.

@@ -9,7 +9,7 @@ import { GraphQLFormattedError } from 'graphql';
 import { AppResolver } from './app.resolver';
 import { ComponentsModule } from './components/components.module';
 import { DatabaseModule } from './database/database.module';
-import { formatGraphQLError } from './libs/utils/graphql-error';
+import { formatGraphQLError, hideInternalText } from './libs/utils/graphql-error';
 
 const graphQLLogger = new Logger('GraphQL');
 
@@ -31,7 +31,7 @@ const graphQLLogger = new Logger('GraphQL');
 				if (formattedError.extensions?.code === ApolloServerErrorCode.REQUEST_ABORTED) return formattedError;
 
 				graphQLLogger.error(`${String(formattedError.extensions?.code)}: ${formattedError.message}`);
-				return formattedError;
+				return hideInternalText(formattedError, originalError);
 			},
 		}),
 		ComponentsModule,
