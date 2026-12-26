@@ -2080,3 +2080,16 @@ Frontend change with tests and documentation. No change to the API, the database
 - Validation: all 334 frontend tests. The size test for About and Help Center now covers every page; it failed before the change and caught all nine deliberate mistakes. Type check, non-fixing lint, the translation check and a production build of a temporary copy passed. In that build all 75 generated pages were identical to the previous ones apart from the embedded texts. The backend tests were not rerun, because no backend code changed. The live check with the real API, a disposable database and headless Chrome passed all 65 checks: 19 pages in three languages, as a visitor or an admin, showed the same text as the previous build, and switching the language or following a link showed the same text as a full load.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, both frontends and Chrome stopped, the disposable database dropped after an exact-name check. `uploads/` was not used.
+
+## Cut-off Uzbek labels in the admin area — 2026-12-26
+
+Frontend style change with documentation. No change to the API, the database, the roles or the texts. Nestar's admin area has the same global style for links, so there was no example.
+
+- **Before:** in Uzbek, the menu entry "Yordam markazi: savol-javoblar" was cut off at every width, because a global style (`scss/app.scss`) keeps every link on one line. In the header, "Chiqish" (Logout) was cut off at 320 and 344px, and at 360px its button stuck out by 5px.
+- **Now:** entries in the admin menu may wrap; in Uzbek this one takes two lines. At 360px and narrower, the admin header hides the profile picture and its two buttons have less side padding. This applies to all three languages.
+- **For new links with long texts:** set `white-space: normal`, because of the global style.
+- Frontend file: `scss/triplink.scss`.
+- Backend files: this log and the local `AGENTS.md`.
+- Validation: all 334 frontend tests, type check, non-fixing lint, the translation check and a production build of a temporary copy passed. There is no new automated test, because the test environment has no layout. Instead, the header and the menu were measured in headless Chrome with the real API and a disposable database, at 12 widths from 320 to 1100px in three languages. Before the change all 12 Uzbek measurements failed; afterwards all 36 passed, and undoing any of the three rules was noticed. The wrapped entry opens its page, and "Chiqish" signs out. The backend tests were not rerun, because no backend code changed.
+- Not tested: other browsers and real phones.
+- Cleanup: the temporary API, frontend and Chrome stopped, both disposable databases dropped after an exact-name check. `uploads/` was not used.
