@@ -315,6 +315,48 @@ describe('Current-account authorization (e2e)', () => {
 		}
 	});
 
+	describe('profile updates with empty values', () => {
+		const record = (id: string) => connection.collection('members').findOne({ _id: new Types.ObjectId(id) });
+		const update = (input: Record<string, unknown>, token: string) =>
+			graphql(
+				'mutation Profile($input: MemberUpdate!) { updateMember(input: $input) { member { _id } } }',
+				{ input },
+				token,
+			);
+
+		it('refuses null and saves nothing', async () => {
+			const before = await record(user.id);
+			for (const field of [
+				'memberNick',
+				'memberFullname',
+				'memberImage',
+				'memberCountry',
+				'memberDesc',
+				'memberFavoriteDestinations',
+			]) {
+				const { errors } = await update({ memberDesc: 'Not saved', [field]: null }, user.token);
+				expect([field, errors?.[0].extensions?.code]).toEqual([field, 'BAD_REQUEST']);
+				expect(errors?.[0].message).toContain(field);
+			}
+			expect(await record(user.id)).toEqual(before);
+		});
+
+		it('clears optional fields with an empty text or list', async () => {
+			const member = await signup(MemberType.USER);
+			const filled = {
+				memberImage: 'uploads/member/photo.png',
+				memberCountry: 'South Korea',
+				memberDesc: 'Hello',
+				memberFavoriteDestinations: ['Seoul'],
+			};
+			const cleared = { memberImage: '', memberCountry: '', memberDesc: '', memberFavoriteDestinations: [] };
+			expect((await update({ memberFullname: 'Full Name', ...filled }, member.token)).errors).toBeUndefined();
+			expect(await record(member.id)).toMatchObject({ memberFullname: 'Full Name', ...filled });
+			expect((await update({ ...cleared, passwordChange: null }, member.token)).errors).toBeUndefined();
+			expect(await record(member.id)).toMatchObject({ memberFullname: 'Full Name', ...cleared });
+		});
+	});
+
 	describe('admin edits of a member that another admin changed', () => {
 		const changed = 'The role or status of this member has changed. Check the current values and save again.';
 		const seen = { expectedMemberType: MemberType.USER, expectedMemberStatus: MemberStatus.ACTIVE };

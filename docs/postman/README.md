@@ -1377,6 +1377,43 @@ To repeat the requests in Postman, follow the setup and cleanup steps in [Re-run
 
 The roles, the tours and twelve rejected bookings that fill the first page were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
 
+#### Profile updates with null
+
+Since 2026-12-27 `updateMember` refuses `null` for the nickname, full name, photo, country, description and favorite destinations, as all other update requests do. Before, `null` ended in `INTERNAL_SERVER_ERROR`.
+
+These requests were sent to the real API with a disposable database (`tl_null_558d239b83772867ede68f03`), by script and not in Postman. They used the token of a USER; every role may use this operation.
+
+```graphql
+mutation UpdateProfile($input: MemberUpdate!) {
+  updateMember(input: $input) {
+    member { _id memberNick memberFullname memberImage memberCountry memberDesc memberFavoriteDestinations }
+  }
+}
+```
+
+```json
+{ "input": { "memberFullname": null, "memberDesc": "Changed" } }
+```
+
+| `input` | Live result |
+| --- | --- |
+| As above | HTTP 200, `BAD_REQUEST` "memberFullname must be longer than or equal to 2 characters, memberFullname must be a string". The description is not saved either. |
+| `null` for one of the other five fields | HTTP 200, `BAD_REQUEST`. The message names the field, and nothing is saved. |
+| `{ "memberImage": "", "memberCountry": "", "memberDesc": "", "memberFavoriteDestinations": [] }` | HTTP 200. The four fields are empty, and the full name stays. |
+| `{ "passwordChange": null, "memberDesc": "Back again" }` | HTTP 200. The description is saved, and the password stays the same. |
+| `{ "passwordChange": null }` | HTTP 200, `BAD_REQUEST` "Provide at least one field to update!" |
+| `null` for the description, without a token | HTTP 200, `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+
+The same run sent `null` for each of the 203 optional fields in the 34 GraphQL requests that have one. None ended in a server error.
+
+To test it in Postman:
+
+1. Start your own API with a disposable database as in step 1 of [the marketplace instructions](#re-running-the-marketplace-collection-in-postman). Sign up a disposable USER and set `userToken` to its access token.
+2. Send the operation to `POST {{baseUrl}}/graphql` with `Authorization: Bearer {{userToken}}` and the inputs from the table.
+3. Clean up: stop the API, and verify the exact database name before dropping it.
+
+The database of this run was dropped after an exact-name check, and the server was stopped.
+
 ## Shared chat — live run (2026-12-26)
 
 This run followed the change that checks all recipients of a message at the same time. It covers what the [first chat run](#chat-websocket-results) did not: members who are blocked or sign out while connected, and a token that really expires after 15 minutes. All 30 checks passed.

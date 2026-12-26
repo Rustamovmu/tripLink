@@ -38,37 +38,37 @@ export class MemberUpdate {
 	@Field(() => PasswordChangeInput, { nullable: true })
 	passwordChange?: PasswordChangeInput;
 
-	@IsOptional()
+	@ValidateIf((_object, value) => value !== undefined)
 	@IsString()
 	@Length(1, 254)
 	@Field(() => String, { nullable: true })
 	memberNick?: string;
 
-	@IsOptional()
+	@ValidateIf((_object, value) => value !== undefined)
 	@IsString()
 	@Length(2, 100)
 	@Field(() => String, { nullable: true })
 	memberFullname?: string;
 
-	@IsOptional()
+	@ValidateIf((_object, value) => value !== undefined)
 	@IsString()
 	@MaxLength(500)
 	@Field(() => String, { nullable: true })
 	memberImage?: string;
 
-	@IsOptional()
+	@ValidateIf((_object, value) => value !== undefined)
 	@IsString()
 	@MaxLength(100)
 	@Field(() => String, { nullable: true })
 	memberCountry?: string;
 
-	@IsOptional()
+	@ValidateIf((_object, value) => value !== undefined)
 	@IsString()
 	@MaxLength(1000)
 	@Field(() => String, { nullable: true })
 	memberDesc?: string;
 
-	@IsOptional()
+	@ValidateIf((_object, value) => value !== undefined)
 	@IsArray()
 	@ArrayMaxSize(20)
 	@IsString({ each: true })

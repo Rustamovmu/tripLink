@@ -2327,3 +2327,16 @@ Configuration change for the three containers, a fix in one development script o
 | Built website and built API in a browser | 46 pages as visitor, USER, AGENT and ADMIN; sign-in, photo upload, booking, confirmation, payment and chat without errors |
 
 - Cleanup: the temporary servers and Chrome stopped, the disposable databases dropped after an exact-name check, and the temporary copies deleted.
+
+## Profile updates with null — 2026-12-27
+
+Fix in the API with tests and documentation. No change to the GraphQL schema, the database, the roles or the website.
+
+- **Before:** `updateMember` with `null` for the nickname, full name, photo, country, description or favorite destinations ended in `INTERNAL_SERVER_ERROR`. The input accepted `null`, but the code expected a text or a list. Nothing was saved. The website never sends `null`, so only other clients saw this.
+- **Now:** the API returns `BAD_REQUEST` and names the field, as `updateMemberByAdmin` does. All other update requests already refused `null`.
+- **Unchanged:** an empty text or list clears the photo, country, description and destinations. `passwordChange: null` means no password change.
+- **Found, not changed:** nine search filters treat `null` as a value and then return an empty list: `featured` in `getTours` and `getAllToursByAdmin`, `minimumRating` and `minimumAvailableSeats` in `getTours`, and `reviewRating` in the five review lists. The website never sends `null` there.
+- **Found, not changed:** after an unexpected error, the API sends its internal text to the client, in production too.
+- Backend files: `apps/trip-link/src/libs/dto/member/member.update.ts`, `apps/trip-link/test/auth.e2e-spec.ts` (two new tests), `docs/postman/README.md`, this log and the local `AGENTS.md`.
+- Validation: the new test for `null` failed before the change and passes now. 193 unit, 339 API and 17 batch tests, type check and non-fixing lint passed. A script sent `null` for each of the 203 optional fields in 34 GraphQL requests to the real API, before and after the change: only the six profile fields changed ([live results](postman/README.md#profile-updates-with-null)). The frontend tests were not rerun, because no website code changed.
+- Cleanup: the temporary server stopped, the disposable databases dropped after an exact-name check, and the temporary copies deleted.
