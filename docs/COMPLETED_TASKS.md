@@ -2194,3 +2194,19 @@ Change in one test file of the website with documentation. No change to the webs
 - Backend files: this log and the local `AGENTS.md`.
 - Validation: 346 frontend tests (one new), type check and format check passed. A new second was made to begin at every point where the file reads the clock: before, a test failed at 2 of 104 points, now at none of 93. The tests caught all seven deliberate mistakes in `apollo/client.ts`. The backend tests were not rerun, because no backend code changed.
 - Cleanup: the temporary copies were deleted. No server or database was used.
+
+## Website tests are faster and no longer depend on a free computer — 2026-12-26
+
+Change in the tests of the website with documentation. No change to the website itself, the API, the database, the roles or the permissions. Nestar's website has no tests, so there was no example.
+
+- **Leftover timer:** `auth-refresh` and `signed-out` stayed open for about 10 seconds after their tests, because Apollo Client waited to suggest its browser extension. Both now turn this off. Alone they take about 1 and 3 seconds instead of 11 each.
+- **Compiling once:** the helper `browsing-memory.cjs` compiled the same website files again for every test. Now it does so once for each test file. The three slowest files need 8.8 seconds of processor time instead of 15.4.
+- **Failures by chance:** the tests for the messages on bookings, members and articles waited a fixed 80 milliseconds. On a busy computer the page was sometimes not ready by then. Now they wait for 16 short rounds. When the computer is slow, the rounds take longer too.
+- **Full run:** only a little faster, because the slowest file mostly waits on purpose. With another program using most of the processor, it took 35 seconds instead of 38.
+- **For later changes:** in the message tests, use `page.message` or `until` for something that should appear, and `page.settle` when nothing should change. Do not wait a fixed time.
+- **Found, not fixed:** no test notices when the lock against sending twice in `useAction` (`Common.tsx`) is missing. This was so before as well.
+- Frontend files (`tripLInk-next`): `tests/auth-refresh.test.cjs`, `tests/signed-out.test.cjs`, `tests/helpers/browsing-memory.cjs` and `tests/helpers/message-page.cjs`.
+- Backend files: this log and the local `AGENTS.md`.
+- Validation: 346 frontend tests, type check and format check passed. In 12 runs with artificial pauses, 13 tests failed before the change and none after it; six more runs of the final files also passed. The tests caught 13 of 14 deliberate mistakes in the website; the other one is the gap above. The backend tests were not rerun, because no backend code changed.
+- Not included: splitting the slowest files so that their parts run at the same time.
+- Cleanup: the temporary copies were deleted. No server or database was used.
