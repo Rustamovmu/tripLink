@@ -2261,3 +2261,27 @@ Change in the API and the website with tests and documentation. No change to the
 - Validation: 193 unit, 335 API (one new), 17 batch and 356 frontend tests (four new). Type checks, non-fixing lint, the contract check and a production build of a temporary copy passed. The tests caught all nine deliberate mistakes in the API and all eleven in the website; one of these only after a check was made stricter. The check with the real API, a disposable database and headless Chrome passed all 33 checks ([results](postman/README.md#notice-for-agents-about-other-open-bookings)).
 - Not included: a notice for admins, and the name of the traveler on the card.
 - Cleanup: the temporary API, website and Chrome stopped, the disposable database dropped after an exact-name check, and the temporary copies deleted. `uploads/` was not used.
+
+## Booking tests split into four files — 2026-12-26
+
+Change in the API tests with documentation. No change to the app, the API, the database, the roles, the permissions or the website. Nestar has only the default test file, so there was no example.
+
+- **Before:** `booking.e2e-spec.ts` had 2,476 lines and took 254 of the 255 seconds of a full API run. All other files were finished after 137 seconds, so three of the four workers waited for it.
+- **Now:** the same 87 tests are in four files that run at the same time. Each takes 60 to 75 seconds, and a full run takes about three minutes.
+
+| File in `apps/trip-link/test/` | Content | Tests |
+| --- | --- | --- |
+| `booking.e2e-spec.ts` | Booking, seats, payment, expiry and lists | 30 |
+| `booking-tour-edits.e2e-spec.ts` | Bookings of tours that are edited or approved again | 24 |
+| `booking-cancelled-tours.e2e-spec.ts` | Bookings of cancelled tours | 14 |
+| `booking-refunds.e2e-spec.ts` | Completed trips and refunds | 19 |
+| `booking-test-support.ts` | Shared setup and helpers, no tests | – |
+
+- **Only moved:** a line-by-line comparison found no missing or changed test.
+- **Own database:** each file starts its own app with its own disposable database and removes it afterward.
+- **Same load:** still at most four files at a time. More splitting would gain almost nothing, because all four workers are now busy until the end.
+- **For later changes:** `jest booking` runs all four files, `jest booking.e2e` only the first one. Put a new booking test into the file of its topic, and a helper that several files need into `booking-test-support.ts`. A new test file calls `useBookingApp()` once in its `describe`.
+- **Limit:** in Git, the moved tests appear as new lines in the new files.
+- Backend files: the five files above, this log and the local `AGENTS.md`.
+- Validation: 335 API tests in 23 suites passed in 179 seconds. Two earlier runs of the same files in a temporary copy took 189 and 174 seconds; the first one was slower because Jest did not know the times of the new files yet. Type check and non-fixing lint passed. One deliberate mistake in the API for each of the four files was caught. The unit, batch and frontend tests were not rerun, because none of their code changed.
+- Cleanup: the temporary copies were deleted, and no test database was left behind.
