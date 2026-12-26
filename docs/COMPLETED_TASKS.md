@@ -2117,3 +2117,18 @@ Change in the chat server with tests and documentation. No change to the frames,
 - Validation: 191 unit tests in 19 suites (two new), 329 API tests in 20 suites and 17 batch tests in 3 suites. Type check, whole-repository non-fixing lint and a production build of a temporary copy passed. Seven of eight deliberate mistakes were caught. The eighth, leaving out the check for closed connections in `validRecipients`, changes nothing, because `broadcast` checks this again. The frontend tests were not rerun, because no frontend code changed.
 - Not tested: more than 20 people at once, and real Postman requests.
 - Cleanup: the temporary copies were deleted, and the tests dropped their disposable databases. `uploads/` was not used.
+
+## Live check of the shared chat — 2026-12-26
+
+Check of the running API with documentation. No change to the code, the API, the database, the roles or the website. Nestar's chat has no sign-in, so there was no example.
+
+- **Why:** the first live run of the chat never tested a blocked member and used a specially made 2-second token. The chat server has also changed since then.
+- **Result:** all 30 checks passed with two USERs, an AGENT and an ADMIN.
+  - A blocked or signed-out member gets no further messages and is disconnected at the next activity in the room.
+  - After the real 15 minutes, a member stays connected but gets no messages until the token is renewed. The history then contains the missed ones.
+- **Found, not fixed:** when a member renews the token, the room gets `info` with `joined`, although the member never left. The website ignores these frames.
+- **No Postman examples:** Postman collection files cannot hold WebSocket requests. The frames, results and steps for repeating them are in [docs/postman](postman/README.md#shared-chat--live-run-2026-12-26). A script sent them, not the Postman app.
+- Files: `docs/postman/README.md`, `docs/shared-chat.md`, this log and the local `AGENTS.md`.
+- Validation: `git diff --check` and a search for tokens in the documents. The automated tests were not rerun, because no code changed.
+- Not tested: the Postman app itself and more than one server.
+- Cleanup: the temporary API stopped, the disposable database dropped after an exact-name check, and the temporary copy deleted. `uploads/` was not used.

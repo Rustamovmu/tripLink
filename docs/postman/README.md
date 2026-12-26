@@ -1,6 +1,6 @@
-# Live Postman verification (2026-12-17 to 2026-12-23)
+# Live Postman verification (2026-12-17 to 2026-12-26)
 
-Seven live runs, two on 2026-12-17, three on 2026-12-22 and two on 2026-12-23:
+Eight live runs, two on 2026-12-17, three on 2026-12-22, two on 2026-12-23 and one on 2026-12-26:
 
 - Auth, signup, sessions and chat: this first section.
 - Marketplace areas (uploads, tours, favorites and follows, bookings and simulated payment, reviews, articles and comments, Help Center, AI assistant): [second section](#marketplace-areas--live-run-2026-12-17).
@@ -9,6 +9,7 @@ Seven live runs, two on 2026-12-17, three on 2026-12-22 and two on 2026-12-23:
 - Scheduled batch jobs (unpaid booking expiry and popularity ranking): [fifth section](#scheduled-batch-jobs--live-run-2026-12-22).
 - Emailed verification and password reset links: [sixth section](#emailed-verification-and-reset-links--live-run-2026-12-23).
 - Limit on current-password checks: [seventh section](#current-password-checks--live-run-2026-12-23).
+- Shared chat with blocked, signed-out and expired members: [last section](#shared-chat--live-run-2026-12-26).
 
 ## Auth, signup, sessions and chat
 
@@ -62,7 +63,7 @@ Endpoint `ws://<test host>/chat`. Frames as sent and received; tokens redacted.
    {"event":"error","data":{"code":"UNAUTHENTICATED","message":"Please authenticate with a valid access token"}}
    ```
 
-6. **Expiry and re-authentication (fault-injected).** Waiting 15 minutes was impractical, so this step used a 2-second token for the USER's real session, signed with the test server's throwaway secret. This is the same method `apps/trip-link/test/socket.e2e-spec.ts` uses. After expiry, `getMessages` returned the error below and the socket stayed open:
+6. **Expiry and re-authentication (fault-injected).** A later run waited for the [real expiry](#shared-chat--live-run-2026-12-26). Waiting 15 minutes was impractical here, so this step used a 2-second token for the USER's real session, signed with the test server's throwaway secret. This is the same method `apps/trip-link/test/socket.e2e-spec.ts` uses. After expiry, `getMessages` returned the error below and the socket stayed open:
 
    ```json
    {"event":"error","data":{"code":"ACCESS_TOKEN_EXPIRED","message":"Access token expired"}}
@@ -1281,3 +1282,58 @@ To measure the speed, 20,000 bookings, 5,000 members and 2,000 tours were then w
 To repeat this in Postman, follow the setup and cleanup steps in [Re-running in Postman](#re-running-in-postman). On a development database the query is safe as well, because it only reads.
 
 The roles and the tour were set directly in the disposable database, and the sign-up limit was reset there. The server was stopped, and the database was dropped after an exact-name check.
+
+## Shared chat — live run (2026-12-26)
+
+This run followed the change that checks all recipients of a message at the same time. It covers what the [first chat run](#chat-websocket-results) did not: members who are blocked or sign out while connected, and a token that really expires after 15 minutes. All 30 checks passed.
+
+A Node script sent the requests and frames to the real API with the disposable database `tl_pmchat_7c9ef05e272dd843394a996a`. It did not use the Postman app. Postman collection files cannot hold WebSocket requests, so there is no new collection; the frames are below, with tokens removed.
+
+The members were two USERs (`traveler` and `guest`), an AGENT and an ADMIN. The AGENT was promoted, and `guest` was blocked and unblocked, with `UpdateMemberByAdmin`. Only the role of the first ADMIN was set directly in the disposable database.
+
+| Situation | Live result |
+| --- | --- |
+| All four join | `presence` with `totalMembers` 4 and `totalClients` 4. Each identity has only `_id`, `memberNick`, `memberType` and `memberImage`. |
+| The AGENT sends a message | All four receive it with the same `_id`. |
+| Only spaces, or 1001 characters | `BAD_REQUEST` "Message must contain 1–1000 characters". Nobody receives anything, the history does not change and the connection stays open. |
+| The ADMIN blocks `guest` | At first nothing: the connection stays open but receives nothing. |
+| Then the AGENT sends a message | `guest` gets only `FORBIDDEN` and is closed with code 1008. The other three get the message, then `info` with `left` and `presence` with three members. |
+| `guest` connects again | `FORBIDDEN`, code 1008. |
+| The ADMIN unblocks `guest` | `guest` can join again with the same token. The history contains the missed message. |
+| `guest` signs out with `POST /auth/logout`, then the AGENT sends a message | `guest` gets only `UNAUTHENTICATED` and is closed with code 1008. The other three get the message. |
+| The token of `traveler` expires after 900 seconds, then the AGENT sends a message | `traveler` gets only `ACCESS_TOKEN_EXPIRED`, and the connection stays open. The others get the message. |
+| `traveler` calls `POST /auth/refresh` and sends `reauthenticate` | `authenticated` and a history with the missed message. After that `traveler` receives new messages again. |
+
+With three or four people online, a message reached everyone in 176 to 198 ms.
+
+**Found, not fixed:** after `reauthenticate`, the room also gets `info` with `joined`, although the member never left. This happens about every 15 minutes for each connected member. The website ignores `info` frames, so nobody sees it there, but another client could show a wrong "joined" message.
+
+The frames that `guest` and `traveler` received instead of the message:
+
+```json
+{"event":"error","data":{"code":"FORBIDDEN","message":"This account is not available"}}
+{"event":"error","data":{"code":"UNAUTHENTICATED","message":"Please authenticate with a valid access token"}}
+{"event":"error","data":{"code":"ACCESS_TOKEN_EXPIRED","message":"Access token expired"}}
+```
+
+To repeat this in Postman:
+
+1. Do steps 1 to 3 of [Re-running in Postman](#re-running-in-postman). In the [first collection](triplink-auth-sessions-live-2026-12-17.postman_collection.json), use the signup, login and promotion requests to create a USER, an AGENT and an ADMIN. Send "Signup — USER" again with another `userNick` for the second USER, and note its token and ID.
+2. Open four WebSocket requests to `ws://<host>:<port>/chat`. Send this on each one within 10 seconds, with its own token:
+
+   ```json
+   {"event":"authenticate","data":{"token":"<access token>"}}
+   ```
+
+3. Send `{"event":"message","data":"Hello"}` from the AGENT. Expect the same message with the same `_id` on all four.
+4. Send `UpdateMemberByAdmin` with the token of the ADMIN and these Variables, then another message from the AGENT. Expect `FORBIDDEN` and code 1008 on the blocked connection, and the message on the others.
+
+   ```json
+   {"input":{"memberId":"<ID of the second USER>","memberStatus":"BLOCK","expectedMemberStatus":"ACTIVE"}}
+   ```
+
+5. Leave the first USER connected until the token is older than 15 minutes. Shortly before that, sign in again as the AGENT and send `{"event":"reauthenticate","data":{"token":"<new token>"}}` on its connection. Then send a message from the AGENT. Expect only `ACCESS_TOKEN_EXPIRED` on the connection of the USER, which stays open.
+6. Sign in again as that USER, or use `POST /auth/refresh`, and send `reauthenticate` with the new token. Expect `authenticated` and a history with the missed message.
+7. Clean up as in step 6 of [Re-running in Postman](#re-running-in-postman).
+
+The server was stopped, and the database was dropped after an exact-name check.
