@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver } from '@nestjs/apollo';
+import { ApolloServerErrorCode } from '@apollo/server/errors';
 import { GraphQLFormattedError } from 'graphql';
 import { AppResolver } from './app.resolver';
 import { ComponentsModule } from './components/components.module';
@@ -25,6 +26,9 @@ const graphQLLogger = new Logger('GraphQL');
 			autoSchemaFile: true,
 			formatError: (error: GraphQLFormattedError, originalError: unknown): GraphQLFormattedError => {
 				const formattedError = formatGraphQLError(error, originalError);
+
+				// The client left before the answer, for example to another page. A started action still finishes.
+				if (formattedError.extensions?.code === ApolloServerErrorCode.REQUEST_ABORTED) return formattedError;
 
 				graphQLLogger.error(`${String(formattedError.extensions?.code)}: ${formattedError.message}`);
 				return formattedError;

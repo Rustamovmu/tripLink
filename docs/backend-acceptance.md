@@ -566,3 +566,32 @@ One quick test from each of the twelve suites, four suites at a time:
 The empty databases from the "before" and "helper only" rounds were dropped by exact name. Unit tests were not rerun because only integration test cleanup and documentation changed.
 
 **Limit.** `dropTestDatabase` still stops waiting after 10 seconds, so that a stalled cluster cannot fail a suite whose tests passed. A longer stall can still leave one empty database.
+
+## Apollo Server 6 and GraphQL 17 — 2026-12-27
+
+Dependency upgrade; details and changed files are in [completed tasks](COMPLETED_TASKS.md#apollo-server-6-and-graphql-17--2026-12-27). The GraphQL schema is identical, and existing Postman requests work unchanged.
+
+### Behavior changes for clients and Postman
+
+- GraphQL's own English error texts changed, for example `Variable "$input" has invalid value at .page: Int cannot represent non-integer value: "1"`. HTTP status and `extensions.code` stay the same.
+- A subscription request now returns the code `GRAPHQL_VALIDATION_FAILED` instead of `BAD_REQUEST`, still with HTTP 400. The API has no subscriptions.
+- Manipulated upload requests that attach a file inside another file now return HTTP 400 `BAD_REQUEST`.
+- When the client disconnects, the server stops preparing the answer. An action that has started still finishes.
+
+Postman check: POST `/graphql`, no token. Query `query T($input: ToursInquiry!) { getTours(input: $input) { metaCounter { total } } }`. Variables `{ "input": { "page": 1, "limit": 5, "search": {} } }` return HTTP 200 with data. With `"page": "1"` the request returns HTTP 400 `BAD_USER_INPUT` with the text above. The query only reads, so there is nothing to clean up.
+
+### Validation
+
+| Check | Result |
+| --- | --- |
+| Type check, whole-repository non-fixing lint | Passed |
+| Full unit run | 193 tests / 19 suites passed |
+| Full API integration run | 337 tests / 23 suites passed (207 s) |
+| Full batch integration run, alongside the API run | 17 tests / 3 suites passed |
+| Printed schema, before and after | Identical |
+| 104 equal requests to the old and the new API as real servers | 87 answers identical, 17 with the changed texts above |
+| 72 bookings, confirmations, payments and cancellations with a broken connection | All completed; seats, counters and payment data correct, as with the old API |
+| `npm ci`, build and start of both apps on Node 22.24 with npm 10.9.4 | Passed |
+| `npm audit --omit=dev` | 0 advisories |
+
+No live Postman request was run or saved. These are automated results.

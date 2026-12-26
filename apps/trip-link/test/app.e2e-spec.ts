@@ -1,12 +1,15 @@
 import './auth-test-support';
 import { listenOnLoopback } from './test-server';
 import { dropTestDatabase, INDEX_SETUP_TIMEOUT_MS, waitForIndexes } from './test-database';
+import { request as httpRequest, Server, ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { Test } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import request from 'supertest';
 import { AppModule } from './../src/app.module';
+import { MemberService } from './../src/components/member/member.service';
 
 jest.setTimeout(60000);
 
@@ -37,6 +40,58 @@ describe('AppController (isolated e2e)', () => {
 
 	it('serves the TripLink welcome response', async () => {
 		await request(app.getHttpServer()).get('/').expect(200).expect('Welcome to the Trip Link API!');
+	});
+
+	describe('when the client leaves before the answer', () => {
+		let error: jest.SpyInstance;
+		beforeEach(() => {
+			error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+		});
+		afterEach(() => jest.restoreAllMocks());
+
+		it('completes the started action and logs no error', async () => {
+			const server = app.getHttpServer() as Server;
+			const members = app.get(MemberService);
+			const signup = members.signup.bind(members) as MemberService['signup'];
+			let start!: () => void;
+			let leave!: () => void;
+			const started = new Promise<void>((resolve) => (start = resolve));
+			const left = new Promise<void>((resolve) => (leave = resolve));
+			const action = jest.spyOn(members, 'signup').mockImplementation(async (...values) => {
+				start();
+				await left;
+				return signup(...values);
+			});
+			server.once('request', (_request, response: ServerResponse) => response.once('close', leave));
+
+			const client = httpRequest({
+				host: '127.0.0.1',
+				port: (server.address() as AddressInfo).port,
+				path: '/graphql',
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:3000', 'X-TripLink-Auth': '1' },
+			});
+			client.on('error', () => undefined);
+			client.end(
+				JSON.stringify({
+					query: 'mutation Signup($input: MemberInput!) { signup(input: $input) { member { _id } } }',
+					variables: { input: { memberNick: 'left-early', memberPassword: 'correct-horse-battery' } },
+				}),
+			);
+			await started;
+			client.destroy();
+			await left;
+			await action.mock.results[0].value;
+
+			expect(await connection.collection('members').countDocuments({ memberNick: 'left-early' })).toBe(1);
+			expect(error.mock.calls).toEqual([]);
+		});
+
+		it('still logs the errors of other requests', async () => {
+			await request(app.getHttpServer()).post('/graphql').send({ query: '{ getCurrentMember { _id } }' }).expect(200);
+
+			expect(error).toHaveBeenCalledWith('UNAUTHENTICATED: You are not authenticated, please login first!');
+		});
 	});
 
 	afterAll(async () => {

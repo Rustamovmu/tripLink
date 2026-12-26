@@ -4,7 +4,7 @@ import { AuthCookieService } from '../auth/auth-cookie.service';
 import { UseGuards } from '@nestjs/common';
 import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { GraphQLScalarType } from 'graphql';
-import GraphQLUploadModule from 'graphql-upload/GraphQLUpload.js';
+import GraphQLUploadModule from 'graphql-upload/GraphQLUpload.mjs';
 import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
 import { AuthPayload, Member, Members } from '../../libs/dto/member/member';
 import { MemberAdminUpdate, MemberUpdate } from '../../libs/dto/member/member.update';

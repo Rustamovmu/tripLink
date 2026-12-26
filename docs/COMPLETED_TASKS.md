@@ -2285,3 +2285,21 @@ Change in the API tests with documentation. No change to the app, the API, the d
 - Backend files: the five files above, this log and the local `AGENTS.md`.
 - Validation: 335 API tests in 23 suites passed in 179 seconds. Two earlier runs of the same files in a temporary copy took 189 and 174 seconds; the first one was slower because Jest did not know the times of the new files yet. Type check and non-fixing lint passed. One deliberate mistake in the API for each of the four files was caught. The unit, batch and frontend tests were not rerun, because none of their code changed.
 - Cleanup: the temporary copies were deleted, and no test database was left behind.
+
+## Apollo Server 6 and GraphQL 17 — 2026-12-27
+
+Dependency upgrade of the API with small code changes, tests and documentation. No change to the GraphQL schema, the database, the roles or the permissions.
+
+- **Why:** Apollo Server 5 required a version of `@graphql-tools/utils` with a known weakness (GHSA-c4qx-w738-7hr3). Production packages now have no known advisory.
+- **Packages:** `@apollo/server` 5.5.4 → 6.0.1, `graphql` 16.15.0 → 17.1.0, `@as-integrations/express5` 1.1.2 → 2.0.0, `@nestjs/apollo` and `@nestjs/graphql` 14.2.2 → 14.3.0, `graphql-upload` 15.0.2 → 18.0.3.
+- **Override:** `@nestjs/apollo` 14.3.0 officially supports only Apollo Server 5. The override in `package.json` lets it use version 6. Remove it when `@nestjs/apollo` names version 6 itself. The old override for `graphql-upload` is gone.
+- **Uploads:** `graphql-upload` 18 also fixes two weaknesses that `npm audit` did not list (GHSA-5vm7-vc2x-p3w2 and GHSA-qwwm-252j-9whw). Its files are now imported as `.mjs`.
+- **Visitors who leave:** Apollo Server 6 reports `REQUEST_ABORTED` when a client leaves before the answer. The website cancels requests when a visitor changes the page, so the log would have filled with false errors. The API does not log this code. Started actions still finish completely.
+- **Error texts:** only GraphQL's own English texts changed ([list](backend-acceptance.md#apollo-server-6-and-graphql-17--2026-12-27)).
+- **Node:** the apps need Node 22.18 or later. The server image `node:22-bookworm-slim` may be cached in an older version; run `docker compose pull` before the deployment.
+- **Jest:** the three Jest configurations load `graphql/index.mjs` first (`setupFiles`). Without it, most test files fail with "Cannot require() ES Module in a cycle".
+- **Lock file:** `npm install` with npm 11 removes `node_modules/mongoose/node_modules/gcp-metadata` from `package-lock.json`, and `npm ci` with npm 10, as on the server, then fails with "Missing: gcp-metadata@7.0.1 from lock file". This was already so before the upgrade. The entry was put back by hand; do this after every `npm install`, or install with npm 10.
+- **Website:** `npm run validate:contracts` in `tripLInk-next` fails with the new API until `scripts/validate-contracts.cjs` is adapted. The website itself is not affected.
+- Backend files: `package.json`, `package-lock.json`, `apps/trip-link/src/app.module.ts`, `apps/trip-link/src/components/member/member.resolver.ts`, `apps/trip-link/src/libs/utils/graphql-upload.ts`, `apps/trip-link/test/app.e2e-spec.ts` (two new tests), `apps/trip-link/test/jest-e2e.json`, `apps/batch/test/jest-e2e.json`, `README.md`, `docs/account-security.md`, `docs/backend-acceptance.md`, this log and the local `AGENTS.md`.
+- Validation: 193 unit, 337 API and 17 batch tests, and the checks in [backend acceptance](backend-acceptance.md#apollo-server-6-and-graphql-17--2026-12-27). The frontend tests were not rerun, because no website code changed.
+- Cleanup: the temporary servers stopped and the disposable databases dropped after an exact-name check.

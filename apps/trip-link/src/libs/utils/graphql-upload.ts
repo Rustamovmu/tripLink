@@ -1,6 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import graphqlUploadExpressModule from 'graphql-upload/graphqlUploadExpress.js';
+import graphqlUploadExpressModule from 'graphql-upload/graphqlUploadExpress.mjs';
 
 // graphql-upload ships JavaScript without TypeScript declarations.
 const graphqlUploadExpress = graphqlUploadExpressModule as (options: {
@@ -8,7 +8,7 @@ const graphqlUploadExpress = graphqlUploadExpressModule as (options: {
 	maxFiles: number;
 }) => RequestHandler;
 
-// graphql-upload 15 (busboy 1) rejects files of maxFileSize bytes, so 15000001 keeps 15,000,000 bytes allowed.
+// graphql-upload (busboy 1) rejects files of maxFileSize bytes, so 15000001 keeps 15,000,000 bytes allowed.
 export const UPLOAD_MAX_FILE_SIZE = 15000001;
 export const UPLOAD_MAX_FILES = 10;
 
