@@ -202,6 +202,52 @@ describe('Review eligibility, ratings and moderation (e2e)', () => {
 		expect(result.data?.[action].list.map((row) => row._id)).toEqual([review._id]);
 	});
 
+	describe('the admin list', () => {
+		const id = () => new Types.ObjectId();
+		const [tour, guide, traveler] = [id(), id(), id()];
+		// From oldest to newest. Every filter has to leave out at least one of them.
+		const reviews = [
+			{ tourId: tour, agentId: guide, userId: traveler, reviewRating: 5, reviewStatus: 'ACTIVE' },
+			{ tourId: tour, agentId: guide, userId: id(), reviewRating: 3, reviewStatus: 'HIDDEN' },
+			{ tourId: id(), agentId: guide, userId: traveler, reviewRating: 3, reviewStatus: 'DELETE' },
+			{ tourId: id(), agentId: id(), userId: traveler, reviewRating: 4, reviewStatus: 'ACTIVE' },
+		].map((review, index) => ({ ...review, _id: id(), bookingId: id(), createdAt: new Date(2026, 0, index + 1) }));
+		const list = (input: Record<string, unknown>, token = admin.token) =>
+			graphql<{ getAllReviewsByAdmin: { list: ReviewResult[]; metaCounter: Array<{ total: number }> } }>(
+				'query Reviews($input: AllReviewsInquiry!) { getAllReviewsByAdmin(input: $input) { list { _id } metaCounter { total } } }',
+				{ input: { page: 1, limit: 10, search: {}, ...input } },
+				token,
+			);
+		const find = async (input: Record<string, unknown>) => {
+			const rows = (await list(input)).data?.getAllReviewsByAdmin;
+			return [rows?.list.map((row) => reviews.findIndex(({ _id }) => _id.equals(row._id))), rows?.metaCounter];
+		};
+		beforeAll(() => connection.collection('reviews').insertMany(reviews));
+
+		it.each([
+			['status', { agentId: guide, reviewStatus: 'HIDDEN' }, [1]],
+			['rating', { agentId: guide, reviewRating: 3 }, [2, 1]],
+			['booking', { bookingId: reviews[0].bookingId }, [0]],
+			['traveler', { userId: traveler }, [3, 2, 0]],
+			['agent', { agentId: guide }, [2, 1, 0]],
+			['tour', { tourId: tour }, [1, 0]],
+		])('filters by %s, newest first', async (_filter, search, positions) => {
+			expect(await find({ search })).toEqual([positions, [{ total: positions.length }]]);
+		});
+
+		it('returns single pages in the chosen order with the total of all pages', async () => {
+			const input = { limit: 2, sort: 'reviewRating', direction: 'ASC', search: { userId: traveler } };
+			expect(await find({ ...input, page: 1 })).toEqual([[2, 3], [{ total: 3 }]]);
+			expect(await find({ ...input, page: 2 })).toEqual([[0], [{ total: 3 }]]);
+		});
+
+		it('is refused for everyone but admins', async () => {
+			for (const token of [user.token, agent.token])
+				expect((await list({}, token)).errors?.[0].extensions?.code).toBe('FORBIDDEN');
+			expect((await list({}, '')).errors?.[0].extensions?.code).toBe('UNAUTHENTICATED');
+		});
+	});
+
 	it('retains existing reviews after a live simulated refund but rejects new ones', async () => {
 		const tour = await fixtureTour();
 		const booking = await fixtureBooking(tour);

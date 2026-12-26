@@ -15,6 +15,7 @@ jest.setTimeout(30000);
 type Actor = { id: string; nick: string; token: string };
 type Result<T> = { data?: T | null; errors?: Array<{ message: string; extensions?: { code?: string } }> };
 type LoginResult = { accessToken: string; member: { _id: string } };
+type MemberList = { list: Array<{ memberNick: string }>; metaCounter: Array<{ total: number }> };
 type CurrentMemberResult = {
 	getCurrentMember: {
 		_id: string;
@@ -42,7 +43,9 @@ describe('Current-account authorization (e2e)', () => {
 	let controller: Actor;
 	const password = 'TestPass123!';
 	const checkQuery = 'query { checkAuth }';
-	const adminQuery = 'query Members($input: MembersInquiry!) { getAllMembersByAdmin(input: $input) { list { _id } } }';
+	const adminQuery = `query Members($input: MembersInquiry!) {
+		getAllMembersByAdmin(input: $input) { list { memberNick } metaCounter { total } }
+	}`;
 	const profileQuery = 'query Profile($memberId: String!) { getMember(memberId: $memberId) { _id } }';
 	const currentMemberQuery = `query GetCurrentMember {
 		getCurrentMember {
@@ -454,6 +457,36 @@ describe('Current-account authorization (e2e)', () => {
 		});
 	});
 
+	describe('the member list for admins', () => {
+		// From oldest to newest. No other account in this file has "list-" in its name.
+		const members = [
+			{ memberNick: 'list-clara', memberFullname: 'Clara Kim', memberType: 'AGENT', memberStatus: 'DELETE' },
+			{ memberNick: 'list-amina', memberFullname: 'Amina Kim', memberType: 'USER', memberStatus: 'ACTIVE' },
+			{ memberNick: 'list-bek', memberFullname: 'Bek (Seoul)', memberType: 'AGENT', memberStatus: 'ACTIVE' },
+		].map((member, index) => ({ ...member, createdAt: new Date(2026, 0, index + 1) }));
+		const find = async (input: Record<string, unknown>) => {
+			const rows = (await listMembers(admin.token, input)).data?.getAllMembersByAdmin;
+			return [rows?.list.map((row) => row.memberNick), rows?.metaCounter];
+		};
+		beforeAll(() => connection.collection('members').insertMany(members));
+
+		it.each([
+			['role', { text: 'list-', memberType: 'AGENT' }, ['list-bek', 'list-clara']],
+			['status', { text: 'list-', memberStatus: 'DELETE' }, ['list-clara']],
+			['username', { text: ' LIST-A ' }, ['list-amina']],
+			['full name', { text: 'kim' }, ['list-amina', 'list-clara']],
+			['special character', { text: '(' }, ['list-bek']],
+		])('filters by %s, newest first', async (_filter, search, nicks) => {
+			expect(await find({ search })).toEqual([nicks, [{ total: nicks.length }]]);
+		});
+
+		it('returns single pages in the chosen order with the total of all pages', async () => {
+			const input = { limit: 2, sort: 'memberNick', direction: 'ASC', search: { text: 'list-' } };
+			expect(await find({ ...input, page: 1 })).toEqual([['list-amina', 'list-bek'], [{ total: 3 }]]);
+			expect(await find({ ...input, page: 2 })).toEqual([['list-clara'], [{ total: 3 }]]);
+		});
+	});
+
 	async function signup(role: MemberType): Promise<Actor> {
 		const nick = `${role.toLowerCase()}-${new Types.ObjectId().toHexString().slice(-8)}`;
 		const result = await graphql<{ signup: LoginResult }>(
@@ -496,8 +529,12 @@ describe('Current-account authorization (e2e)', () => {
 		);
 	}
 
-	function listMembers(token: string) {
-		return graphql(adminQuery, { input: { page: 1, limit: 10, search: {} } }, token);
+	function listMembers(token: string, input: Record<string, unknown> = {}) {
+		return graphql<{ getAllMembersByAdmin: MemberList }>(
+			adminQuery,
+			{ input: { page: 1, limit: 10, search: {}, ...input } },
+			token,
+		);
 	}
 
 	async function graphql<T>(
