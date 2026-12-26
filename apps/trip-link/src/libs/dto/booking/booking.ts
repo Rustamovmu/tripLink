@@ -95,6 +95,10 @@ export class Booking {
 
 	@Field(() => Member, { nullable: true })
 	userData?: Member;
+
+	/** Only in the list of agents: what else the same traveler has open for the same departure. */
+	@Field(() => [Booking], { nullable: true })
+	otherOpenBookings?: Booking[];
 }
 
 @ObjectType()

@@ -2244,3 +2244,20 @@ Change in the API and the website with tests and documentation. No change to the
 - Validation: 193 unit, 334 API (one new), 17 batch and 352 frontend tests (five new). Type checks, non-fixing lint, the contract check and a production build of a temporary copy passed. The tests caught all four deliberate mistakes in the API and 15 of 16 in the website; the other one has no effect, because Apollo Client already handles that error itself. The hint tests also passed in 12 runs under load. The check with the real API, a disposable database and headless Chrome passed all 45 checks ([results](postman/README.md#hint-for-a-second-open-booking)).
 - Not included: a notice for agents that two requests come from the same traveler.
 - Cleanup: the temporary API, website and Chrome stopped, the disposable database dropped after an exact-name check, and the temporary copies deleted. `uploads/` was not used.
+
+## Notice for agents about other open bookings of a traveler — 2026-12-26
+
+Change in the API and the website with tests and documentation. No change to the database, the roles or the permissions. Nestar has no bookings, so there was no example.
+
+- **Before:** an agent could not see that two requests came from the same traveler, because the booking card does not show who booked. If the agent confirmed both, both took seats.
+- **Now:** a request that the agent can confirm shows the traveler's other open bookings for the same departure, with code, people and status. The notice is translated into Korean and Uzbek.
+- **Only a notice:** the agent can still confirm both, because travelers cannot add people to a booking and may need a second one.
+- **Always complete:** the API finds the other bookings, so a filter or another page of the list does not hide them.
+- **API:** each booking in `getAgentBookings` has the new field `otherOpenBookings` with the traveler's other `PENDING` and `CONFIRMED` bookings at this agent for this departure. In the lists of travelers and admins it is `null`.
+- **Order:** update the API before the website. The old API refuses the new field, so agents could not load their bookings at all.
+- **Limit:** when a traveler books again while the agent's list is open, the notice appears after the list loads again. This also happens after every action.
+- Backend files: `apps/trip-link/src/libs/dto/booking/booking.ts`, `apps/trip-link/src/components/booking/booking.service.ts`, `apps/trip-link/test/booking.e2e-spec.ts`, `docs/postman/README.md`, this log and the local `AGENTS.md`.
+- Frontend files (`tripLInk-next`): `libs/types/triplink/index.ts`, `apollo/user/triplink.ts`, `libs/components/triplink/Bookings.tsx`, `public/locales/{en,kr,uz}/common.json` (two new texts each) and `tests/booking-messages.test.cjs`.
+- Validation: 193 unit, 335 API (one new), 17 batch and 356 frontend tests (four new). Type checks, non-fixing lint, the contract check and a production build of a temporary copy passed. The tests caught all nine deliberate mistakes in the API and all eleven in the website; one of these only after a check was made stricter. The check with the real API, a disposable database and headless Chrome passed all 33 checks ([results](postman/README.md#notice-for-agents-about-other-open-bookings)).
+- Not included: a notice for admins, and the name of the traveler on the card.
+- Cleanup: the temporary API, website and Chrome stopped, the disposable database dropped after an exact-name check, and the temporary copies deleted. `uploads/` was not used.

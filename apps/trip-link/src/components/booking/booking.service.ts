@@ -8,7 +8,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { type ClientSession, isValidObjectId, Model, Types } from 'mongoose';
+import { type ClientSession, isValidObjectId, Model, type PipelineStage, Types } from 'mongoose';
 import {
 	AgentBookingsInquiry,
 	AllBookingsInquiry,
@@ -48,6 +48,27 @@ type TourDocumentShape = Omit<Tour, 'agentId' | 'tourAvailableDates'> & {
 	}>;
 	__v?: number;
 };
+
+// For the list of agents: what else the same traveler has open for the same departure, the oldest booking first.
+const otherOpenBookings = (agentId: Types.ObjectId): PipelineStage.Lookup => ({
+	$lookup: {
+		from: 'bookings',
+		localField: 'userId',
+		foreignField: 'userId',
+		let: { bookingId: '$_id', departureId: '$tourDateId' },
+		pipeline: [
+			{
+				$match: {
+					agentId,
+					bookingStatus: { $in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
+					$expr: { $and: [{ $eq: ['$tourDateId', '$$departureId'] }, { $ne: ['$_id', '$$bookingId'] }] },
+				},
+			},
+			{ $sort: { createdAt: 1 } },
+		],
+		as: 'otherOpenBookings',
+	},
+});
 
 @Injectable()
 export class BookingService {
@@ -387,7 +408,12 @@ export class BookingService {
 		if (input.search.bookingStatus) match.bookingStatus = input.search.bookingStatus;
 		if (input.search.paymentStatus) match.paymentStatus = input.search.paymentStatus;
 		if (input.search.tourId) match.tourId = new Types.ObjectId(input.search.tourId);
-		return this.aggregateBookings(match, input, [{ localField: 'agentId', dataField: 'agentData' }], true);
+		return this.aggregateBookings(
+			match,
+			input,
+			[{ localField: 'agentId', dataField: 'agentData' }],
+			[HIDE_UNAPPROVED_TOUR],
+		);
 	}
 
 	public async getAgentBookings(agentId: string, input: AgentBookingsInquiry): Promise<Bookings> {
@@ -398,11 +424,17 @@ export class BookingService {
 		const member = await this.memberService.getMember(agentId);
 		if (member.memberType !== MemberType.AGENT) throw new ForbiddenException(Message.NOT_ALLOWED_REQUEST);
 
-		const match: Record<string, unknown> = { agentId: new Types.ObjectId(agentId) };
+		const agent = new Types.ObjectId(agentId);
+		const match: Record<string, unknown> = { agentId: agent };
 		if (input.search.bookingStatus) match.bookingStatus = input.search.bookingStatus;
 		if (input.search.paymentStatus) match.paymentStatus = input.search.paymentStatus;
 		if (input.search.tourId) match.tourId = new Types.ObjectId(input.search.tourId);
-		return this.aggregateBookings(match, input, [{ localField: 'userId', dataField: 'userData' }]);
+		return this.aggregateBookings(
+			match,
+			input,
+			[{ localField: 'userId', dataField: 'userData' }],
+			[otherOpenBookings(agent)],
+		);
 	}
 
 	public async rejectBooking(agentId: string, input: BookingRejectionInput): Promise<Booking> {
@@ -830,7 +862,7 @@ export class BookingService {
 			localField: 'agentId' | 'userId';
 			dataField: 'agentData' | 'userData';
 		}>,
-		approvedToursOnly = false,
+		stages: PipelineStage.FacetPipelineStage[] = [],
 	): Promise<Bookings> {
 		const sortField = input.sort ?? 'createdAt';
 		const sortDirection = input.direction ?? Direction.DESC;
@@ -872,7 +904,7 @@ export class BookingService {
 								},
 							},
 							{ $unwind: { path: '$tourData', preserveNullAndEmptyArrays: true } },
-							...(approvedToursOnly ? [HIDE_UNAPPROVED_TOUR] : []),
+							...stages,
 							...memberStages,
 						],
 						metaCounter: [{ $count: 'total' }],

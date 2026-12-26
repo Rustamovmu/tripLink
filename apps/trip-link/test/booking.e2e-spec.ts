@@ -382,6 +382,109 @@ describe('Booking lifecycle and availability (e2e)', () => {
 		expect((await find({ tourId: 'first' }, user.token)).errors?.[0].extensions?.code).toBe('BAD_REQUEST');
 	});
 
+	it('shows agents the other open bookings of the same traveler for the same departure', async () => {
+		const tour = await createTour(10);
+		const otherDate = new Types.ObjectId();
+		const tours = connection.collection<{ tourAvailableDates: object[] }>('tours');
+		await tours.updateOne(
+			{ _id: new Types.ObjectId(tour.id) },
+			{
+				$push: {
+					tourAvailableDates: {
+						_id: otherDate,
+						startDate: tour.startDate,
+						endDate: tour.endDate,
+						availableSeats: 10,
+					},
+				},
+			},
+		);
+		const first = await createBooking(tour, 1);
+		const second = await createBooking(tour, 2);
+		const rejected = await createBooking(tour, 1);
+		const otherDeparture = await createBooking({ ...tour, dateId: otherDate.toHexString() }, 1);
+		const stranger = await inputAction(
+			'createBooking',
+			'BookingInput',
+			{ tourId: tour.id, tourDateId: tour.dateId, numberOfPeople: 1 },
+			otherUser.token,
+		);
+		const strangerId = stranger.data!.createBooking._id;
+		const rejection = { bookingId: rejected._id, rejectionReason: 'No more rooms' };
+		const decisions = [
+			await inputAction('rejectBooking', 'BookingRejectionInput', rejection, agent.token),
+			await bookingAction('confirmBooking', first._id, agent.token),
+		];
+		expect(decisions.map((result) => result.errors)).toEqual([undefined, undefined]);
+		// Cannot happen through the API. It proves that an agent never gets the booking of another agent.
+		const bookings = connection.collection<StoredBooking>('bookings');
+		const stored = await bookings.findOne({ _id: new Types.ObjectId(second._id) });
+		const foreign = { ...stored!, _id: new Types.ObjectId(), bookingCode: 'TL-FOREIGN', agentId: new Types.ObjectId() };
+		await bookings.insertOne(foreign);
+
+		type Row = { _id: string; otherOpenBookings: Array<{ _id: string }> | null };
+		const list = async (action: string, type: string, token: string, input: object = {}) => {
+			const result = await graphql<Record<string, { list: Row[] }>>(
+				`
+					query Bookings($input: ${type}!) {
+						${action}(input: $input) {
+							list {
+								_id
+								otherOpenBookings {
+									_id
+									bookingCode
+									numberOfPeople
+									bookingStatus
+									paymentStatus
+								}
+							}
+						}
+					}
+				`,
+				{ input: { page: 1, limit: 100, search: { tourId: tour.id }, ...input } },
+				token,
+			);
+			expect(result.errors).toBeUndefined();
+			return result.data![action].list;
+		};
+		const others = async (input?: object) =>
+			(await list('getAgentBookings', 'AgentBookingsInquiry', agent.token, input)).map((booking) => [
+				booking._id,
+				booking.otherOpenBookings?.map(({ _id }) => _id),
+			]);
+		// The newest booking comes first in the list, and the oldest one in the field.
+		expect(await others()).toEqual([
+			[strangerId, []],
+			[otherDeparture._id, []],
+			[rejected._id, [first._id, second._id]],
+			[second._id, [first._id]],
+			[first._id, [second._id]],
+		]);
+		// The other booking counts even when a filter or another page hides it.
+		expect(await others({ search: { tourId: tour.id, bookingStatus: 'CONFIRMED' } })).toEqual([
+			[first._id, [second._id]],
+		]);
+		expect(await others({ page: 4, limit: 1 })).toEqual([[second._id, [first._id]]]);
+		const [, , , row] = await list('getAgentBookings', 'AgentBookingsInquiry', agent.token);
+		expect(row.otherOpenBookings).toEqual([
+			{
+				_id: first._id,
+				bookingCode: expect.stringMatching(/^TL-/) as string,
+				numberOfPeople: 1,
+				bookingStatus: 'CONFIRMED',
+				paymentStatus: 'UNPAID',
+			},
+		]);
+		for (const [action, type, token] of [
+			['getMyBookings', 'MyBookingsInquiry', user.token],
+			['getAllBookingsByAdmin', 'AllBookingsInquiry', adminToken],
+		]) {
+			const rows = await list(action, type, token);
+			expect(rows.length).toBeGreaterThanOrEqual(4);
+			expect(rows.every((booking) => booking.otherOpenBookings === null)).toBe(true);
+		}
+	});
+
 	it('names missing seats and departed dates when a booking cannot be created or confirmed', async () => {
 		const seatsError = {
 			message: 'This departure does not have enough seats left or can no longer be booked.',

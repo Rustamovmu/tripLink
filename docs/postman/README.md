@@ -1331,6 +1331,52 @@ To repeat the requests in Postman, follow the setup and cleanup steps in [Re-run
 
 The roles and the tours were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
 
+#### Notice for agents about other open bookings
+
+Later on 2026-12-26 the bookings in `getAgentBookings` got the field `otherOpenBookings`: the other `PENDING` and `CONFIRMED` bookings of the same traveler for the same departure, the oldest first. The agent's booking cards of `tripLInk-next` show them.
+
+These requests were sent to the real API with a disposable database (`tl_notice_30d36948958055fac32cce7f`), by script and not in Postman. For one departure, the USER had a paid booking for 2 people, a rejected booking and a new request for 3 people. The USER also had a request for another departure, and another USER had one for the first departure.
+
+```graphql
+query AgentBookings($input: AgentBookingsInquiry!) {
+  getAgentBookings(input: $input) {
+    list {
+      bookingCode numberOfPeople bookingStatus paymentStatus
+      otherOpenBookings { bookingCode numberOfPeople bookingStatus paymentStatus }
+    }
+    metaCounter { total }
+  }
+}
+```
+
+```json
+{ "input": { "page": 1, "limit": 20, "search": { "tourId": "<tour ID>", "bookingStatus": "PENDING" } } }
+```
+
+| Request | Live result |
+| --- | --- |
+| With the token of the AGENT | Three requests. The one for 3 people names the paid booking, although the filter hides it. The rejected booking is not named. The other two requests have an empty `otherOpenBookings`. |
+| With the token of another AGENT, without `bookingStatus` | Empty `list` and empty `metaCounter` |
+| With the token of the USER | `FORBIDDEN` "Allowed only for members with specific roles!" |
+| Without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+| The same field in `getMyBookings` (USER) or `getAllBookingsByAdmin` (ADMIN) | `otherOpenBookings` is `null` in every booking |
+
+The page was checked in the same run with a production build of a temporary copy of the frontend in headless Chrome: in English, Korean and Uzbek, each at 320, 390 and 1100px. All 33 checks passed.
+
+| Action | Live result |
+| --- | --- |
+| The agent opens "Tour bookings". The traveler's first request is on page 2. | The second request on page 1 shows "Other open bookings of this traveler for this departure:" with the code, people and status of the first one, translated, above the reason and the buttons. |
+| The agent opens page 2 | The first request names the second one. Requests for another departure or from another traveler have no notice. |
+| The agent confirms the first request | "Saved". The confirmed booking has no notice. |
+| The traveler pays, and the agent opens the page again | The other request shows "Confirmed / Paid" and can still be confirmed. |
+| The agent filters by pending bookings | The notice stays, although the paid booking is hidden. |
+| The agent rejects the second request, and the traveler sends a third one | The third one names only the paid booking. |
+| The traveler opens "My bookings", or an admin opens the bookings | No notice, and the page does not ask for the field. |
+
+To repeat the requests in Postman, follow the setup and cleanup steps in [Re-running in Postman](#re-running-in-postman). On a development database the query is safe as well, because it only reads.
+
+The roles, the tours and twelve rejected bookings that fill the first page were set directly in the disposable database, and the sign-up limit was reset there. The servers and Chrome were stopped, and the database was dropped after an exact-name check.
+
 ## Shared chat — live run (2026-12-26)
 
 This run followed the change that checks all recipients of a message at the same time. It covers what the [first chat run](#chat-websocket-results) did not: members who are blocked or sign out while connected, and a token that really expires after 15 minutes. All 30 checks passed.
