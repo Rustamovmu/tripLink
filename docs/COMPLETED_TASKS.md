@@ -2180,3 +2180,17 @@ Change in the website with tests and documentation. No change to the API, the da
 - Validation: 345 frontend tests (11 new). Type check, non-fixing lint and a production build of a temporary copy passed. The tests caught 17 of 18 deliberate mistakes; the other one has no effect, because the reason is already saved at that point. The check with the real API, a disposable database and headless Chrome passed all 33 checks, in all three languages at 320, 390 and 1100px ([results](postman/README.md#blocked-members-leave-the-chat-at-once)). The backend tests were not rerun, because no backend code changed.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, website and Chrome stopped, the disposable database dropped after an exact-name check, and the temporary copies deleted. `uploads/` was not used.
+
+## Sign-in test no longer fails by chance — 2026-12-26
+
+Change in one test file of the website with documentation. No change to the website itself, the API, the database, the roles or the permissions. Nestar's website has no tests, so there was no example.
+
+- **Before:** the test "Apollo never refreshes permission errors and never retries expiry twice" sometimes failed. Its stand-in created a new token on every read. When a new second began between two reads, the tokens differed, and the website correctly assumed that another request had already renewed the token.
+- **Now:** the stand-in keeps one token until it is renewed, as the website does.
+- **New test:** if another request has already renewed the token, the website uses that token and does not renew it again. No sign-in test checked this before.
+- **For later changes:** a stand-in for `getJwtToken` must return the same token until the test renews it.
+- **Found, not fixed:** after its tests finish, `tests/auth-refresh.test.cjs` stays open for about 10 more seconds because of a timer in Apollo Client. This makes the full run slower, but no result is wrong.
+- Frontend file (`tripLInk-next`): `tests/auth-refresh.test.cjs`.
+- Backend files: this log and the local `AGENTS.md`.
+- Validation: 346 frontend tests (one new), type check and format check passed. A new second was made to begin at every point where the file reads the clock: before, a test failed at 2 of 104 points, now at none of 93. The tests caught all seven deliberate mistakes in `apollo/client.ts`. The backend tests were not rerun, because no backend code changed.
+- Cleanup: the temporary copies were deleted. No server or database was used.
