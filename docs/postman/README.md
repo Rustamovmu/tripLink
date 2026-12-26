@@ -1296,7 +1296,7 @@ The members were two USERs (`traveler` and `guest`), an AGENT and an ADMIN. The 
 | All four join | `presence` with `totalMembers` 4 and `totalClients` 4. Each identity has only `_id`, `memberNick`, `memberType` and `memberImage`. |
 | The AGENT sends a message | All four receive it with the same `_id`. |
 | Only spaces, or 1001 characters | `BAD_REQUEST` "Message must contain 1–1000 characters". Nobody receives anything, the history does not change and the connection stays open. |
-| The ADMIN blocks `guest` | At first nothing: the connection stays open but receives nothing. |
+| The ADMIN blocks `guest` | At first nothing: the connection stays open but receives nothing. Since later that day it is [closed at once](#blocked-members-leave-the-chat-at-once). |
 | Then the AGENT sends a message | `guest` gets only `FORBIDDEN` and is closed with code 1008. The other three get the message, then `info` with `left` and `presence` with three members. |
 | `guest` connects again | `FORBIDDEN`, code 1008. |
 | The ADMIN unblocks `guest` | `guest` can join again with the same token. The history contains the missed message. |
@@ -1326,7 +1326,7 @@ To repeat this in Postman:
    ```
 
 3. Send `{"event":"message","data":"Hello"}` from the AGENT. Expect the same message with the same `_id` on all four.
-4. Send `UpdateMemberByAdmin` with the token of the ADMIN and these Variables, then another message from the AGENT. Expect `FORBIDDEN` and code 1008 on the blocked connection, and the message on the others.
+4. Send `UpdateMemberByAdmin` with the token of the ADMIN and these Variables. Expect `FORBIDDEN` and code 1008 on the blocked connection at once. Then send another message from the AGENT and expect it on the others.
 
    ```json
    {"input":{"memberId":"<ID of the second USER>","memberStatus":"BLOCK","expectedMemberStatus":"ACTIVE"}}
@@ -1337,3 +1337,34 @@ To repeat this in Postman:
 7. Clean up as in step 6 of [Re-running in Postman](#re-running-in-postman).
 
 The server was stopped, and the database was dropped after an exact-name check.
+
+### Blocked members leave the chat at once
+
+Later on 2026-12-26 the API was changed: when an admin saves another status or role with `updateMemberByAdmin`, the chat checks all connections of that member at once. Before, a blocked member stayed connected and appeared online until the next activity in the chat.
+
+This was checked with the real API, the real website in headless Chrome and the disposable database `tl_block_fdd6a91019532b470b9431dd`, by script and not in Postman. All 15 checks passed. Nobody did anything in the chat meanwhile. The times run from the reply to the admin until the page showed the member as signed out.
+
+| An admin saves | Live result for the member |
+| --- | --- |
+| `memberStatus: BLOCK`, with two tabs open | Both get `FORBIDDEN` and are closed. The website signs the member out after 125 ms. |
+| `memberStatus: SUSPENDED`, on My page | The same after 126 ms. My page shows "Login to continue". |
+| `memberType: AGENT` | `UNAUTHENTICATED` and closed. Signed out after 98 ms. After signing in again, the new AGENT is connected. |
+| Only `memberDesc` | Nothing. The member stays signed in and connected. |
+| `memberStatus: BLOCK`, token already expired | `ACCESS_TOKEN_EXPIRED`. The website tries to renew the token and gets 403. Signed out after 250 ms. |
+| `memberStatus: ACTIVE` after a block | The member can sign in and chat again. |
+
+The other members saw one person less online. While blocked, signing in returned "This account is not available!". For comparison, the same API without the new check left a blocked member looking signed in for the whole 8 seconds of that test.
+
+For the expired token, this API issued tokens for 75 seconds instead of 15 minutes (fault-injected). The [real expiry](#shared-chat--live-run-2026-12-26) was checked separately.
+
+**Found, not fixed:** the website signs the blocked member out without saying why. The reason appears only when they try to sign in again.
+
+To test it in Postman, do steps 1 to 4 [above](#shared-chat--live-run-2026-12-26). For a suspended member use `"memberStatus":"SUSPENDED"`, and for a role change these Variables:
+
+```json
+{"input":{"memberId":"<ID of the second USER>","memberType":"AGENT","expectedMemberType":"USER"}}
+```
+
+Expect `UNAUTHENTICATED` and code 1008 at once. If only `memberDesc` is sent, expect no frame. With the token of a USER or an AGENT, `UpdateMemberByAdmin` returns `FORBIDDEN`, and the chat connection of the member stays open.
+
+The API, the website and Chrome were stopped, and the database was dropped after an exact-name check.

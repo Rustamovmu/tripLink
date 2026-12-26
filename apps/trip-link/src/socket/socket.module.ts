@@ -6,5 +6,6 @@ import { SocketService } from './socket.service';
 @Module({
 	imports: [AuthModule],
 	providers: [SocketGateway, SocketService],
+	exports: [SocketGateway],
 })
 export class SocketModule {}

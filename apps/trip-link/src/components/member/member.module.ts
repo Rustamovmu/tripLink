@@ -10,6 +10,7 @@ import { AuthModule } from '../auth/auth.module';
 import { LikeModule } from '../like/like.module';
 import { UploadModule } from '../upload/upload.module';
 import { ViewModule } from '../view/view.module';
+import { SocketModule } from '../../socket/socket.module';
 
 @Module({
 	imports: [
@@ -23,6 +24,7 @@ import { ViewModule } from '../view/view.module';
 		LikeModule,
 		UploadModule,
 		ViewModule,
+		SocketModule,
 	],
 	providers: [MemberResolver, MemberService],
 	exports: [MemberService],

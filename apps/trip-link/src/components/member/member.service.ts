@@ -25,6 +25,7 @@ import { AuthService } from '../auth/auth.service';
 import { normalizeUsername, validateNewPassword, usernameCollation } from '../auth/account-policy';
 import { LikeService, LikeToggleInput } from '../like/like.service';
 import { ViewService } from '../view/view.service';
+import { SocketGateway } from '../../socket/socket.gateway';
 
 type MemberRecord = Member & {
 	memberAuthType: MemberAuthType;
@@ -95,6 +96,7 @@ export class MemberService {
 		private readonly likeService: LikeService,
 		private readonly viewService: ViewService,
 		private readonly limits: AuthRateLimitService,
+		private readonly chat: SocketGateway,
 	) {}
 
 	public async signup(
@@ -738,6 +740,8 @@ export class MemberService {
 				}
 				throw new NotFoundException(Message.NO_DATA_FOUND);
 			}
+			if (input.memberType !== undefined || input.memberStatus !== undefined)
+				this.chat.recheckMember(String(updatedMember._id));
 			return this.toPublicMember(updatedMember.toObject());
 		} catch (error: unknown) {
 			if (error instanceof NotFoundException || error instanceof ConflictException) throw error;

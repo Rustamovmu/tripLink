@@ -2144,3 +2144,19 @@ Change in the chat server with a test and documentation. No change to GraphQL, t
 - Validation: 192 unit tests in 19 suites (one new), 329 API tests in 20 suites and 17 batch tests in 3 suites. Type check and whole-repository non-fixing lint passed. The new test failed before the change and caught all four deliberate mistakes. The frontend tests were not rerun, because no frontend code changed.
 - Not tested: another live run and real Postman requests.
 - Cleanup: the temporary copy was deleted, and the tests dropped their disposable databases. `uploads/` was not used.
+
+## Blocked members leave the chat at once — 2026-12-26
+
+Change in the API with tests and documentation. No change to GraphQL, the database, the permissions or the website code. Nestar's chat has no account checks, so there was no example.
+
+- **Before:** a member who was blocked while connected stayed in the chat until the next activity in the room. They received no messages, but appeared online.
+- **Now:** when an admin saves another status or role, the chat checks all connections of that member at once, with the same account check as before. Blocked and suspended members get `FORBIDDEN`, deleted members and those with another role `UNAUTHENTICATED`; all are disconnected with code 1008. Other changes, such as a name, keep the connection.
+- **Effect on the website:** it is connected to the chat on all normal pages and signs people out when the chat refuses them. A blocked member is therefore signed out in all tabs at once, not at the next activity.
+- **Expired token:** the member first gets `ACCESS_TOKEN_EXPIRED`. The website then fails to renew the token and signs out. Another client could stay connected, but without room data, as before.
+- **Not included:** signing out other devices. Their chat connections are still closed at the next activity.
+- **For later changes:** call `recheckMember` in `socket.gateway.ts` after every new way to take access away from a member.
+- **Found, not fixed:** the website signs a blocked member out without saying why.
+- Files: `apps/trip-link/src/socket/socket.gateway.ts`, `socket.module.ts` and `socket.gateway.spec.ts`, `apps/trip-link/src/components/member/member.service.ts` and `member.module.ts`, `apps/trip-link/test/socket.e2e-spec.ts`, `docs/shared-chat.md`, `docs/postman/README.md`, this log and the local `AGENTS.md`.
+- Validation: 193 unit tests in 19 suites (one new), 333 API tests in 20 suites (four new) and 17 batch tests in 3 suites. Type check, whole-repository non-fixing lint and production builds of temporary copies passed. The new unit test caught all four deliberate mistakes, and without the new call the test for a blocked member failed. The live check with the real API, a disposable database and headless Chrome passed all 15 checks ([results](postman/README.md#blocked-members-leave-the-chat-at-once)). The frontend tests were not rerun, because no frontend code changed.
+- Not tested: real Postman requests, other browsers and more than one server.
+- Cleanup: the temporary API, website and Chrome stopped, the disposable database dropped after an exact-name check, and the temporary copies deleted. `uploads/` was not used.

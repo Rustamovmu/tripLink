@@ -342,6 +342,39 @@ describe('Authenticated shared group chat (real WebSocket e2e)', () => {
 		},
 	);
 
+	it.each([
+		['BLOCK', { memberStatus: 'BLOCK' }, 'FORBIDDEN'],
+		['SUSPENDED', { memberStatus: 'SUSPENDED' }, 'FORBIDDEN'],
+		['DELETE', { memberStatus: 'DELETE' }, 'UNAUTHENTICATED'],
+		['a role change', { memberType: 'AGENT' }, 'UNAUTHENTICATED'],
+	])('disconnects an idle member as soon as an admin saves %s', async (_, change, code) => {
+		const target = await actor(MemberType.USER);
+		const reader = await connect(agent.token);
+		const client = await connect(target.token);
+		const isTarget = (member: { _id: string }) => member._id === target.id.toHexString();
+		await reader.next('info', (frame) => frame.data.action === 'joined' && isTarget(frame.data.memberData));
+		const update = async (input: Record<string, unknown>) => {
+			const response = await fetch(endpoint.replace('ws:', 'http:').replace('/chat', '/graphql'), {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` },
+				body: JSON.stringify({
+					query: 'mutation Manage($input: MemberAdminUpdate!) { updateMemberByAdmin(input: $input) { _id } }',
+					variables: { input: { memberId: target.id.toHexString(), ...input } },
+				}),
+			});
+			expect(await response.json()).toEqual({ data: { updateMemberByAdmin: { _id: target.id.toHexString() } } });
+		};
+		await update({ memberDesc: 'Other changes keep the connection' });
+		client.send('getMessages', {});
+		await client.next('getMessages');
+		// Nobody does anything in the chat from here on.
+		await update(change);
+		expect((await client.next('error')).data.code).toBe(code);
+		expect(await client.closed).toBe(1008);
+		await reader.next('info', (frame) => frame.data.action === 'left' && isTarget(frame.data.memberData));
+		expect((await reader.next('presence', (frame) => !frame.data.list.some(isTarget))).data.totalClients).toBe(1);
+	});
+
 	it('checks idle recipients before broadcasts and refreshes the sending nickname and photo from MongoDB', async () => {
 		const recipient = await actor(MemberType.USER);
 		const a = await connect(recipient.token);

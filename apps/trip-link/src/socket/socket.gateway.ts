@@ -50,6 +50,13 @@ export class SocketGateway implements OnGatewayConnection<WebSocket>, OnGatewayD
 		if (member) this.announceLeave(member);
 	}
 
+	/** For changes by an admin: a member who may no longer chat is disconnected now, not at the next activity in the room. */
+	public recheckMember(memberId: string): void {
+		this.enqueue(async () => {
+			await this.validRecipients(memberId);
+		});
+	}
+
 	public onModuleDestroy(): void {
 		this.stopping = true;
 		this.chat.shutdown();
@@ -195,8 +202,10 @@ export class SocketGateway implements OnGatewayConnection<WebSocket>, OnGatewayD
 		};
 	}
 
-	private async validRecipients(): Promise<ChatClient[]> {
-		const clients = this.chat.authenticatedClients();
+	private async validRecipients(memberId?: string): Promise<ChatClient[]> {
+		const clients = this.chat
+			.authenticatedClients()
+			.filter(([, session]) => memberId === undefined || session.member!._id === memberId);
 		// All at once, so that a message does not take longer with every member who is online.
 		const verified = await Promise.all(
 			clients.map(async ([client, session]) => {

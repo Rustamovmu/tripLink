@@ -262,6 +262,34 @@ describe('SocketGateway authentication and command boundaries', () => {
 		await settle();
 		expect(other.frames.map((frame) => frame.event)).toEqual(['info', 'presence']);
 	});
+	it('rechecks only the connections of the given member, and closes them without other activity', async () => {
+		verify.mockImplementation((token) => Promise.resolve({ ...payload, sub: token.split('/')[0] }));
+		const [firstTab, secondTab, other] = [connect(), connect(), connect()];
+		send(firstTab, 'authenticate', { token: 'blocked/1' });
+		send(secondTab, 'authenticate', { token: 'blocked/2' });
+		send(other, 'authenticate', { token: 'other/1' });
+		await settle();
+		for (const client of clients) client.frames.length = 0;
+		verify.mockClear();
+		gateway.recheckMember('blocked');
+		await settle();
+		expect(verify.mock.calls.map(([token]) => token)).toEqual(['blocked/1', 'blocked/2']);
+		expect(clients.flatMap((client) => client.frames)).toEqual([]);
+		verify.mockImplementation((token) =>
+			token.startsWith('blocked')
+				? Promise.reject(new ForbiddenException())
+				: Promise.resolve({ ...payload, sub: 'other' }),
+		);
+		gateway.recheckMember('blocked');
+		await settle();
+		for (const tab of [firstTab, secondTab]) {
+			expect(tab.frames.map((frame) => frame.data.code)).toEqual(['FORBIDDEN']);
+			expect(tab.close).toHaveBeenCalledWith(1008, 'FORBIDDEN');
+		}
+		expect(other.close).not.toHaveBeenCalled();
+		expect(chat.presence()).toMatchObject({ totalMembers: 1, totalClients: 1 });
+		expect(other.frames.filter((frame) => frame.event === 'info')).toHaveLength(2);
+	});
 	it('sends no room data to a recipient whose access token has expired, but keeps the connection', async () => {
 		const [sender, expired, other] = await room(3);
 		verify.mockImplementation((token) =>
