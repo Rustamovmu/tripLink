@@ -250,6 +250,18 @@ describe('SocketGateway authentication and command boundaries', () => {
 			'new-token-2',
 		]);
 	});
+	it('announces a member who joins, but not one who only renews the access token', async () => {
+		const [renewing, other] = await room(2);
+		send(renewing, 'reauthenticate', { token: 'renewed-token' });
+		await settle();
+		expect(renewing.frames.map((frame) => frame.event)).toEqual(['authenticated', 'getMessages', 'presence']);
+		expect(other.frames.map((frame) => frame.event)).toEqual(['presence']);
+		other.frames.length = 0;
+		// A new connection joins, whichever of the two commands it signs in with.
+		send(connect(), 'reauthenticate', { token: 'new-connection' });
+		await settle();
+		expect(other.frames.map((frame) => frame.event)).toEqual(['info', 'presence']);
+	});
 	it('sends no room data to a recipient whose access token has expired, but keeps the connection', async () => {
 		const [sender, expired, other] = await room(3);
 		verify.mockImplementation((token) =>

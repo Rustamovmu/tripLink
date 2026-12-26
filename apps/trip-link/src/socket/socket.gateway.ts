@@ -113,6 +113,7 @@ export class SocketGateway implements OnGatewayConnection<WebSocket>, OnGatewayD
 			const member = await this.verify(token);
 			if (!this.current(client, session)) return;
 			if (session.member && session.member._id !== member._id) throw new UnauthorizedException();
+			const joins = !session.member;
 			session.token = token;
 			session.member = member;
 			if (session.authTimer) clearTimeout(session.authTimer);
@@ -126,10 +127,12 @@ export class SocketGateway implements OnGatewayConnection<WebSocket>, OnGatewayD
 			for (const typingMember of this.chat.presence().list)
 				if (this.chat.isTyping(typingMember._id))
 					this.send(client, { event: 'typing', data: { memberData: typingMember, isTyping: true } });
-			this.broadcast(recipients, {
-				event: 'info',
-				data: { action: 'joined', memberData: session.member, totalClients: this.chat.totalClients() },
-			});
+			// A member who only renews the access token was here before.
+			if (joins)
+				this.broadcast(recipients, {
+					event: 'info',
+					data: { action: 'joined', memberData: session.member, totalClients: this.chat.totalClients() },
+				});
 			this.broadcast(recipients, { event: 'presence', data: this.chat.presence() });
 			return;
 		}

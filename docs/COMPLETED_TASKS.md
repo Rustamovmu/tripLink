@@ -2132,3 +2132,15 @@ Check of the running API with documentation. No change to the code, the API, the
 - Validation: `git diff --check` and a search for tokens in the documents. The automated tests were not rerun, because no code changed.
 - Not tested: the Postman app itself and more than one server.
 - Cleanup: the temporary API stopped, the disposable database dropped after an exact-name check, and the temporary copy deleted. `uploads/` was not used.
+
+## No "joined" notice when a member renews the token — 2026-12-26
+
+Change in the chat server with a test and documentation. No change to GraphQL, the database, the roles or the website. Nestar's chat cannot renew a token, so there was no example.
+
+- **Before:** when a connected member renewed the access token, about every 15 minutes, the room got `info` with `joined`, although the member never left. The live check of the chat found this.
+- **Now:** the room gets `joined` only for a new connection, also for another tab of the same member. After a renewal it gets only `presence`, which brings the current name and photo.
+- **Website:** no change needed, because it ignores `info` frames.
+- Files: `apps/trip-link/src/socket/socket.gateway.ts`, `socket.gateway.spec.ts` in the same folder, `docs/shared-chat.md`, `docs/postman/README.md`, this log and the local `AGENTS.md`.
+- Validation: 192 unit tests in 19 suites (one new), 329 API tests in 20 suites and 17 batch tests in 3 suites. Type check and whole-repository non-fixing lint passed. The new test failed before the change and caught all four deliberate mistakes. The frontend tests were not rerun, because no frontend code changed.
+- Not tested: another live run and real Postman requests.
+- Cleanup: the temporary copy was deleted, and the tests dropped their disposable databases. `uploads/` was not used.

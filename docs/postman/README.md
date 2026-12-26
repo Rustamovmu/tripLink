@@ -1306,7 +1306,7 @@ The members were two USERs (`traveler` and `guest`), an AGENT and an ADMIN. The 
 
 With three or four people online, a message reached everyone in 176 to 198 ms.
 
-**Found, not fixed:** after `reauthenticate`, the room also gets `info` with `joined`, although the member never left. This happens about every 15 minutes for each connected member. The website ignores `info` frames, so nobody sees it there, but another client could show a wrong "joined" message.
+**Found, fixed later that day:** after `reauthenticate`, the room also got `info` with `joined`, although the member never left. Now it gets only `presence`. This was checked with automated tests, not with another live run. To test it in Postman, look at another connection in steps 5 and 6: expect `presence` and no `info`.
 
 The frames that `guest` and `traveler` received instead of the message:
 
