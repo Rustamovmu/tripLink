@@ -2210,3 +2210,18 @@ Change in the tests of the website with documentation. No change to the website 
 - Validation: 346 frontend tests, type check and format check passed. In 12 runs with artificial pauses, 13 tests failed before the change and none after it; six more runs of the final files also passed. The tests caught 13 of 14 deliberate mistakes in the website; the other one is the gap above. The backend tests were not rerun, because no backend code changed.
 - Not included: splitting the slowest files so that their parts run at the same time.
 - Cleanup: the temporary copies were deleted. No server or database was used.
+
+## Tests for double clicks — 2026-12-26
+
+Change in the tests of the website with documentation. No change to the website itself, the API, the database, the roles or the permissions. Nestar has no protection against double sending, so there was no example.
+
+- **Before:** the website already sent only one request on a double click, but the tests did not notice when a lock was missing. This was so for the shared lock in `useAction` (`Common.tsx`) and for the locks of the chat, the security settings and the active sessions.
+- **How the website prevents it:** a lock stops a second click in the same instant, and the disabled button stops later clicks until the answer arrives. In the chat, Enter does not use the button, so the lock matters most there.
+- **Now:** existing tests click twice and expect one request, for nine booking actions, three tour actions, the actions on articles, comments and reviews, follows, favorites, new recovery codes and signing out another device. The chat test presses Enter twice.
+- **New test:** a double click on "Request booking" sends one booking, and another booking is possible afterwards.
+- **For later changes:** use `page.doubleClick` in the message tests for every new button that sends something, and check the number of requests. It also checks that the button is disabled while sending.
+- **Limit:** the tests cover one browser tab. The same action in two tabs depends on the rules of the API.
+- Frontend files (`tripLInk-next`): `tests/helpers/message-page.cjs` and the tests `booking-messages`, `community-messages`, `member-messages`, `chat`, `security-auth` and `auth-sessions-ui`.
+- Backend files: this log and the local `AGENTS.md`.
+- Validation: 347 frontend tests (one new), type check and format check passed. Before the change, a trial turned every click in the message tests into a double click: 335 requests of 30 different actions, none doubled. Each protection was then removed once in a temporary copy, and the tests noticed all seven changes. Six runs with artificial pauses passed. The backend tests were not rerun, because no backend code changed.
+- Cleanup: the temporary copies were deleted. No server or database was used.
