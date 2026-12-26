@@ -161,6 +161,18 @@ describe('Article comments (e2e)', () => {
 		expect((await remove(id)).errors).toBeUndefined();
 		expect(await count(ref)).toBe(0);
 	});
+	it('treats a null status as no filter in the admin list', async () => {
+		const ref = await article();
+		await create(ref);
+		await update((await create(ref)).data!.createComment._id, { commentStatus: 'DELETE' });
+		const statuses = async (commentStatus: string | null) => {
+			const result = await list(ref, admin.token, true, { search: { commentRefId: ref, commentStatus } });
+			return result.data?.getAllCommentsByAdmin.list.map((row) => row.commentStatus);
+		};
+		expect(await statuses(null)).toEqual(['DELETE', 'ACTIVE']);
+		expect(await statuses('ACTIVE')).toEqual(['ACTIVE']);
+		expect(await statuses('DELETE')).toEqual(['DELETE']);
+	});
 	it('hides comments on deleted articles, permits owner removal, and rejects missing parents', async () => {
 		const ref = await article();
 		const id = (await create(ref)).data!.createComment._id;

@@ -109,7 +109,7 @@ export class CommentService {
 		)
 			throw new BadRequestException(Message.BAD_REQUEST);
 		const status = admin && 'commentStatus' in input.search ? input.search.commentStatus : undefined;
-		if (status !== undefined && !Object.values(CommentStatus).includes(status))
+		if (status != null && !Object.values(CommentStatus).includes(status))
 			throw new BadRequestException(Message.BAD_REQUEST);
 		// Keep parent visibility filtering and comment listing in one aggregation.
 		const match = {

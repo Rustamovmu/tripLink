@@ -1454,7 +1454,7 @@ The databases of this run were dropped after an exact-name check, and the server
 
 #### Null in search filters
 
-Since 2026-12-27 `null` in a search means "no filter", as if the field was left out. Before, nine filters returned an empty list for `null`: `featured`, `minimumRating`, `minimumAvailableSeats` and `reviewRating` in the requests below. All other filters already worked this way, except the eight in the last two rows.
+Since 2026-12-27 `null` in a search means "no filter", as if the field was left out. Before, nine filters returned an empty list for `null`: `featured`, `minimumRating`, `minimumAvailableSeats` and `reviewRating` in the requests below. All other filters already worked this way, except the seven IDs in the last row and `commentStatus`, which was changed [later that day](#null-for-the-comment-status).
 
 These requests were sent to the real API with a disposable database (`tl_filter_5466f23995264a9bb37acf69`) that had three public tours and three reviews, by script and not in Postman. The version before the change got the same requests at the same time.
 
@@ -1498,7 +1498,7 @@ The numbers are the `total` of each answer:
 | `minimumAvailableSeats` with an `availableDateRange` | `getTours` | 2 | 0 | 2 | `5` 1 |
 | `reviewRating` | `getTourReviews`, `getPublicAgentReviews`, `getMyReviews`, `getAgentReviews`, `getAllReviewsByAdmin` | 3 | 0 | 3 | `5` 1 |
 
-These answers did not change. The last two rows come from a second run with its own disposable database, which sent `null` for every optional field:
+These answers did not change. The last row comes from a second run with its own disposable database, which sent `null` for every optional field:
 
 | Request | Live result |
 | --- | --- |
@@ -1507,7 +1507,6 @@ These answers did not change. The last two rows come from a second run with its 
 | `getMyReviews` without a token | `UNAUTHENTICATED` "You are not authenticated, please login first!" |
 | `getAllToursByAdmin` with the token of an AGENT | `FORBIDDEN` "Allowed only for members with specific roles!" |
 | `null` for one of the seven IDs in `getAllBookingsByAdmin` and `getAllReviewsByAdmin` | `BAD_REQUEST` "Bad Request". A missing ID must not show every record. |
-| `null` for `commentStatus` in `getAllCommentsByAdmin` | `BAD_REQUEST` "Bad Request". Leave it out to see all comments. |
 
 To test it in Postman:
 
@@ -1515,6 +1514,50 @@ To test it in Postman:
 2. Send it with the Variables above. Expect the same `total`.
 3. Do the same with the second request and `Authorization: Bearer {{userToken}}`.
 4. Send `"minimumRating": 6`. Expect the message in the table.
+
+The requests only read, so they are safe on a development database, and there is nothing to clean up. The databases of this run were dropped after an exact-name check, and the servers were stopped.
+
+#### Null for the comment status
+
+Later on 2026-12-27 `commentStatus` in `getAllCommentsByAdmin` got the same rule: `null` means "no filter".
+
+These requests were sent to the real API with a disposable database (`tl_comment_b753a16bfbef227b3eda08f1`), by script and not in Postman. The article had one active and one deleted comment. The version before the change got the same requests at the same time. The list needs the token of an ADMIN.
+
+```graphql
+query GetAllCommentsByAdmin($input: AllCommentsInquiry!) {
+  getAllCommentsByAdmin(input: $input) {
+    list { _id commentContent commentStatus }
+    metaCounter { total }
+  }
+}
+```
+
+```json
+{ "input": { "page": 1, "limit": 10, "search": { "commentRefId": "<article ID>", "commentStatus": null } } }
+```
+
+| `commentStatus` | Before | Now |
+| --- | --- | --- |
+| Left out | Both comments | The same |
+| `null` | HTTP 200, `BAD_REQUEST` "Bad Request" | Both comments |
+| `"ACTIVE"` | The active comment | The same |
+| `"DELETE"` | The deleted comment | The same |
+| `"HIDDEN"`, an unknown status | HTTP 400, `BAD_USER_INPUT` | The same |
+
+With `null`, now:
+
+| Request | Live result |
+| --- | --- |
+| Token of a USER or an AGENT | HTTP 200, `FORBIDDEN` "Allowed only for members with specific roles!" |
+| No token | HTTP 200, `UNAUTHENTICATED` "You are not authenticated, please login first!" |
+| ID of an article that does not exist | HTTP 200, `NOT_FOUND` "No data found!" |
+
+To test it in Postman:
+
+1. Send the operation to `POST {{baseUrl}}/graphql` with `Authorization: Bearer {{adminToken}}` and the ID of an article, without `commentStatus`. Note the `total`.
+2. Send it with `"commentStatus": null`. Expect the same `total`.
+3. Send it with `"ACTIVE"` and with `"DELETE"`. Together they have the same `total`.
+4. Send it with `null` and the token of a USER. Expect `FORBIDDEN`.
 
 The requests only read, so they are safe on a development database, and there is nothing to clean up. The databases of this run were dropped after an exact-name check, and the servers were stopped.
 

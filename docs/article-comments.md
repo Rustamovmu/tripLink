@@ -111,7 +111,7 @@ query GetAllCommentsByAdmin($input: AllCommentsInquiry!) {
 {"input":{"page":1,"limit":10,"sort":"createdAt","direction":"DESC","search":{"commentRefId":"ARTICLE_ID","commentStatus":"DELETE"}}}
 ```
 
-Expected: deleted comments included, even when the article is hidden. Omit commentStatus to list both statuses. USER/AGENT tokens -> FORBIDDEN; missing token -> UNAUTHENTICATED; missing parent -> NOT_FOUND.
+Expected: deleted comments included, even when the article is hidden. Omit commentStatus or send null to list both statuses. USER/AGENT tokens -> FORBIDDEN; missing token -> UNAUTHENTICATED; missing parent -> NOT_FOUND.
 
 ## Admin soft-delete: ACTIVE ADMIN token
 

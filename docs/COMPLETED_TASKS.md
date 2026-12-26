@@ -2360,8 +2360,18 @@ Fix in the API with tests and documentation. No change to the GraphQL schema, th
 - **Before:** nine search filters returned an empty list when a client sent `null`: `featured` in `getTours` and `getAllToursByAdmin`, `minimumRating` and `minimumAvailableSeats` in `getTours`, and `reviewRating` in the five review lists. The code only checked whether the filter was left out, so it searched for the value `null`. The website never sends `null` there.
 - **Now:** `null` means "no filter", as in the other searches. The AI assistant uses the same tour search, so it finds tours again when a client sends `null` in its `search`.
 - **Unchanged:** real values, including `false` and `0`, and the refusal of invalid values. The seven ID filters of `getAllBookingsByAdmin` and `getAllReviewsByAdmin` still refuse `null`, so that a missing ID never shows every record.
-- **Found, not changed:** `commentStatus` in `getAllCommentsByAdmin` also refuses `null`, although the status filters of the other lists accept it.
+- **Found, not changed:** `commentStatus` in `getAllCommentsByAdmin` also refuses `null`, although the status filters of the other lists accept it. Changed later that day, see [the next entry](#null-for-the-comment-status--2026-12-27).
 - **Rule:** check optional search filters with `!= null`, not `!== undefined`.
 - Backend files: `apps/trip-link/src/components/tour/tour.service.ts` and `apps/trip-link/src/components/review/review.service.ts` (five conditions each), `apps/trip-link/test/tour.e2e-spec.ts` and `apps/trip-link/test/review.e2e-spec.ts` (five new tests each), `docs/postman/README.md`, this log and the local `AGENTS.md`.
 - Validation: all ten new tests failed without the fix. With one condition reverted at a time, exactly the test for that condition failed. 196 unit, 350 API and 17 batch tests, type check and non-fixing lint passed. A script sent `null` for each of the 203 optional fields in 34 GraphQL requests to the versions before and after the change: only the nine filters changed ([live results](postman/README.md#null-in-search-filters)). The assistant was checked with a temporary test, because a real answer needs a Gemini key. The frontend tests were not rerun, because no website code changed.
+- Cleanup: the temporary servers stopped, the disposable databases dropped after an exact-name check, and the temporary copies deleted.
+
+## Null for the comment status — 2026-12-27
+
+Fix in the API with a test and documentation. No change to the GraphQL schema, the database, the roles or the website.
+
+- **Before:** `getAllCommentsByAdmin` returned `BAD_REQUEST` for `commentStatus: null`, although the status filters of the other lists treat `null` as "no filter". The website never sends this filter.
+- **Now:** `null` lists active and deleted comments, as if the filter was left out. Only the seven ID filters of `getAllBookingsByAdmin` and `getAllReviewsByAdmin` still refuse `null`.
+- Backend files: `apps/trip-link/src/components/comment/comment.service.ts` (one condition), `apps/trip-link/test/comment.e2e-spec.ts` (one new test), `docs/article-comments.md`, `docs/postman/README.md`, this log and the local `AGENTS.md`.
+- Validation: the new test failed before the change and passes now. It also checks that `ACTIVE` and `DELETE` list only the matching comments; the older test had just one comment in its article, so it could not show this. 196 unit, 351 API and 17 batch tests, type check and non-fixing lint passed. The versions before and after the change got the same requests at the same time: only the answer to `null` differs ([live results](postman/README.md#null-for-the-comment-status)). The frontend tests were not rerun, because no website code changed.
 - Cleanup: the temporary servers stopped, the disposable databases dropped after an exact-name check, and the temporary copies deleted.
