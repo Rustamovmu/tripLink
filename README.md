@@ -22,7 +22,7 @@ TripLink is a travel marketplace. Agents publish tour packages, travelers discov
 
 ## Setup
 
-Requires Node.js 22.18 or later to run the apps (Apollo Server 6 needs it), Node.js 24.9 or later to run the Jest tests, and a MongoDB replica set that supports transactions (for example MongoDB Atlas).
+Requires Node.js 24.15 or later (the Docker services use Node 24) and a MongoDB replica set that supports transactions (for example MongoDB Atlas).
 
 ```sh
 npm ci
@@ -60,5 +60,4 @@ Integration suites need `MONGO_DEV` to reach a transaction-capable cluster. Each
 
 ## Known open items
 
-- `npm install` with npm 11 removes `node_modules/mongoose/node_modules/gcp-metadata` from `package-lock.json`. The npm 10 of the Node 22 server image then refuses `npm ci`. After adding or updating a package, put this entry back before committing; see [completed tasks](docs/COMPLETED_TASKS.md#apollo-server-6-and-graphql-17--2026-12-27).
 - Production domain, HTTPS and proxy settings still need to be chosen and verified; see [deployment and auth](docs/deployment-auth.md).

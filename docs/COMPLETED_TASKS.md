@@ -2296,10 +2296,34 @@ Dependency upgrade of the API with small code changes, tests and documentation. 
 - **Uploads:** `graphql-upload` 18 also fixes two weaknesses that `npm audit` did not list (GHSA-5vm7-vc2x-p3w2 and GHSA-qwwm-252j-9whw). Its files are now imported as `.mjs`.
 - **Visitors who leave:** Apollo Server 6 reports `REQUEST_ABORTED` when a client leaves before the answer. The website cancels requests when a visitor changes the page, so the log would have filled with false errors. The API does not log this code. Started actions still finish completely.
 - **Error texts:** only GraphQL's own English texts changed ([list](backend-acceptance.md#apollo-server-6-and-graphql-17--2026-12-27)).
-- **Node:** the apps need Node 22.18 or later. The server image `node:22-bookworm-slim` may be cached in an older version; run `docker compose pull` before the deployment.
+- **Node:** the apps need Node 22.18 or later. The server image `node:22-bookworm-slim` may be cached in an older version; run `docker compose pull` before the deployment. Later that day the containers [moved to Node 24](#node-24-in-docker-and-the-contract-check--2026-12-27).
 - **Jest:** the three Jest configurations load `graphql/index.mjs` first (`setupFiles`). Without it, most test files fail with "Cannot require() ES Module in a cycle".
-- **Lock file:** `npm install` with npm 11 removes `node_modules/mongoose/node_modules/gcp-metadata` from `package-lock.json`, and `npm ci` with npm 10, as on the server, then fails with "Missing: gcp-metadata@7.0.1 from lock file". This was already so before the upgrade. The entry was put back by hand; do this after every `npm install`, or install with npm 10.
-- **Website:** `npm run validate:contracts` in `tripLInk-next` fails with the new API until `scripts/validate-contracts.cjs` is adapted. The website itself is not affected.
+- **Lock file:** `npm install` with npm 11 removes `node_modules/mongoose/node_modules/gcp-metadata` from `package-lock.json`, and `npm ci` with npm 10, as on the server, then fails with "Missing: gcp-metadata@7.0.1 from lock file". This was already so before the upgrade. The entry was put back by hand; do this after every `npm install`, or install with npm 10. No longer needed [since the move to Node 24](#node-24-in-docker-and-the-contract-check--2026-12-27).
+- **Website:** `npm run validate:contracts` in `tripLInk-next` failed with the new API; it was [adapted later that day](#node-24-in-docker-and-the-contract-check--2026-12-27). The website itself is not affected.
 - Backend files: `package.json`, `package-lock.json`, `apps/trip-link/src/app.module.ts`, `apps/trip-link/src/components/member/member.resolver.ts`, `apps/trip-link/src/libs/utils/graphql-upload.ts`, `apps/trip-link/test/app.e2e-spec.ts` (two new tests), `apps/trip-link/test/jest-e2e.json`, `apps/batch/test/jest-e2e.json`, `README.md`, `docs/account-security.md`, `docs/backend-acceptance.md`, this log and the local `AGENTS.md`.
 - Validation: 193 unit, 337 API and 17 batch tests, and the checks in [backend acceptance](backend-acceptance.md#apollo-server-6-and-graphql-17--2026-12-27). The frontend tests were not rerun, because no website code changed.
 - Cleanup: the temporary servers stopped and the disposable databases dropped after an exact-name check.
+
+## Node 24 in Docker and the contract check — 2026-12-27
+
+Configuration change for the three containers, a fix in one development script of the website, and documentation. No change to the API, the GraphQL schema, the database, the roles or the pages.
+
+- **Why:** Node 22 gets no more security updates after 30 April 2027. Node 24 gets them until 30 April 2028 and is the version used for development.
+- **Containers:** the API, the batch app and the website now use `node:24-bookworm-slim`.
+- **Why not Node 26:** its image no longer contains Yarn, which the website container needs. Move to it before April 2028 and install Yarn in the container first.
+- **Lock file:** the containers now have npm 11, like the development computer. It accepts `package-lock.json` with and without the entry for `gcp-metadata`, so nothing has to be put back after `npm install`.
+- **Contract check:** `npm run validate:contracts` in `tripLInk-next` stopped, because it loaded another copy of GraphQL 17 than the Nest packages. It now loads GraphQL by name. In GraphQL 17, `coerceInputValue` also no longer reports errors, so some wrong inputs, such as `direction: 1` instead of `"ASC"`, would have passed unnoticed; the script now uses `validateInputValue`. Result: 67 documents, 23 inputs, 0 errors.
+- **On the server:** pull the new commits, then run in each repository `docker compose pull` and `bash deploy.sh`. `deploy.sh` does not renew the batch container; run `docker compose up -d --force-recreate triplink-batch` for it. Do not leave it on Node 22: its npm 10 refuses the lock file after the next `npm install` with npm 11.
+- **Limit:** not tested in the Docker image itself, because Docker was not running. All checks used the Node and npm versions of the image (24.24.0 and 11.21.3) on macOS.
+- Backend files: `docker-compose.yml`, `README.md`, this log and the local `AGENTS.md`. Frontend files: `docker-compose.yml`, `scripts/validate-contracts.cjs`.
+
+| Check on Node 24.24.0 | Result |
+| --- | --- |
+| Backend tests | 193 unit, 337 API and 17 batch tests passed |
+| Frontend tests, type check, lint | 356 tests passed, no errors |
+| Contract check with four deliberate mistakes | All found |
+| The containers' own install and build commands, in new folders | Passed |
+| The same commands in folders installed and built with Node 22, as on the server | Passed; packages and API build identical to the new folders |
+| Built website and built API in a browser | 46 pages as visitor, USER, AGENT and ADMIN; sign-in, photo upload, booking, confirmation, payment and chat without errors |
+
+- Cleanup: the temporary servers and Chrome stopped, the disposable databases dropped after an exact-name check, and the temporary copies deleted.
