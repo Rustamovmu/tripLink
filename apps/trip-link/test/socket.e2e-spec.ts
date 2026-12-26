@@ -157,10 +157,25 @@ describe('Authenticated shared group chat (real WebSocket e2e)', () => {
 		const a = await connect(user.token);
 		const b = await connect(agent.token);
 		const received: string[] = [];
-		for (let index = 0; index < 55; index++) {
-			(index % 2 === 0 ? a : b).send('message', `history-${index}`);
-			received.push((await a.next('message', (frame) => frame.data.text === `history-${index}`)).data.text);
+		// Every message checks all accounts in MongoDB, which other tests cover. Here each account is checked only once,
+		// so that the time for 55 messages does not depend on the database.
+		const auth = app.get<AuthService>(AuthService);
+		const verifyToken = auth.verifyToken.bind(auth) as AuthService['verifyToken'];
+		const accounts = new Map<string, ReturnType<AuthService['verifyToken']>>();
+		const spy = jest.spyOn(auth, 'verifyToken').mockImplementation((token, includeMemberImage) => {
+			const account = accounts.get(token) ?? verifyToken(token, includeMemberImage);
+			accounts.set(token, account);
+			return account;
+		});
+		try {
+			for (let index = 0; index < 55; index++) {
+				(index % 2 === 0 ? a : b).send('message', `history-${index}`);
+				received.push((await a.next('message', (frame) => frame.data.text === `history-${index}`)).data.text);
+			}
+		} finally {
+			spy.mockRestore();
 		}
+		expect(accounts.size).toBe(2);
 		const c = await open();
 		c.send('authenticate', { token: admin.token });
 		await c.next('authenticated');

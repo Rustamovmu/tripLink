@@ -2,6 +2,7 @@ import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { EventEmitter } from 'node:events';
 import WebSocket from 'ws';
 import { AuthService, type AuthTokenPayload } from '../components/auth/auth.service';
+import { authFailure } from '../components/auth/token.service';
 import { MemberType } from '../libs/enums/member.enum';
 import { SocketGateway } from './socket.gateway';
 import { SocketService } from './socket.service';
@@ -214,6 +215,53 @@ describe('SocketGateway authentication and command boundaries', () => {
 		expect(recipient.frames.some((frame) => frame.event === 'message')).toBe(false);
 		expect(recipient.close).toHaveBeenCalledWith(1008, 'FORBIDDEN');
 		expect(sender.frames.some((frame) => frame.event === 'message')).toBe(true);
+	});
+	async function room(size: number) {
+		const members = Array.from({ length: size }, connect);
+		members.forEach((client, index) => send(client, 'authenticate', { token: `token-${index}` }));
+		await settle();
+		for (const client of members) client.frames.length = 0;
+		return members;
+	}
+	it('checks all recipients at the same time and broadcasts only after the slowest check', async () => {
+		const members = await room(3);
+		const checks = new Map<string, () => void>();
+		// The first check is the one of the sender.
+		verify.mockResolvedValueOnce(payload).mockImplementation(
+			(token) =>
+				new Promise((resolve) => {
+					checks.set(token, () => resolve({ ...payload, memberNick: `new-${token}` }));
+				}),
+		);
+		send(members[0], 'message', 'at the same time');
+		await settle();
+		expect([...checks.keys()]).toEqual(['token-0', 'token-1', 'token-2']);
+		checks.get('token-2')!();
+		checks.get('token-0')!();
+		await settle();
+		expect(members.flatMap((client) => client.frames)).toEqual([]);
+		checks.get('token-1')!();
+		await settle();
+		for (const client of members) expect(client.frames.map((frame) => frame.event)).toEqual(['message']);
+		// Every check also brings the current name and photo of its member.
+		expect(chat.authenticatedClients().map(([, session]) => session.member!.memberNick)).toEqual([
+			'new-token-0',
+			'new-token-1',
+			'new-token-2',
+		]);
+	});
+	it('sends no room data to a recipient whose access token has expired, but keeps the connection', async () => {
+		const [sender, expired, other] = await room(3);
+		verify.mockImplementation((token) =>
+			token === 'token-1' ? Promise.reject(authFailure('ACCESS_TOKEN_EXPIRED')) : Promise.resolve(payload),
+		);
+		send(sender, 'message', 'only with a valid token');
+		await settle();
+		expect(expired.frames).toEqual([
+			{ event: 'error', data: { code: 'ACCESS_TOKEN_EXPIRED', message: 'Access token expired' } },
+		]);
+		expect(expired.close).not.toHaveBeenCalled();
+		for (const client of [sender, other]) expect(client.frames.map((frame) => frame.event)).toEqual(['message']);
 	});
 	it('authenticates typing, rejects forged identities, throttles refreshes and expires indicators', async () => {
 		jest.useFakeTimers({ doNotFake: ['setImmediate'] });

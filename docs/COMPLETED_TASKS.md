@@ -2093,3 +2093,27 @@ Frontend style change with documentation. No change to the API, the database, th
 - Validation: all 334 frontend tests, type check, non-fixing lint, the translation check and a production build of a temporary copy passed. There is no new automated test, because the test environment has no layout. Instead, the header and the menu were measured in headless Chrome with the real API and a disposable database, at 12 widths from 320 to 1100px in three languages. Before the change all 12 Uzbek measurements failed; afterwards all 36 passed, and undoing any of the three rules was noticed. The wrapped entry opens its page, and "Chiqish" signs out. The backend tests were not rerun, because no backend code changed.
 - Not tested: other browsers and real phones.
 - Cleanup: the temporary API, frontend and Chrome stopped, both disposable databases dropped after an exact-name check. `uploads/` was not used.
+
+## Chat messages no longer slow down with more people online — 2026-12-26
+
+Change in the chat server with tests and documentation. No change to the frames, the database, the roles or the website. Nestar's gateway sends messages without checking the accounts, so there was no example.
+
+- **Before:** before every broadcast the server checked the account and session of each connected person one after another. All messages wait in one queue, so with 20 people online one message took about 1.8 seconds.
+- **Now:** it checks them all at the same time and sends the message after the last check.
+
+| People online | Before | Now |
+| --- | --- | --- |
+| 1 | 178 ms | 171 ms |
+| 2 | 265 ms | 170 ms |
+| 5 | 533 ms | 177 ms |
+| 10 | 968 ms | 180 ms |
+| 20 | 1835 ms | 199 ms |
+
+- These are medians of six messages each, measured with real connections and the shared test database. Another database gives other times.
+- **Unchanged:** the same checks before every broadcast, the order of the messages, and who gets them. A blocked member is disconnected. A member whose access token has expired stays connected but gets no room data.
+- **For later changes:** `validRecipients` must leave out members with an expired token itself, because their connection stays open. The first draft forgot this and none of the existing chat tests noticed, so there is now a test for it.
+- **Slow test:** "retains the last 50 messages in stable broadcast order and returns them on reconnect" took 15 to 19 seconds of its 30 and now takes 0.8. It still sends 55 real messages, but checks each account in the database only once; other tests cover the check before every message.
+- Files: `apps/trip-link/src/socket/socket.gateway.ts`, `socket.gateway.spec.ts` in the same folder, `apps/trip-link/test/socket.e2e-spec.ts`, `docs/shared-chat.md`, this log and the local `AGENTS.md`.
+- Validation: 191 unit tests in 19 suites (two new), 329 API tests in 20 suites and 17 batch tests in 3 suites. Type check, whole-repository non-fixing lint and a production build of a temporary copy passed. Seven of eight deliberate mistakes were caught. The eighth, leaving out the check for closed connections in `validRecipients`, changes nothing, because `broadcast` checks this again. The frontend tests were not rerun, because no frontend code changed.
+- Not tested: more than 20 people at once, and real Postman requests.
+- Cleanup: the temporary copies were deleted, and the tests dropped their disposable databases. `uploads/` was not used.

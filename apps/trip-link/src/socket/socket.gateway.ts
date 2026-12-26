@@ -193,16 +193,20 @@ export class SocketGateway implements OnGatewayConnection<WebSocket>, OnGatewayD
 	}
 
 	private async validRecipients(): Promise<ChatClient[]> {
-		const valid: ChatClient[] = [];
-		for (const [client, session] of this.chat.authenticatedClients()) {
-			try {
-				session.member = await this.verify(session.token!);
-				if (this.current(client, session)) valid.push([client, session]);
-			} catch (error: unknown) {
-				this.handleFailure(client, error);
-			}
-		}
-		return valid;
+		const clients = this.chat.authenticatedClients();
+		// All at once, so that a message does not take longer with every member who is online.
+		const verified = await Promise.all(
+			clients.map(async ([client, session]) => {
+				try {
+					session.member = await this.verify(session.token!);
+					return true;
+				} catch (error: unknown) {
+					this.handleFailure(client, error);
+					return false; // With an expired token the connection stays open, but gets no room data.
+				}
+			}),
+		);
+		return clients.filter(([client, session], index) => verified[index] && this.current(client, session));
 	}
 
 	private broadcastTyping(recipients: ChatClient[], member: ChatMember): void {
